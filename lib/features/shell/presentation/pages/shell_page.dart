@@ -1,8 +1,14 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/capture/presentation/widgets/floating_capture_window.dart';
+import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dialog.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_detail_panel.dart';
@@ -42,6 +48,9 @@ class SelectedTaskId extends _$SelectedTaskId {
 ///   Sidebar | Divider | TaskList | TaskDetailPanel (3-column)
 /// When no task selected:
 ///   Sidebar | Divider | TaskList (2-column)
+///
+/// Global hotkey (Ctrl+N) triggers quick capture from anywhere.
+/// In-app shortcut (Ctrl+Shift+N) works as backup.
 class ShellPage extends ConsumerStatefulWidget {
   const ShellPage({required this.navigationShell, super.key});
 
@@ -54,6 +63,71 @@ class ShellPage extends ConsumerStatefulWidget {
 
 class _ShellPageState extends ConsumerState<ShellPage> {
   bool _isCollapsed = false;
+  bool _hotkeysRegistered = false;
+
+  /// System-wide hotkey: Ctrl+N for quick capture.
+  /// Linux requires keybinder-3.0 (apt-get install keybinder-3.0).
+  final _systemHotKey = HotKey(
+    key: PhysicalKeyboardKey.keyN,
+    modifiers: [HotKeyModifier.control],
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _registerHotkeys();
+  }
+
+  @override
+  void dispose() {
+    _unregisterHotkeys();
+    super.dispose();
+  }
+
+  Future<void> _registerHotkeys() async {
+    try {
+      await hotKeyManager.register(
+        _systemHotKey,
+        keyDownHandler: (_) => _showQuickCaptureFromHotkey(),
+      );
+      _hotkeysRegistered = true;
+    } on Exception catch (e) {
+      // On Linux, system-wide hotkey requires keybinder-3.0.
+      // Fall back to in-app only if registration fails.
+      log(
+        'Global hotkey registration failed (in-app shortcut still works): $e',
+      );
+    }
+  }
+
+  Future<void> _unregisterHotkeys() async {
+    if (_hotkeysRegistered) {
+      try {
+        await hotKeyManager.unregisterAll();
+      } on Exception catch (e) {
+        log('Failed to unregister hotkeys: $e');
+      }
+    }
+  }
+
+  /// Called when the system-wide hotkey fires.
+  ///
+  /// Brings the app to front if minimized, shows capture dialog,
+  /// then restores window state after capture.
+  Future<void> _showQuickCaptureFromHotkey() async {
+    await FloatingCaptureManager.bringToFront();
+    if (mounted) {
+      final captured = await showQuickCaptureDialog(context);
+      if (captured != null) {
+        await FloatingCaptureManager.restorePreviousState();
+      }
+    }
+  }
+
+  /// Shows the quick capture dialog (for in-app triggers).
+  void _showQuickCapture() {
+    showQuickCaptureDialog(context);
+  }
 
   void _onToggleCollapse() {
     setState(() {
@@ -80,47 +154,68 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     // Watch selected task ID for detail panel
     final selectedTaskId = ref.watch(selectedTaskIdProvider);
 
-    return Scaffold(
-      body: Row(
-        children: [
-          // ── Sidebar ──────────────────────────────────────
-          Sidebar(
-            selectedIndex: widget.navigationShell.currentIndex,
-            onItemSelected: _onItemSelected,
-            isCollapsed: _isCollapsed,
-            onToggleCollapse: _onToggleCollapse,
-            inboxCount: inboxCount,
+    return CallbackShortcuts(
+      // In-app shortcut: Ctrl+Shift+N as backup for quick capture.
+      bindings: {
+        const SingleActivator(
+          LogicalKeyboardKey.keyN,
+          control: true,
+          shift: true,
+        ): _showQuickCapture,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          body: Row(
+            children: [
+              // ── Sidebar ──────────────────────────────────────
+              Sidebar(
+                selectedIndex: widget.navigationShell.currentIndex,
+                onItemSelected: _onItemSelected,
+                isCollapsed: _isCollapsed,
+                onToggleCollapse: _onToggleCollapse,
+                inboxCount: inboxCount,
+              ),
+
+              // ── Divider ──────────────────────────────────────
+              Container(
+                width: 1,
+                color: AppColors.divider,
+              ),
+
+              // ── Content Area ─────────────────────────────────
+              Expanded(
+                child: widget.navigationShell,
+              ),
+
+              // ── Detail Panel (slides in from right) ──────────
+              AnimatedSize(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeInOut,
+                alignment: Alignment.centerLeft,
+                child: selectedTaskId != null
+                    ? TaskDetailPanel(
+                        key: ValueKey(selectedTaskId),
+                        taskId: selectedTaskId,
+                        onClose: () {
+                          ref
+                              .read(selectedTaskIdProvider.notifier)
+                              .deselect();
+                        },
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
           ),
 
-          // ── Divider ──────────────────────────────────────
-          Container(
-            width: 1,
-            color: AppColors.divider,
+          // ── FAB: visual affordance for capture ──────────────
+          floatingActionButton: FloatingActionButton(
+            onPressed: _showQuickCapture,
+            tooltip: 'Quick capture (Ctrl+N)',
+            backgroundColor: AppColors.primary,
+            child: const Icon(Icons.add_rounded, color: Colors.white),
           ),
-
-          // ── Content Area ─────────────────────────────────
-          Expanded(
-            child: widget.navigationShell,
-          ),
-
-          // ── Detail Panel (slides in from right) ──────────
-          AnimatedSize(
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeInOut,
-            alignment: Alignment.centerLeft,
-            child: selectedTaskId != null
-                ? TaskDetailPanel(
-                    key: ValueKey(selectedTaskId),
-                    taskId: selectedTaskId,
-                    onClose: () {
-                      ref
-                          .read(selectedTaskIdProvider.notifier)
-                          .deselect();
-                    },
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
+        ),
       ),
     );
   }
