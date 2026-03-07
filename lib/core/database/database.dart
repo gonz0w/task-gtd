@@ -1,27 +1,58 @@
 import 'package:drift/drift.dart';
+import 'package:task_gtd/core/database/daos/area_dao.dart';
+import 'package:task_gtd/core/database/daos/context_dao.dart';
+import 'package:task_gtd/core/database/daos/project_dao.dart';
 import 'package:task_gtd/core/database/daos/subtask_dao.dart';
+import 'package:task_gtd/core/database/daos/tag_dao.dart';
 import 'package:task_gtd/core/database/daos/task_dao.dart';
+import 'package:task_gtd/core/database/tables/areas_table.dart';
+import 'package:task_gtd/core/database/tables/contexts_table.dart';
+import 'package:task_gtd/core/database/tables/projects_table.dart';
 import 'package:task_gtd/core/database/tables/subtasks_table.dart';
+import 'package:task_gtd/core/database/tables/tags_table.dart';
+import 'package:task_gtd/core/database/tables/task_tags_table.dart';
 import 'package:task_gtd/core/database/tables/tasks_table.dart';
 
 part 'database.g.dart';
 
 /// Main Drift database for TaskGTD.
 ///
-/// Contains [Tasks] and [Subtasks] tables, both with CrdtColumns mixin
+/// Contains all GTD entity tables with CrdtColumns mixin
 /// for CRDT-based conflict resolution.
-@DriftDatabase(tables: [Tasks, Subtasks], daos: [TaskDao, SubtaskDao])
+@DriftDatabase(
+  tables: [Tasks, Subtasks, Projects, Areas, Contexts, Tags, TaskTags],
+  daos: [TaskDao, SubtaskDao, ProjectDao, AreaDao, ContextDao, TagDao],
+)
 class TasksDatabase extends _$TasksDatabase {
   TasksDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
       onCreate: (m) async {
         await m.createAll();
+      },
+      onUpgrade: (m, from, to) async {
+        if (from < 2) {
+          // Create all new GTD entity tables.
+          await m.createTable(areas);
+          await m.createTable(projects);
+          await m.createTable(contexts);
+          await m.createTable(tags);
+          await m.createTable(taskTags);
+
+          // Add new columns to the existing tasks table.
+          await m.addColumn(tasks, tasks.projectId);
+          await m.addColumn(tasks, tasks.contextId);
+          await m.addColumn(tasks, tasks.status);
+          await m.addColumn(tasks, tasks.waitingForPerson);
+          await m.addColumn(tasks, tasks.waitingForDate);
+          await m.addColumn(tasks, tasks.recurrenceRule);
+          await m.addColumn(tasks, tasks.recurrenceType);
+        }
       },
     );
   }

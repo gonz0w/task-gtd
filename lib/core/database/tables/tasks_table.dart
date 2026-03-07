@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_crdt/drift_crdt.dart';
+import 'package:task_gtd/core/database/tables/contexts_table.dart';
+import 'package:task_gtd/core/database/tables/projects_table.dart';
 
 /// Tasks table with CRDT metadata columns.
 ///
@@ -38,6 +40,30 @@ class Tasks extends Table with CrdtColumns {
   /// Timestamp when the task was created.
   DateTimeColumn get createdAt =>
       dateTime().withDefault(currentDateAndTime)();
+
+  /// Optional FK to parent project.
+  TextColumn get projectId =>
+      text().nullable().references(Projects, #id)();
+
+  /// Optional FK to GTD context.
+  TextColumn get contextId =>
+      text().nullable().references(Contexts, #id)();
+
+  /// GTD status: inbox, next_action, someday, waiting_for, reference, trash.
+  TextColumn get status =>
+      text().withDefault(const Constant('inbox'))();
+
+  /// Person the task is delegated to (for waiting_for status).
+  TextColumn get waitingForPerson => text().nullable()();
+
+  /// Date the task was delegated (for waiting_for status).
+  DateTimeColumn get waitingForDate => dateTime().nullable()();
+
+  /// RRULE string (RFC 5545) for recurring tasks.
+  TextColumn get recurrenceRule => text().nullable()();
+
+  /// Recurrence type: 'fixed' or 'after_completion'.
+  TextColumn get recurrenceType => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
