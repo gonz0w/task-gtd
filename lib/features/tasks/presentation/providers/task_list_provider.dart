@@ -1,0 +1,59 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/features/tasks/data/task_repository.dart';
+import 'package:task_gtd/features/tasks/domain/task_model.dart';
+
+part 'task_list_provider.g.dart';
+
+/// Provides a reactive stream of tasks for a given [section].
+///
+/// Watches the task repository stream and automatically updates
+/// the UI when tasks change in the database.
+@riverpod
+Stream<List<TaskModel>> taskList(Ref ref, {String section = 'inbox'}) {
+  final repo = ref.watch(taskRepositoryProvider);
+  return repo.watchTasks(section: section);
+}
+
+/// Provides a reactive stream of the task count for sidebar badges.
+@riverpod
+Stream<int> taskCount(Ref ref) {
+  final repo = ref.watch(taskRepositoryProvider);
+  return repo.watchTaskCount();
+}
+
+/// Notifier for task mutations (add, complete, delete).
+///
+/// Provides methods for modifying tasks while the [taskList] provider
+/// handles reactive reads.
+@riverpod
+class TaskMutations extends _$TaskMutations {
+  @override
+  FutureOr<void> build() {
+    // No state to maintain — mutations are fire-and-forget.
+    // The taskList stream provider handles reactive updates.
+  }
+
+  /// Creates a new task with just a title (quick-add).
+  Future<void> addTask(String title) async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.createTask(title: title);
+  }
+
+  /// Marks a task as completed.
+  Future<void> completeTask(String id) async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.completeTask(id);
+  }
+
+  /// Marks a task as not completed.
+  Future<void> uncompleteTask(String id) async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.uncompleteTask(id);
+  }
+
+  /// Soft-deletes a task (CRDT tombstone).
+  Future<void> deleteTask(String id) async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.deleteTask(id);
+  }
+}

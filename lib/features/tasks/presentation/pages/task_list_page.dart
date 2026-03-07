@@ -1,22 +1,138 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 
-/// Generic task list page that displays the section name.
+/// Task list page that displays tasks for a given GTD [section].
 ///
-/// Each GTD section (Inbox, Today, Upcoming, etc.) routes to this page
-/// with a different [section] parameter. In Plan 03, this will be replaced
-/// with actual task data and list rendering.
-class TaskListPage extends StatelessWidget {
+/// Watches the [taskListProvider] stream for reactive updates.
+/// Shows loading spinner, error message, or task list with empty state.
+/// Includes [InlineAddTask] at the bottom for quick task creation.
+class TaskListPage extends ConsumerWidget {
   const TaskListPage({required this.section, super.key});
 
   /// The GTD section this page represents (e.g., 'Inbox', 'Today').
   final String section;
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final taskListAsync = ref.watch(
+      taskListProvider(section: section.toLowerCase()),
+    );
+
+    return Column(
+      children: [
+        // ── Section Header ──────────────────────────────────
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              section,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ),
+        ),
+
+        // ── Task List ───────────────────────────────────────
+        Expanded(
+          child: taskListAsync.when(
+            loading: () => const Center(
+              child: CircularProgressIndicator(),
+            ),
+            error: (error, stack) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Something went wrong.\n$error',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ),
+            ),
+            data: (tasks) {
+              if (tasks.isEmpty) {
+                return _EmptyState(section: section);
+              }
+
+              return ListView.builder(
+                padding: const EdgeInsets.only(bottom: 8),
+                itemCount: tasks.length,
+                itemBuilder: (context, index) {
+                  final task = tasks[index];
+                  return TaskRow(
+                    task: task,
+                    onToggleComplete: (isCompleted) {
+                      final notifier =
+                          ref.read(taskMutationsProvider.notifier);
+                      if (isCompleted) {
+                        notifier.completeTask(task.id);
+                      } else {
+                        notifier.uncompleteTask(task.id);
+                      }
+                    },
+                    onDismissed: () {
+                      ref
+                          .read(taskMutationsProvider.notifier)
+                          .deleteTask(task.id);
+                    },
+                    // onTap wired in Plan 04 for detail panel
+                  );
+                },
+              );
+            },
+          ),
+        ),
+
+        // ── Inline Quick-Add ────────────────────────────────
+        const Divider(height: 1, color: AppColors.divider),
+        InlineAddTask(
+          onAdd: (title) {
+            ref.read(taskMutationsProvider.notifier).addTask(title);
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Empty state shown when there are no tasks in the section.
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.section});
+
+  final String section;
+
+  @override
   Widget build(BuildContext context) {
     return Center(
-      child: Text(
-        section,
-        style: Theme.of(context).textTheme.headlineMedium,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.check_circle_outline_rounded,
+            size: 48,
+            color: AppColors.textHint.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No tasks yet',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Add a task below to get started',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.textHint,
+                ),
+          ),
+        ],
       ),
     );
   }

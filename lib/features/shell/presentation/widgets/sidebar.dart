@@ -18,6 +18,7 @@ class Sidebar extends StatelessWidget {
     required this.onItemSelected,
     required this.isCollapsed,
     required this.onToggleCollapse,
+    this.inboxCount = 0,
     super.key,
   });
 
@@ -32,6 +33,9 @@ class Sidebar extends StatelessWidget {
 
   /// Callback to toggle the collapsed state.
   final VoidCallback onToggleCollapse;
+
+  /// Task count for the Inbox badge.
+  final int inboxCount;
 
   /// Expanded sidebar width.
   static const double expandedWidth = 260;
@@ -68,6 +72,7 @@ class Sidebar extends StatelessWidget {
                       index: 0,
                       icon: Icons.inbox_rounded,
                       label: 'Inbox',
+                      count: inboxCount,
                     ),
                     _buildItem(
                       index: 1,
@@ -136,6 +141,7 @@ class Sidebar extends StatelessWidget {
     required int index,
     required IconData icon,
     required String label,
+    int count = 0,
     bool isDisabled = false,
   }) {
     return SidebarItem(
@@ -144,7 +150,7 @@ class Sidebar extends StatelessWidget {
       isSelected: selectedIndex == index,
       isCollapsed: isCollapsed,
       isDisabled: isDisabled,
-      // Count badges show 0 initially — wired to real data in Plan 03.
+      count: count,
       onTap: () => onItemSelected(index),
     );
   }

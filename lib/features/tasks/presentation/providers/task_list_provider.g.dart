@@ -1,0 +1,208 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'task_list_provider.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+/// Provides a reactive stream of tasks for a given [section].
+///
+/// Watches the task repository stream and automatically updates
+/// the UI when tasks change in the database.
+
+@ProviderFor(taskList)
+final taskListProvider = TaskListFamily._();
+
+/// Provides a reactive stream of tasks for a given [section].
+///
+/// Watches the task repository stream and automatically updates
+/// the UI when tasks change in the database.
+
+final class TaskListProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<TaskModel>>,
+          List<TaskModel>,
+          Stream<List<TaskModel>>
+        >
+    with $FutureModifier<List<TaskModel>>, $StreamProvider<List<TaskModel>> {
+  /// Provides a reactive stream of tasks for a given [section].
+  ///
+  /// Watches the task repository stream and automatically updates
+  /// the UI when tasks change in the database.
+  TaskListProvider._({
+    required TaskListFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'taskListProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$taskListHash();
+
+  @override
+  String toString() {
+    return r'taskListProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<TaskModel>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<TaskModel>> create(Ref ref) {
+    final argument = this.argument as String;
+    return taskList(ref, section: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TaskListProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$taskListHash() => r'e1f8ea074458d81aefea4fef1e41b51baed191f9';
+
+/// Provides a reactive stream of tasks for a given [section].
+///
+/// Watches the task repository stream and automatically updates
+/// the UI when tasks change in the database.
+
+final class TaskListFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<TaskModel>>, String> {
+  TaskListFamily._()
+    : super(
+        retry: null,
+        name: r'taskListProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Provides a reactive stream of tasks for a given [section].
+  ///
+  /// Watches the task repository stream and automatically updates
+  /// the UI when tasks change in the database.
+
+  TaskListProvider call({String section = 'inbox'}) =>
+      TaskListProvider._(argument: section, from: this);
+
+  @override
+  String toString() => r'taskListProvider';
+}
+
+/// Provides a reactive stream of the task count for sidebar badges.
+
+@ProviderFor(taskCount)
+final taskCountProvider = TaskCountProvider._();
+
+/// Provides a reactive stream of the task count for sidebar badges.
+
+final class TaskCountProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  /// Provides a reactive stream of the task count for sidebar badges.
+  TaskCountProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'taskCountProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$taskCountHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    return taskCount(ref);
+  }
+}
+
+String _$taskCountHash() => r'539dfa62657dc3e72556a52a28cd5c63ea253c7e';
+
+/// Notifier for task mutations (add, complete, delete).
+///
+/// Provides methods for modifying tasks while the [taskList] provider
+/// handles reactive reads.
+
+@ProviderFor(TaskMutations)
+final taskMutationsProvider = TaskMutationsProvider._();
+
+/// Notifier for task mutations (add, complete, delete).
+///
+/// Provides methods for modifying tasks while the [taskList] provider
+/// handles reactive reads.
+final class TaskMutationsProvider
+    extends $AsyncNotifierProvider<TaskMutations, void> {
+  /// Notifier for task mutations (add, complete, delete).
+  ///
+  /// Provides methods for modifying tasks while the [taskList] provider
+  /// handles reactive reads.
+  TaskMutationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'taskMutationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$taskMutationsHash();
+
+  @$internal
+  @override
+  TaskMutations create() => TaskMutations();
+}
+
+String _$taskMutationsHash() => r'6a74425ceaeb3686d3aa99ab2cedf4acf83db924';
+
+/// Notifier for task mutations (add, complete, delete).
+///
+/// Provides methods for modifying tasks while the [taskList] provider
+/// handles reactive reads.
+
+abstract class _$TaskMutations extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
