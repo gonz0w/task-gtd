@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 ## Current Position
 
 Phase: 2 of 5 (GTD Pipeline)
-Plan: 4 of 7 in current phase
+Plan: 5 of 7 in current phase
 Status: In Progress
-Last activity: 2026-03-07 — Completed 02-02-PLAN.md (entity repositories, providers & sidebar)
+Last activity: 2026-03-07 — Completed 02-05-PLAN.md (recurring tasks engine)
 
-Progress: [████████████████████████████████████████] 40%
+Progress: [██████████████████████████████████████████████████] 50%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 9
+- Total plans completed: 10
 - Average duration: 11 min
-- Total execution time: 1.5 hours
+- Total execution time: 1.7 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
-| 02-gtd-pipeline | 4/7 | 35 min | 9 min |
+| 02-gtd-pipeline | 5/7 | 46 min | 9 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-05 (8 min), 02-01 (7 min), 02-03 (10 min), 02-06 (9 min), 02-02 (9 min)
+- Last 5 plans: 02-01 (7 min), 02-03 (10 min), 02-06 (9 min), 02-02 (9 min), 02-05 (11 min)
 - Trend: steady, fast
 
 *Updated after each plan completion*
@@ -81,6 +81,10 @@ Recent decisions affecting current work:
 - [02-02]: Branch index mapping: 0-8 static items (Inbox through Tags), 9+ dynamic projects
 - [02-02]: Tag color palette: 10 preset warm tones (no full color wheel)
 - [02-02]: Collapsible area groups in sidebar with expand/collapse toggle
+- [02-05]: rrule package Frequency is a class, not enum — if/else instead of switch expressions
+- [02-05]: NL parser is regex-based for common patterns, not full NLP
+- [02-05]: After-completion mode uses interval addition from now(), not RRULE instance generation
+- [02-05]: RecurrencePicker uses AnimatedSize expand/collapse in detail panel
 
 ### Pending Todos
 
@@ -95,5 +99,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 02-02-PLAN.md — entity repositories, providers & sidebar
+Stopped at: Completed 02-05-PLAN.md — recurring tasks engine
 Resume file: None
