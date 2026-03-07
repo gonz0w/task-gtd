@@ -77,7 +77,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **PLT-03**: App launches in under 2 seconds cold start
 - [ ] **PLT-04**: App uses under 200MB memory at baseline
 - [ ] **PLT-05**: OS-native notifications for due task reminders
-- [ ] **PLT-06**: Multi-level undo (Ctrl+Z) for all destructive actions
+- [x] **PLT-06**: Multi-level undo (Ctrl+Z) for all destructive actions
 
 ## v2 Requirements
 
@@ -180,7 +180,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PLT-03 | Phase 5 | Pending | TBD |
 | PLT-04 | Phase 5 | Pending | TBD |
 | PLT-05 | Phase 5 | Pending | TBD |
-| PLT-06 | Phase 5 | Pending | TBD |
+| PLT-06 | Phase 5 | Complete | 05-03 |
 
 **Coverage:**
 - v1 requirements: 45 total

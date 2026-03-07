@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 ## Current Position
 
 Phase: 5 of 5 (Polish + Platform Hardening)
-Plan: 2 of 4 in current phase
+Plan: 3 of 4 in current phase
 Status: Executing Phase 5
-Last activity: 2026-03-07 — Completed 05-02-PLAN.md (Theming & Settings — flex_color_scheme + dark mode + Settings page)
+Last activity: 2026-03-07 — Completed 05-03-PLAN.md (Keyboard Shortcuts & Undo — multi-level undo stack + comprehensive shortcuts + cheat sheet)
 
-Progress: [████████████████████████████████████████████████████████████████████████████████████████████████] 95%
+Progress: [██████████████████████████████████████████████████████████████████████████████████████████████████] 97%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 20
+- Total plans completed: 21
 - Average duration: 10 min
-- Total execution time: 3.5 hours
+- Total execution time: 3.6 hours
 
 **By Phase:**
 
@@ -31,10 +31,10 @@ Progress: [███████████████████████
 | 02-gtd-pipeline | 7/7 | 76 min | 11 min |
 | 03-context-eisenhower-engage | 3/3 | 24 min | 8 min |
 | 04-sync-infrastructure | 3/3 | 35 min | 12 min |
-| 05-polish-platform-hardening | 2/4 | 20 min | 10 min |
+| 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
 
 **Recent Trend:**
-- Last 5 plans: 05-02 (10 min), 05-01 (10 min), 04-03 (18 min), 04-02 (6 min), 04-01 (11 min)
+- Last 5 plans: 05-03 (8 min), 05-02 (10 min), 05-01 (10 min), 04-03 (18 min), 04-02 (6 min)
 - Trend: steady at ~10 min/plan
 
 *Updated after each plan completion*
@@ -129,6 +129,9 @@ Recent decisions affecting current work:
 - [05-01]: CompositedTransformFollower + OverlayEntry for popover positioning anchored to search bar
 - [05-01]: UNION ALL single SQL query for all 5 entity types — single DB round-trip
 - [05-02]: flex_color_scheme v8 — deprecated useTextTheme removed, useMaterial3 is default
+- [05-03]: rootScaffoldMessengerKey on MaterialApp for global snackbar access from Riverpod providers
+- [05-03]: Shared undo stack between snackbar Undo button and Ctrl+Z keyboard shortcut
+- [05-03]: Queue-based undo stack (LIFO) with max depth of 30 actions
 
 ### Pending Todos
 
@@ -143,5 +146,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 05-01-PLAN.md — Keyword Search (Phase 5: 2/4 — search + theming complete)
+Stopped at: Completed 05-03-PLAN.md — Keyboard Shortcuts & Undo (Phase 5: 3/4 — search + theming + shortcuts/undo complete)
 Resume file: None

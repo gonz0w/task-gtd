@@ -136,9 +136,9 @@ Plans:
 **Plans**: 4 plans in 3 waves
 
 Plans:
-- [ ] 05-01-PLAN.md — Search infrastructure + persistent search bar with instant keyword results
-- [ ] 05-02-PLAN.md — Theming system (flex_color_scheme) + Settings page with light/dark toggle
-- [ ] 05-03-PLAN.md — Comprehensive keyboard shortcuts + multi-level undo system
+- [x] 05-01-PLAN.md — Search infrastructure + persistent search bar with instant keyword results
+- [x] 05-02-PLAN.md — Theming system (flex_color_scheme) + Settings page with light/dark toggle
+- [x] 05-03-PLAN.md — Comprehensive keyboard shortcuts + multi-level undo system
 - [ ] 05-04-PLAN.md — OS-native notifications, performance profiling, cross-platform QA checkpoint
 
 #### Notes
@@ -160,4 +160,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. GTD Pipeline | 7/7 | Complete | 2026-03-07 |
 | 3. Context + Eisenhower Engage | 3/3 | Complete   | 2026-03-07 |
 | 4. Sync Infrastructure | 3/3 | Complete | 2026-03-07 |
-| 5. Polish + Platform Hardening | 0/4 | Planned | - |
+| 5. Polish + Platform Hardening | 3/4 | In Progress | - |
