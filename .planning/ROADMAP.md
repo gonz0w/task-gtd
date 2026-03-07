@@ -57,12 +57,16 @@ Plans:
   3. User can assign context, project, tags, due date, and defer date during clarify — or skip clarify and manually move items (power user shortcut)
   4. Projects contain tasks, track completion progress, and surface their Next Action; Areas of Responsibility group projects
   5. Someday/Maybe and Waiting For are dedicated views; completed tasks move to a Logbook archive
-**Plans**: TBD
+**Plans**: 7 plans in 3 waves
 
 Plans:
-- [ ] 02-01: TBD
-- [ ] 02-02: TBD
-- [ ] 02-03: TBD
+- [ ] 02-01-PLAN.md — Schema migration + entity DAOs (Projects, Areas, Contexts, Tags tables + extended Tasks)
+- [ ] 02-02-PLAN.md — Entity repositories, providers, dynamic sidebar tree, context/tag management pages
+- [ ] 02-03-PLAN.md — Quick capture modal with NLP date parsing (chrono_dart) + global hotkey (hotkey_manager)
+- [ ] 02-04-PLAN.md — Inbox clarify workflow (triage card, routing bar, power user bypass, Inbox Zero)
+- [ ] 02-05-PLAN.md — Recurring tasks engine (rrule, fixed/after-completion, auto-create, subtask reset)
+- [ ] 02-06-PLAN.md — Logbook, Someday/Maybe, and Waiting For dedicated views
+- [ ] 02-07-PLAN.md — Drag-and-drop reordering, project detail page with Next Action, area dashboard
 
 #### Notes
 - Zero-friction capture is non-negotiable — GTD apps die when users lose trust in the inbox (CP-3)
