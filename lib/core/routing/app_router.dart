@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/features/areas/presentation/pages/area_dashboard_page.dart';
 import 'package:task_gtd/features/clarify/presentation/pages/clarify_page.dart';
 import 'package:task_gtd/features/contexts/presentation/pages/context_management_page.dart';
+import 'package:task_gtd/features/projects/presentation/pages/project_detail_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tags/presentation/pages/tag_management_page.dart';
 import 'package:task_gtd/features/tasks/presentation/pages/logbook_page.dart';
@@ -137,7 +139,6 @@ GoRouter appRouter(Ref ref) {
 
           // ── Dynamic Project Routes ────────────────────────
           // 10+: Individual projects (dynamic, one branch per project)
-          // For now, use a single branch with projectId parameter.
           // Sidebar navigates via goBranch for static items (0-9),
           // and context.go('/projects/:id') for dynamic projects.
           StatefulShellBranch(
@@ -151,10 +152,7 @@ GoRouter appRouter(Ref ref) {
                     path: ':projectId',
                     builder: (context, state) {
                       final projectId = state.pathParameters['projectId']!;
-                      return TaskListPage(
-                        section: 'project',
-                        projectId: projectId,
-                      );
+                      return ProjectDetailPage(projectId: projectId);
                     },
                   ),
                 ],
@@ -173,10 +171,7 @@ GoRouter appRouter(Ref ref) {
                     path: ':areaId',
                     builder: (context, state) {
                       final areaId = state.pathParameters['areaId']!;
-                      return TaskListPage(
-                        section: 'area',
-                        areaId: areaId,
-                      );
+                      return AreaDashboardPage(areaId: areaId);
                     },
                   ),
                 ],

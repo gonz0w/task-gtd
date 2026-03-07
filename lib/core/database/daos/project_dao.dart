@@ -93,10 +93,50 @@ class ProjectDao extends DatabaseAccessor<TasksDatabase>
     });
   }
 
-  /// Watches the first incomplete task in a project (auto Next Action).
+  /// Watches the Next Action task for a project.
   ///
   /// Per CONTEXT.md: first incomplete task auto-selected as Next Action.
+  /// If the project has a `pinnedNextActionId` and that task is still
+  /// incomplete, use it instead. If the pinned task is completed or
+  /// deleted, fall back to auto-detection.
   Stream<Task?> watchNextAction(String projectId) {
+    // First, watch the project to get the pinned ID
+    final projectQuery = select(projects)
+      ..where(
+        (p) => p.id.equals(projectId) & p.isDeleted.equals(false),
+      );
+
+    return projectQuery.watchSingleOrNull().asyncExpand((project) {
+      if (project == null) return Stream.value(null);
+
+      final pinnedId = project.pinnedNextActionId;
+
+      if (pinnedId != null) {
+        // Check if pinned task is still valid (incomplete, not deleted)
+        final pinnedQuery = select(tasks)
+          ..where(
+            (t) =>
+                t.id.equals(pinnedId) &
+                t.isCompleted.equals(false) &
+                t.isDeleted.equals(false),
+          );
+
+        return pinnedQuery.watchSingleOrNull().asyncExpand((pinnedTask) {
+          if (pinnedTask != null) {
+            return Stream.value(pinnedTask);
+          }
+          // Pinned task completed/deleted — fall back to auto-detect
+          return _watchAutoNextAction(projectId);
+        });
+      }
+
+      // No pin — auto-detect first incomplete task by sortOrder
+      return _watchAutoNextAction(projectId);
+    });
+  }
+
+  /// Auto-detects the next action: first incomplete task by sortOrder.
+  Stream<Task?> _watchAutoNextAction(String projectId) {
     return (select(tasks)
           ..where(
             (t) =>
@@ -107,6 +147,32 @@ class ProjectDao extends DatabaseAccessor<TasksDatabase>
           ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)])
           ..limit(1))
         .watchSingleOrNull();
+  }
+
+  /// Pins a task as the Next Action for a project.
+  Future<void> pinNextAction(String projectId, String taskId) {
+    final now = DateTime.now();
+    final hlcValue = now.toIso8601String();
+
+    return (update(projects)..where((p) => p.id.equals(projectId))).write(
+      ProjectsCompanion(
+        pinnedNextActionId: Value(taskId),
+        modified: Value(hlcValue),
+      ),
+    );
+  }
+
+  /// Clears the pinned Next Action for a project (resumes auto-detect).
+  Future<void> unpinNextAction(String projectId) {
+    final now = DateTime.now();
+    final hlcValue = now.toIso8601String();
+
+    return (update(projects)..where((p) => p.id.equals(projectId))).write(
+      ProjectsCompanion(
+        pinnedNextActionId: const Value(null),
+        modified: Value(hlcValue),
+      ),
+    );
   }
 }
 

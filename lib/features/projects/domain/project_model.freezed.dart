@@ -14,7 +14,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ProjectModel {
 
- String get id; String get name; String get notes; String? get areaId; int get sortOrder; DateTime get createdAt;/// Computed total task count (from DAO join).
+ String get id; String get name; String get notes; String? get areaId; int get sortOrder; DateTime get createdAt;/// Optional pinned Next Action task ID.
+/// When set and the task is still incomplete, overrides auto-detection.
+ String? get pinnedNextActionId;/// Computed total task count (from DAO join).
  int get taskCount;/// Computed completed task count (from DAO join).
  int get completedCount;
 /// Create a copy of ProjectModel
@@ -27,16 +29,16 @@ $ProjectModelCopyWith<ProjectModel> get copyWith => _$ProjectModelCopyWithImpl<P
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProjectModel&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.areaId, areaId) || other.areaId == areaId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.taskCount, taskCount) || other.taskCount == taskCount)&&(identical(other.completedCount, completedCount) || other.completedCount == completedCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProjectModel&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.areaId, areaId) || other.areaId == areaId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.pinnedNextActionId, pinnedNextActionId) || other.pinnedNextActionId == pinnedNextActionId)&&(identical(other.taskCount, taskCount) || other.taskCount == taskCount)&&(identical(other.completedCount, completedCount) || other.completedCount == completedCount));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,notes,areaId,sortOrder,createdAt,taskCount,completedCount);
+int get hashCode => Object.hash(runtimeType,id,name,notes,areaId,sortOrder,createdAt,pinnedNextActionId,taskCount,completedCount);
 
 @override
 String toString() {
-  return 'ProjectModel(id: $id, name: $name, notes: $notes, areaId: $areaId, sortOrder: $sortOrder, createdAt: $createdAt, taskCount: $taskCount, completedCount: $completedCount)';
+  return 'ProjectModel(id: $id, name: $name, notes: $notes, areaId: $areaId, sortOrder: $sortOrder, createdAt: $createdAt, pinnedNextActionId: $pinnedNextActionId, taskCount: $taskCount, completedCount: $completedCount)';
 }
 
 
@@ -47,7 +49,7 @@ abstract mixin class $ProjectModelCopyWith<$Res>  {
   factory $ProjectModelCopyWith(ProjectModel value, $Res Function(ProjectModel) _then) = _$ProjectModelCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String notes, String? areaId, int sortOrder, DateTime createdAt, int taskCount, int completedCount
+ String id, String name, String notes, String? areaId, int sortOrder, DateTime createdAt, String? pinnedNextActionId, int taskCount, int completedCount
 });
 
 
@@ -64,7 +66,7 @@ class _$ProjectModelCopyWithImpl<$Res>
 
 /// Create a copy of ProjectModel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? notes = null,Object? areaId = freezed,Object? sortOrder = null,Object? createdAt = null,Object? taskCount = null,Object? completedCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? notes = null,Object? areaId = freezed,Object? sortOrder = null,Object? createdAt = null,Object? pinnedNextActionId = freezed,Object? taskCount = null,Object? completedCount = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -72,7 +74,8 @@ as String,notes: null == notes ? _self.notes : notes // ignore: cast_nullable_to
 as String,areaId: freezed == areaId ? _self.areaId : areaId // ignore: cast_nullable_to_non_nullable
 as String?,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,taskCount: null == taskCount ? _self.taskCount : taskCount // ignore: cast_nullable_to_non_nullable
+as DateTime,pinnedNextActionId: freezed == pinnedNextActionId ? _self.pinnedNextActionId : pinnedNextActionId // ignore: cast_nullable_to_non_nullable
+as String?,taskCount: null == taskCount ? _self.taskCount : taskCount // ignore: cast_nullable_to_non_nullable
 as int,completedCount: null == completedCount ? _self.completedCount : completedCount // ignore: cast_nullable_to_non_nullable
 as int,
   ));
@@ -159,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String notes,  String? areaId,  int sortOrder,  DateTime createdAt,  int taskCount,  int completedCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String notes,  String? areaId,  int sortOrder,  DateTime createdAt,  String? pinnedNextActionId,  int taskCount,  int completedCount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProjectModel() when $default != null:
-return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_that.createdAt,_that.taskCount,_that.completedCount);case _:
+return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_that.createdAt,_that.pinnedNextActionId,_that.taskCount,_that.completedCount);case _:
   return orElse();
 
 }
@@ -180,10 +183,10 @@ return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String notes,  String? areaId,  int sortOrder,  DateTime createdAt,  int taskCount,  int completedCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String notes,  String? areaId,  int sortOrder,  DateTime createdAt,  String? pinnedNextActionId,  int taskCount,  int completedCount)  $default,) {final _that = this;
 switch (_that) {
 case _ProjectModel():
-return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_that.createdAt,_that.taskCount,_that.completedCount);case _:
+return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_that.createdAt,_that.pinnedNextActionId,_that.taskCount,_that.completedCount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +203,10 @@ return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String notes,  String? areaId,  int sortOrder,  DateTime createdAt,  int taskCount,  int completedCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String notes,  String? areaId,  int sortOrder,  DateTime createdAt,  String? pinnedNextActionId,  int taskCount,  int completedCount)?  $default,) {final _that = this;
 switch (_that) {
 case _ProjectModel() when $default != null:
-return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_that.createdAt,_that.taskCount,_that.completedCount);case _:
+return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_that.createdAt,_that.pinnedNextActionId,_that.taskCount,_that.completedCount);case _:
   return null;
 
 }
@@ -215,7 +218,7 @@ return $default(_that.id,_that.name,_that.notes,_that.areaId,_that.sortOrder,_th
 
 
 class _ProjectModel implements ProjectModel {
-  const _ProjectModel({required this.id, required this.name, this.notes = '', this.areaId, this.sortOrder = 0, required this.createdAt, this.taskCount = 0, this.completedCount = 0});
+  const _ProjectModel({required this.id, required this.name, this.notes = '', this.areaId, this.sortOrder = 0, required this.createdAt, this.pinnedNextActionId, this.taskCount = 0, this.completedCount = 0});
   
 
 @override final  String id;
@@ -224,6 +227,9 @@ class _ProjectModel implements ProjectModel {
 @override final  String? areaId;
 @override@JsonKey() final  int sortOrder;
 @override final  DateTime createdAt;
+/// Optional pinned Next Action task ID.
+/// When set and the task is still incomplete, overrides auto-detection.
+@override final  String? pinnedNextActionId;
 /// Computed total task count (from DAO join).
 @override@JsonKey() final  int taskCount;
 /// Computed completed task count (from DAO join).
@@ -239,16 +245,16 @@ _$ProjectModelCopyWith<_ProjectModel> get copyWith => __$ProjectModelCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProjectModel&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.areaId, areaId) || other.areaId == areaId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.taskCount, taskCount) || other.taskCount == taskCount)&&(identical(other.completedCount, completedCount) || other.completedCount == completedCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProjectModel&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.areaId, areaId) || other.areaId == areaId)&&(identical(other.sortOrder, sortOrder) || other.sortOrder == sortOrder)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.pinnedNextActionId, pinnedNextActionId) || other.pinnedNextActionId == pinnedNextActionId)&&(identical(other.taskCount, taskCount) || other.taskCount == taskCount)&&(identical(other.completedCount, completedCount) || other.completedCount == completedCount));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,notes,areaId,sortOrder,createdAt,taskCount,completedCount);
+int get hashCode => Object.hash(runtimeType,id,name,notes,areaId,sortOrder,createdAt,pinnedNextActionId,taskCount,completedCount);
 
 @override
 String toString() {
-  return 'ProjectModel(id: $id, name: $name, notes: $notes, areaId: $areaId, sortOrder: $sortOrder, createdAt: $createdAt, taskCount: $taskCount, completedCount: $completedCount)';
+  return 'ProjectModel(id: $id, name: $name, notes: $notes, areaId: $areaId, sortOrder: $sortOrder, createdAt: $createdAt, pinnedNextActionId: $pinnedNextActionId, taskCount: $taskCount, completedCount: $completedCount)';
 }
 
 
@@ -259,7 +265,7 @@ abstract mixin class _$ProjectModelCopyWith<$Res> implements $ProjectModelCopyWi
   factory _$ProjectModelCopyWith(_ProjectModel value, $Res Function(_ProjectModel) _then) = __$ProjectModelCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String notes, String? areaId, int sortOrder, DateTime createdAt, int taskCount, int completedCount
+ String id, String name, String notes, String? areaId, int sortOrder, DateTime createdAt, String? pinnedNextActionId, int taskCount, int completedCount
 });
 
 
@@ -276,7 +282,7 @@ class __$ProjectModelCopyWithImpl<$Res>
 
 /// Create a copy of ProjectModel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? notes = null,Object? areaId = freezed,Object? sortOrder = null,Object? createdAt = null,Object? taskCount = null,Object? completedCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? notes = null,Object? areaId = freezed,Object? sortOrder = null,Object? createdAt = null,Object? pinnedNextActionId = freezed,Object? taskCount = null,Object? completedCount = null,}) {
   return _then(_ProjectModel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -284,7 +290,8 @@ as String,notes: null == notes ? _self.notes : notes // ignore: cast_nullable_to
 as String,areaId: freezed == areaId ? _self.areaId : areaId // ignore: cast_nullable_to_non_nullable
 as String?,sortOrder: null == sortOrder ? _self.sortOrder : sortOrder // ignore: cast_nullable_to_non_nullable
 as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,taskCount: null == taskCount ? _self.taskCount : taskCount // ignore: cast_nullable_to_non_nullable
+as DateTime,pinnedNextActionId: freezed == pinnedNextActionId ? _self.pinnedNextActionId : pinnedNextActionId // ignore: cast_nullable_to_non_nullable
+as String?,taskCount: null == taskCount ? _self.taskCount : taskCount // ignore: cast_nullable_to_non_nullable
 as int,completedCount: null == completedCount ? _self.completedCount : completedCount // ignore: cast_nullable_to_non_nullable
 as int,
   ));

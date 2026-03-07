@@ -122,3 +122,87 @@ abstract class _$AreaMutations extends $AsyncNotifier<void> {
     element.handleCreate(ref, build);
   }
 }
+
+/// Provides a reactive stream of an area with its child projects.
+
+@ProviderFor(areaWithProjects)
+final areaWithProjectsProvider = AreaWithProjectsFamily._();
+
+/// Provides a reactive stream of an area with its child projects.
+
+final class AreaWithProjectsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<AreaWithProjects>,
+          AreaWithProjects,
+          Stream<AreaWithProjects>
+        >
+    with $FutureModifier<AreaWithProjects>, $StreamProvider<AreaWithProjects> {
+  /// Provides a reactive stream of an area with its child projects.
+  AreaWithProjectsProvider._({
+    required AreaWithProjectsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'areaWithProjectsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$areaWithProjectsHash();
+
+  @override
+  String toString() {
+    return r'areaWithProjectsProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<AreaWithProjects> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<AreaWithProjects> create(Ref ref) {
+    final argument = this.argument as String;
+    return areaWithProjects(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is AreaWithProjectsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$areaWithProjectsHash() => r'3bbf3e49393493b20bcebef91c32eec85e27f9fd';
+
+/// Provides a reactive stream of an area with its child projects.
+
+final class AreaWithProjectsFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<AreaWithProjects>, String> {
+  AreaWithProjectsFamily._()
+    : super(
+        retry: null,
+        name: r'areaWithProjectsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Provides a reactive stream of an area with its child projects.
+
+  AreaWithProjectsProvider call(String areaId) =>
+      AreaWithProjectsProvider._(argument: areaId, from: this);
+
+  @override
+  String toString() => r'areaWithProjectsProvider';
+}

@@ -1,6 +1,9 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/database/daos/project_dao.dart';
 import 'package:task_gtd/features/projects/data/project_repository.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
+import 'package:task_gtd/features/tasks/data/task_repository.dart';
+import 'package:task_gtd/features/tasks/domain/task_model.dart';
 
 part 'project_providers.g.dart';
 
@@ -43,4 +46,44 @@ class ProjectMutations extends _$ProjectMutations {
     final repo = ref.read(projectRepositoryProvider);
     await repo.delete(id);
   }
+
+  /// Pins a task as the Next Action for a project.
+  Future<void> pinNextAction(String projectId, String taskId) async {
+    final repo = ref.read(projectRepositoryProvider);
+    await repo.pinNextAction(projectId, taskId);
+  }
+
+  /// Clears the pinned Next Action (resumes auto-detection).
+  Future<void> unpinNextAction(String projectId) async {
+    final repo = ref.read(projectRepositoryProvider);
+    await repo.unpinNextAction(projectId);
+  }
+}
+
+/// Provides a reactive stream of a single project by [projectId].
+@riverpod
+Stream<ProjectModel?> projectDetail(Ref ref, String projectId) {
+  final repo = ref.watch(projectRepositoryProvider);
+  return repo.watchById(projectId);
+}
+
+/// Provides a reactive stream of project progress (total/completed counts).
+@riverpod
+Stream<ProjectProgress> projectProgress(Ref ref, String projectId) {
+  final repo = ref.watch(projectRepositoryProvider);
+  return repo.watchProgress(projectId);
+}
+
+/// Provides a reactive stream of the Next Action task for a project.
+@riverpod
+Stream<TaskModel?> projectNextAction(Ref ref, String projectId) {
+  final repo = ref.watch(projectRepositoryProvider);
+  return repo.watchNextAction(projectId);
+}
+
+/// Provides a reactive stream of tasks belonging to a project.
+@riverpod
+Stream<List<TaskModel>> projectTasks(Ref ref, String projectId) {
+  final taskRepo = ref.watch(taskRepositoryProvider);
+  return taskRepo.watchTasksByProject(projectId);
 }

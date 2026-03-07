@@ -1,0 +1,500 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
+import 'package:task_gtd/features/tasks/domain/task_model.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
+
+/// Project detail page showing tasks, progress, and Next Action.
+///
+/// Route: `/projects/:projectId`
+///
+/// Layout:
+///   - Header: project name (editable), area badge, progress bar
+///   - Next Action: highlighted task card at top with ⚡ icon
+///   - Task list: ReorderableListView of project tasks
+///   - InlineAddTask at bottom with projectId pre-set
+///   - Empty state when no tasks
+class ProjectDetailPage extends ConsumerStatefulWidget {
+  const ProjectDetailPage({required this.projectId, super.key});
+
+  final String projectId;
+
+  @override
+  ConsumerState<ProjectDetailPage> createState() =>
+      _ProjectDetailPageState();
+}
+
+class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
+  bool _isEditingName = false;
+  late TextEditingController _nameController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _startEditingName(String currentName) {
+    _nameController.text = currentName;
+    setState(() => _isEditingName = true);
+  }
+
+  void _saveName() {
+    final newName = _nameController.text.trim();
+    if (newName.isNotEmpty) {
+      final project =
+          ref.read(projectDetailProvider(widget.projectId)).value;
+      if (project != null) {
+        ref
+            .read(projectMutationsProvider.notifier)
+            .updateProject(project.copyWith(name: newName));
+      }
+    }
+    setState(() => _isEditingName = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final projectAsync =
+        ref.watch(projectDetailProvider(widget.projectId));
+    final tasksAsync =
+        ref.watch(projectTasksProvider(widget.projectId));
+    final nextActionAsync =
+        ref.watch(projectNextActionProvider(widget.projectId));
+    final progressAsync =
+        ref.watch(projectProgressProvider(widget.projectId));
+    final theme = Theme.of(context);
+
+    return projectAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(
+        child: Text('Error: $e',
+            style: const TextStyle(color: AppColors.textSecondary)),
+      ),
+      data: (project) {
+        if (project == null) {
+          return const Center(
+            child: Text('Project not found',
+                style: TextStyle(color: AppColors.textSecondary)),
+          );
+        }
+
+        return Column(
+          children: [
+            // ── Header Section ──────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Project name (editable inline)
+                  if (_isEditingName)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _nameController,
+                            autofocus: true,
+                            style: theme.textTheme.headlineSmall
+                                ?.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                            onSubmitted: (_) => _saveName(),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.check_rounded,
+                              color: AppColors.primary),
+                          onPressed: _saveName,
+                          iconSize: 20,
+                        ),
+                      ],
+                    )
+                  else
+                    GestureDetector(
+                      onTap: () => _startEditingName(project.name),
+                      child: Text(
+                        project.name,
+                        style:
+                            theme.textTheme.headlineSmall?.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+
+                  const SizedBox(height: 8),
+
+                  // Progress bar
+                  progressAsync.when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                    data: (progress) {
+                      final ratio = progress.total > 0
+                          ? progress.completed / progress.total
+                          : 0.0;
+
+                      return Column(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius:
+                                BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: ratio,
+                              backgroundColor: AppColors.divider
+                                  .withValues(alpha: 0.5),
+                              valueColor:
+                                  const AlwaysStoppedAnimation<
+                                      Color>(
+                                AppColors.success,
+                              ),
+                              minHeight: 4,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${progress.completed} of ${progress.total} tasks complete',
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // ── Next Action Card ─────────────────────
+                  nextActionAsync.when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                    data: (nextAction) {
+                      if (nextAction == null) {
+                        return const SizedBox.shrink();
+                      }
+
+                      final isPinned =
+                          project.pinnedNextActionId != null &&
+                              project.pinnedNextActionId ==
+                                  nextAction.id;
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          border: const Border(
+                            left: BorderSide(
+                              color: AppColors.primary,
+                              width: 3,
+                            ),
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.divider
+                                  .withValues(alpha: 0.3),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            const Text(
+                              '⚡',
+                              style: TextStyle(fontSize: 18),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Next Action',
+                                    style: theme
+                                        .textTheme.labelSmall
+                                        ?.copyWith(
+                                      color:
+                                          AppColors.textSecondary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    nextAction.title,
+                                    style: theme
+                                        .textTheme.bodyMedium
+                                        ?.copyWith(
+                                      color:
+                                          AppColors.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    maxLines: 1,
+                                    overflow:
+                                        TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Pin/unpin button
+                            IconButton(
+                              icon: Icon(
+                                isPinned
+                                    ? Icons.push_pin_rounded
+                                    : Icons
+                                        .push_pin_outlined,
+                                size: 18,
+                                color: isPinned
+                                    ? AppColors.primary
+                                    : AppColors.textHint,
+                              ),
+                              tooltip: isPinned
+                                  ? 'Unpin (auto-detect)'
+                                  : 'Pin as Next Action',
+                              onPressed: () {
+                                if (isPinned) {
+                                  ref
+                                      .read(
+                                          projectMutationsProvider
+                                              .notifier)
+                                      .unpinNextAction(
+                                          widget.projectId);
+                                }
+                                // Pinning is done from task rows
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+
+            const Divider(height: 1, color: AppColors.divider),
+
+            // ── Task List ──────────────────────────────────
+            Expanded(
+              child: tasksAsync.when(
+                loading: () => const Center(
+                  child: CircularProgressIndicator(),
+                ),
+                error: (e, _) => Center(
+                  child: Text('Error: $e',
+                      style: const TextStyle(
+                          color: AppColors.textSecondary)),
+                ),
+                data: (tasks) {
+                  if (tasks.isEmpty) {
+                    return const _ProjectEmptyState();
+                  }
+
+                  return ReorderableListView.builder(
+                    padding: const EdgeInsets.only(bottom: 72),
+                    itemCount: tasks.length,
+                    buildDefaultDragHandles: false,
+                    onReorder: (oldIndex, newIndex) {
+                      final adjustedNewIndex =
+                          newIndex > oldIndex
+                              ? newIndex - 1
+                              : newIndex;
+
+                      final taskIds =
+                          tasks.map((t) => t.id).toList();
+                      final movedId =
+                          taskIds.removeAt(oldIndex);
+                      taskIds.insert(adjustedNewIndex, movedId);
+
+                      ref
+                          .read(taskMutationsProvider.notifier)
+                          .reorderTasks(taskIds);
+                    },
+                    proxyDecorator: (child, index, animation) {
+                      return AnimatedBuilder(
+                        animation: animation,
+                        builder: (context, child) {
+                          final elevation =
+                              Tween<double>(begin: 0, end: 4)
+                                  .evaluate(animation);
+                          return Material(
+                            elevation: elevation,
+                            color: AppColors.surface,
+                            borderRadius:
+                                BorderRadius.circular(8),
+                            child: child,
+                          );
+                        },
+                        child: child,
+                      );
+                    },
+                    itemBuilder: (context, index) {
+                      final task = tasks[index];
+                      return _ProjectTaskRow(
+                        key: ValueKey(task.id),
+                        task: task,
+                        dragIndex: index,
+                        projectId: widget.projectId,
+                        pinnedNextActionId:
+                            project.pinnedNextActionId,
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+
+            // ── Inline Quick-Add ──────────────────────────
+            const Divider(height: 1, color: AppColors.divider),
+            InlineAddTask(
+              onAdd: (title) {
+                // TODO(cam): Create with projectId pre-set when TaskMutations supports it.
+                ref.read(taskMutationsProvider.notifier).addTask(title);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A task row within the project detail page.
+///
+/// Includes a pin button to mark the task as the project's Next Action.
+class _ProjectTaskRow extends ConsumerWidget {
+  const _ProjectTaskRow({
+    required this.task,
+    required this.dragIndex,
+    required this.projectId,
+    this.pinnedNextActionId,
+    super.key,
+  });
+
+  final TaskModel task;
+  final int dragIndex;
+  final String projectId;
+  final String? pinnedNextActionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isPinned = pinnedNextActionId == task.id;
+
+    return Row(
+      children: [
+        Expanded(
+          child: TaskRow(
+            task: task,
+            dragIndex: dragIndex,
+            onToggleComplete: (isCompleted) {
+              final notifier =
+                  ref.read(taskMutationsProvider.notifier);
+              if (isCompleted) {
+                notifier.completeTask(task.id);
+              } else {
+                notifier.uncompleteTask(task.id);
+              }
+            },
+            onDismissed: () {
+              ref
+                  .read(taskMutationsProvider.notifier)
+                  .deleteTask(task.id);
+            },
+            onTap: () {
+              ref
+                  .read(selectedTaskIdProvider.notifier)
+                  .select(task.id);
+            },
+          ),
+        ),
+        // Pin as Next Action button
+        IconButton(
+          icon: Icon(
+            isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+            size: 16,
+            color: isPinned ? AppColors.primary : AppColors.textHint,
+          ),
+          tooltip: isPinned
+              ? 'Unpin Next Action'
+              : 'Pin as Next Action',
+          onPressed: () {
+            if (isPinned) {
+              ref
+                  .read(projectMutationsProvider.notifier)
+                  .unpinNextAction(projectId);
+            } else {
+              ref
+                  .read(projectMutationsProvider.notifier)
+                  .pinNextAction(projectId, task.id);
+            }
+          },
+          iconSize: 16,
+          padding: const EdgeInsets.all(8),
+          constraints: const BoxConstraints(
+            minWidth: 32,
+            minHeight: 32,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Empty state for the project task list.
+class _ProjectEmptyState extends StatelessWidget {
+  const _ProjectEmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.folder_open_rounded,
+            size: 48,
+            color: AppColors.textHint.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'This project has no tasks yet',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Add some tasks to get started',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.textHint,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}

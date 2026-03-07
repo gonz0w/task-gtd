@@ -19,6 +19,13 @@ class Projects extends Table with CrdtColumns {
   /// Optional FK to parent area.
   TextColumn get areaId => text().nullable().references(Areas, #id)();
 
+  /// Optional pinned Next Action task ID.
+  ///
+  /// When set and the pinned task is still incomplete, it becomes the
+  /// project's Next Action. When the pinned task is completed, this
+  /// field is cleared and auto-detection resumes (first incomplete by sortOrder).
+  TextColumn get pinnedNextActionId => text().nullable()();
+
   /// Sort order within a list.
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 

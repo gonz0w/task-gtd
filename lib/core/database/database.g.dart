@@ -617,6 +617,17 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
       'REFERENCES areas (id)',
     ),
   );
+  static const VerificationMeta _pinnedNextActionIdMeta =
+      const VerificationMeta('pinnedNextActionId');
+  @override
+  late final GeneratedColumn<String> pinnedNextActionId =
+      GeneratedColumn<String>(
+        'pinned_next_action_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -651,6 +662,7 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
     name,
     notes,
     areaId,
+    pinnedNextActionId,
     sortOrder,
     createdAt,
   ];
@@ -721,6 +733,15 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
         areaId.isAcceptableOrUnknown(data['area_id']!, _areaIdMeta),
       );
     }
+    if (data.containsKey('pinned_next_action_id')) {
+      context.handle(
+        _pinnedNextActionIdMeta,
+        pinnedNextActionId.isAcceptableOrUnknown(
+          data['pinned_next_action_id']!,
+          _pinnedNextActionIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('sort_order')) {
       context.handle(
         _sortOrderMeta,
@@ -774,6 +795,10 @@ class $ProjectsTable extends Projects with TableInfo<$ProjectsTable, Project> {
         DriftSqlType.string,
         data['${effectivePrefix}area_id'],
       ),
+      pinnedNextActionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pinned_next_action_id'],
+      ),
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -816,6 +841,13 @@ class Project extends DataClass implements Insertable<Project> {
   /// Optional FK to parent area.
   final String? areaId;
 
+  /// Optional pinned Next Action task ID.
+  ///
+  /// When set and the pinned task is still incomplete, it becomes the
+  /// project's Next Action. When the pinned task is completed, this
+  /// field is cleared and auto-detection resumes (first incomplete by sortOrder).
+  final String? pinnedNextActionId;
+
   /// Sort order within a list.
   final int sortOrder;
 
@@ -830,6 +862,7 @@ class Project extends DataClass implements Insertable<Project> {
     required this.name,
     required this.notes,
     this.areaId,
+    this.pinnedNextActionId,
     required this.sortOrder,
     required this.createdAt,
   });
@@ -845,6 +878,9 @@ class Project extends DataClass implements Insertable<Project> {
     map['notes'] = Variable<String>(notes);
     if (!nullToAbsent || areaId != null) {
       map['area_id'] = Variable<String>(areaId);
+    }
+    if (!nullToAbsent || pinnedNextActionId != null) {
+      map['pinned_next_action_id'] = Variable<String>(pinnedNextActionId);
     }
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -863,6 +899,9 @@ class Project extends DataClass implements Insertable<Project> {
       areaId: areaId == null && nullToAbsent
           ? const Value.absent()
           : Value(areaId),
+      pinnedNextActionId: pinnedNextActionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pinnedNextActionId),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
     );
@@ -882,6 +921,9 @@ class Project extends DataClass implements Insertable<Project> {
       name: serializer.fromJson<String>(json['name']),
       notes: serializer.fromJson<String>(json['notes']),
       areaId: serializer.fromJson<String?>(json['areaId']),
+      pinnedNextActionId: serializer.fromJson<String?>(
+        json['pinnedNextActionId'],
+      ),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -898,6 +940,7 @@ class Project extends DataClass implements Insertable<Project> {
       'name': serializer.toJson<String>(name),
       'notes': serializer.toJson<String>(notes),
       'areaId': serializer.toJson<String?>(areaId),
+      'pinnedNextActionId': serializer.toJson<String?>(pinnedNextActionId),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -912,6 +955,7 @@ class Project extends DataClass implements Insertable<Project> {
     String? name,
     String? notes,
     Value<String?> areaId = const Value.absent(),
+    Value<String?> pinnedNextActionId = const Value.absent(),
     int? sortOrder,
     DateTime? createdAt,
   }) => Project(
@@ -923,6 +967,9 @@ class Project extends DataClass implements Insertable<Project> {
     name: name ?? this.name,
     notes: notes ?? this.notes,
     areaId: areaId.present ? areaId.value : this.areaId,
+    pinnedNextActionId: pinnedNextActionId.present
+        ? pinnedNextActionId.value
+        : this.pinnedNextActionId,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -936,6 +983,9 @@ class Project extends DataClass implements Insertable<Project> {
       name: data.name.present ? data.name.value : this.name,
       notes: data.notes.present ? data.notes.value : this.notes,
       areaId: data.areaId.present ? data.areaId.value : this.areaId,
+      pinnedNextActionId: data.pinnedNextActionId.present
+          ? data.pinnedNextActionId.value
+          : this.pinnedNextActionId,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -952,6 +1002,7 @@ class Project extends DataClass implements Insertable<Project> {
           ..write('name: $name, ')
           ..write('notes: $notes, ')
           ..write('areaId: $areaId, ')
+          ..write('pinnedNextActionId: $pinnedNextActionId, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -968,6 +1019,7 @@ class Project extends DataClass implements Insertable<Project> {
     name,
     notes,
     areaId,
+    pinnedNextActionId,
     sortOrder,
     createdAt,
   );
@@ -983,6 +1035,7 @@ class Project extends DataClass implements Insertable<Project> {
           other.name == this.name &&
           other.notes == this.notes &&
           other.areaId == this.areaId &&
+          other.pinnedNextActionId == this.pinnedNextActionId &&
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt);
 }
@@ -996,6 +1049,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
   final Value<String> name;
   final Value<String> notes;
   final Value<String?> areaId;
+  final Value<String?> pinnedNextActionId;
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
@@ -1008,6 +1062,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     this.name = const Value.absent(),
     this.notes = const Value.absent(),
     this.areaId = const Value.absent(),
+    this.pinnedNextActionId = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1021,6 +1076,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     required String name,
     this.notes = const Value.absent(),
     this.areaId = const Value.absent(),
+    this.pinnedNextActionId = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1038,6 +1094,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Expression<String>? name,
     Expression<String>? notes,
     Expression<String>? areaId,
+    Expression<String>? pinnedNextActionId,
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
@@ -1051,6 +1108,8 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
       if (name != null) 'name': name,
       if (notes != null) 'notes': notes,
       if (areaId != null) 'area_id': areaId,
+      if (pinnedNextActionId != null)
+        'pinned_next_action_id': pinnedNextActionId,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -1066,6 +1125,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     Value<String>? name,
     Value<String>? notes,
     Value<String?>? areaId,
+    Value<String?>? pinnedNextActionId,
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
@@ -1079,6 +1139,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
       name: name ?? this.name,
       notes: notes ?? this.notes,
       areaId: areaId ?? this.areaId,
+      pinnedNextActionId: pinnedNextActionId ?? this.pinnedNextActionId,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -1112,6 +1173,9 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
     if (areaId.present) {
       map['area_id'] = Variable<String>(areaId.value);
     }
+    if (pinnedNextActionId.present) {
+      map['pinned_next_action_id'] = Variable<String>(pinnedNextActionId.value);
+    }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
@@ -1135,6 +1199,7 @@ class ProjectsCompanion extends UpdateCompanion<Project> {
           ..write('name: $name, ')
           ..write('notes: $notes, ')
           ..write('areaId: $areaId, ')
+          ..write('pinnedNextActionId: $pinnedNextActionId, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -5039,6 +5104,7 @@ typedef $$ProjectsTableCreateCompanionBuilder =
       required String name,
       Value<String> notes,
       Value<String?> areaId,
+      Value<String?> pinnedNextActionId,
       Value<int> sortOrder,
       Value<DateTime> createdAt,
       Value<int> rowid,
@@ -5053,6 +5119,7 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> notes,
       Value<String?> areaId,
+      Value<String?> pinnedNextActionId,
       Value<int> sortOrder,
       Value<DateTime> createdAt,
       Value<int> rowid,
@@ -5141,6 +5208,11 @@ class $$ProjectsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pinnedNextActionId => $composableBuilder(
+    column: $table.pinnedNextActionId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5247,6 +5319,11 @@ class $$ProjectsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pinnedNextActionId => $composableBuilder(
+    column: $table.pinnedNextActionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
@@ -5310,6 +5387,11 @@ class $$ProjectsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get pinnedNextActionId => $composableBuilder(
+    column: $table.pinnedNextActionId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
@@ -5402,6 +5484,7 @@ class $$ProjectsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> areaId = const Value.absent(),
+                Value<String?> pinnedNextActionId = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5414,6 +5497,7 @@ class $$ProjectsTableTableManager
                 name: name,
                 notes: notes,
                 areaId: areaId,
+                pinnedNextActionId: pinnedNextActionId,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -5428,6 +5512,7 @@ class $$ProjectsTableTableManager
                 required String name,
                 Value<String> notes = const Value.absent(),
                 Value<String?> areaId = const Value.absent(),
+                Value<String?> pinnedNextActionId = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5440,6 +5525,7 @@ class $$ProjectsTableTableManager
                 name: name,
                 notes: notes,
                 areaId: areaId,
+                pinnedNextActionId: pinnedNextActionId,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
                 rowid: rowid,

@@ -27,7 +27,7 @@ class TasksDatabase extends _$TasksDatabase {
   TasksDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration {
@@ -52,6 +52,10 @@ class TasksDatabase extends _$TasksDatabase {
           await m.addColumn(tasks, tasks.waitingForDate);
           await m.addColumn(tasks, tasks.recurrenceRule);
           await m.addColumn(tasks, tasks.recurrenceType);
+        }
+        if (from < 3) {
+          // Add pinnedNextActionId column to projects table.
+          await m.addColumn(projects, projects.pinnedNextActionId);
         }
       },
     );

@@ -16,6 +16,10 @@ abstract class ProjectModel with _$ProjectModel {
     @Default(0) int sortOrder,
     required DateTime createdAt,
 
+    /// Optional pinned Next Action task ID.
+    /// When set and the task is still incomplete, overrides auto-detection.
+    String? pinnedNextActionId,
+
     /// Computed total task count (from DAO join).
     @Default(0) int taskCount,
 

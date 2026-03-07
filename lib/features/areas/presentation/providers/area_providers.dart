@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/database/daos/area_dao.dart';
 import 'package:task_gtd/features/areas/data/area_repository.dart';
 import 'package:task_gtd/features/areas/domain/area_model.dart';
 
@@ -43,4 +44,11 @@ class AreaMutations extends _$AreaMutations {
     final repo = ref.read(areaRepositoryProvider);
     await repo.delete(id);
   }
+}
+
+/// Provides a reactive stream of an area with its child projects.
+@riverpod
+Stream<AreaWithProjects> areaWithProjects(Ref ref, String areaId) {
+  final repo = ref.watch(areaRepositoryProvider);
+  return repo.watchWithProjects(areaId);
 }

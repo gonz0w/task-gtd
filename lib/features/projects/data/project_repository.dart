@@ -4,6 +4,7 @@ import 'package:task_gtd/core/database/daos/project_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
+import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:uuid/uuid.dart';
 
 part 'project_repository.g.dart';
@@ -43,6 +44,7 @@ class ProjectRepository {
         areaId: project.areaId,
         sortOrder: project.sortOrder,
         createdAt: project.createdAt,
+        pinnedNextActionId: project.pinnedNextActionId,
       );
     });
   }
@@ -99,9 +101,42 @@ class ProjectRepository {
     return _projectDao.watchProjectProgress(projectId);
   }
 
-  /// Watches the auto Next Action task for a project.
-  Stream<Task?> watchNextAction(String projectId) {
-    return _projectDao.watchNextAction(projectId);
+  /// Watches the Next Action task for a project (pinned or auto-detected).
+  ///
+  /// Maps the Drift [Task] to a [TaskModel] for use in the UI layer.
+  Stream<TaskModel?> watchNextAction(String projectId) {
+    return _projectDao.watchNextAction(projectId).map((task) {
+      if (task == null) return null;
+      return TaskModel(
+        id: task.id,
+        title: task.title,
+        notes: task.notes,
+        notesFormat: task.notesFormat,
+        dueDate: task.dueDate,
+        deferDate: task.deferDate,
+        sortOrder: task.sortOrder,
+        isCompleted: task.isCompleted,
+        completedAt: task.completedAt,
+        createdAt: task.createdAt,
+        projectId: task.projectId,
+        contextId: task.contextId,
+        status: task.status,
+        waitingForPerson: task.waitingForPerson,
+        waitingForDate: task.waitingForDate,
+        recurrenceRule: task.recurrenceRule,
+        recurrenceType: task.recurrenceType,
+      );
+    });
+  }
+
+  /// Pins a task as the Next Action for a project.
+  Future<void> pinNextAction(String projectId, String taskId) {
+    return _projectDao.pinNextAction(projectId, taskId);
+  }
+
+  /// Clears the pinned Next Action (resumes auto-detection).
+  Future<void> unpinNextAction(String projectId) {
+    return _projectDao.unpinNextAction(projectId);
   }
 
   /// Maps a [ProjectWithTaskCounts] to a [ProjectModel].
@@ -113,6 +148,7 @@ class ProjectRepository {
       areaId: row.project.areaId,
       sortOrder: row.project.sortOrder,
       createdAt: row.project.createdAt,
+      pinnedNextActionId: row.project.pinnedNextActionId,
       taskCount: row.taskCount,
       completedCount: row.taskCompleted,
     );
