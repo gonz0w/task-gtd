@@ -9,6 +9,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/floating_capture_window.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dialog.dart';
+import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -137,9 +138,62 @@ class _ShellPageState extends ConsumerState<ShellPage> {
   }
 
   void _onItemSelected(int index) {
-    widget.navigationShell.goBranch(
-      index,
-      initialLocation: index == widget.navigationShell.currentIndex,
+    // Clamp to valid branch count to prevent index out of range
+    // for dynamic project items (index >= branch count).
+    final branchCount = widget.navigationShell.route.branches.length;
+    if (index < branchCount) {
+      widget.navigationShell.goBranch(
+        index,
+        initialLocation: index == widget.navigationShell.currentIndex,
+      );
+    }
+  }
+
+  /// Shows a dialog to create a new project.
+  void _showAddProjectDialog() {
+    final controller = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('New Project'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: 'Project name',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) {
+              final name = value.trim();
+              if (name.isNotEmpty) {
+                ref
+                    .read(projectMutationsProvider.notifier)
+                    .addProject(name);
+                Navigator.of(dialogContext).pop();
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                final name = controller.text.trim();
+                if (name.isNotEmpty) {
+                  ref
+                      .read(projectMutationsProvider.notifier)
+                      .addProject(name);
+                  Navigator.of(dialogContext).pop();
+                }
+              },
+              child: const Text('Create'),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -191,6 +245,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                 inboxCount: inboxCount,
                 somedayCount: somedayCount,
                 waitingForCount: waitingForCount,
+                onAddProject: _showAddProjectDialog,
               ),
 
               // ── Divider ──────────────────────────────────────

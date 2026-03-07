@@ -15,10 +15,21 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 ///
 /// Tapping a task opens the TaskDetailPanel via [selectedTaskIdProvider].
 class TaskListPage extends ConsumerWidget {
-  const TaskListPage({required this.section, super.key});
+  const TaskListPage({
+    required this.section,
+    this.projectId,
+    this.areaId,
+    super.key,
+  });
 
   /// The GTD section this page represents (e.g., 'Inbox', 'Today').
   final String section;
+
+  /// Optional project ID for project-filtered views.
+  final String? projectId;
+
+  /// Optional area ID for area-filtered views.
+  final String? areaId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/features/contexts/presentation/pages/context_management_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
+import 'package:task_gtd/features/tags/presentation/pages/tag_management_page.dart';
 import 'package:task_gtd/features/tasks/presentation/pages/logbook_page.dart';
 import 'package:task_gtd/features/tasks/presentation/pages/someday_page.dart';
 import 'package:task_gtd/features/tasks/presentation/pages/task_list_page.dart';
@@ -19,7 +21,7 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Projects, 8: Areas
+///   7: Contexts, 8: Tags
 @riverpod
 GoRouter appRouter(Ref ref) {
   return GoRouter(
@@ -32,6 +34,7 @@ GoRouter appRouter(Ref ref) {
         },
         branches: [
           // ── Top Group (no header) ──────────────────────────
+          // 0: Inbox
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -41,6 +44,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
+          // 1: Today
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -50,6 +54,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
+          // 2: Upcoming
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -59,6 +64,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
+          // 3: Anytime
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -68,6 +74,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
+          // 4: Someday
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -76,6 +83,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
+          // 5: Waiting For
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -84,6 +92,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
+          // 6: Logbook
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -93,24 +102,72 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
 
-          // ── Projects Group ────────────────────────────────
+          // ── Management Pages ──────────────────────────────
+          // 7: Contexts
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/contexts',
+                builder: (context, state) =>
+                    const ContextManagementPage(),
+              ),
+            ],
+          ),
+          // 8: Tags
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/tags',
+                builder: (context, state) => const TagManagementPage(),
+              ),
+            ],
+          ),
+
+          // ── Dynamic Project Routes ────────────────────────
+          // 9+: Individual projects (dynamic, one branch per project)
+          // For now, use a single branch with projectId parameter.
+          // Sidebar navigates via goBranch for static items (0-8),
+          // and context.go('/projects/:id') for dynamic projects.
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/projects',
                 builder: (context, state) =>
                     const TaskListPage(section: 'Projects'),
+                routes: [
+                  GoRoute(
+                    path: ':projectId',
+                    builder: (context, state) {
+                      final projectId = state.pathParameters['projectId']!;
+                      return TaskListPage(
+                        section: 'project',
+                        projectId: projectId,
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
           ),
-
-          // ── Areas Group ───────────────────────────────────
+          // 10: Areas overview
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/areas',
                 builder: (context, state) =>
                     const TaskListPage(section: 'Areas'),
+                routes: [
+                  GoRoute(
+                    path: ':areaId',
+                    builder: (context, state) {
+                      final areaId = state.pathParameters['areaId']!;
+                      return TaskListPage(
+                        section: 'area',
+                        areaId: areaId,
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
           ),

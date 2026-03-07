@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/areas/domain/area_model.dart';
+import 'package:task_gtd/features/areas/presentation/providers/area_providers.dart';
+import 'package:task_gtd/features/projects/domain/project_model.dart';
+import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_group.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_item.dart';
 
@@ -7,18 +12,18 @@ import 'package:task_gtd/features/shell/presentation/widgets/sidebar_item.dart';
 ///
 /// Three groups per CONTEXT.md locked decision:
 /// 1. Top group (no header): Inbox, Today, Upcoming, Anytime, Someday,
-///    Waiting For, Logbook
-/// 2. "Projects" group: placeholder empty section
-/// 3. "Areas" group: placeholder empty section
+///    Waiting For, Logbook, Contexts, Tags
+/// 2. "Projects" group: dynamic project list from database
+/// 3. "Areas" group: collapsible area groups with their projects
 ///
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
-///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Projects, 8: Areas
+///   4: Someday, 5: WaitingFor, 6: Logbook, 7: Contexts, 8: Tags,
+///   9+: dynamic projects (unassigned first, then area-grouped)
 ///
 /// Collapses to an icon-only rail (~64px) and expands to ~260px
 /// with smooth animation via [AnimatedContainer].
-class Sidebar extends StatelessWidget {
+class Sidebar extends ConsumerWidget {
   const Sidebar({
     required this.selectedIndex,
     required this.onItemSelected,
@@ -27,6 +32,7 @@ class Sidebar extends StatelessWidget {
     this.inboxCount = 0,
     this.somedayCount = 0,
     this.waitingForCount = 0,
+    this.onAddProject,
     super.key,
   });
 
@@ -51,14 +57,26 @@ class Sidebar extends StatelessWidget {
   /// Task count for the Waiting For badge.
   final int waitingForCount;
 
+  /// Callback to add a new project (triggered by "+" button in Projects header).
+  final VoidCallback? onAddProject;
+
   /// Expanded sidebar width.
   static const double expandedWidth = 260;
 
   /// Collapsed sidebar width (icon-only rail).
   static const double collapsedWidth = 64;
 
+  /// Top group static item count (Inbox through Tags).
+  /// Inbox=0, Today=1, Upcoming=2, Anytime=3, Someday=4,
+  /// WaitingFor=5, Logbook=6, Contexts=7, Tags=8
+  static const int _topGroupCount = 9;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Watch projects and areas for dynamic sidebar
+    final projectsAsync = ref.watch(projectListProvider);
+    final areasAsync = ref.watch(areaListProvider);
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeInOut,
@@ -111,7 +129,7 @@ class Sidebar extends StatelessWidget {
                     ),
                     _buildItem(
                       index: 5,
-                      icon: Icons.person_outline_rounded,
+                      icon: Icons.hourglass_empty_rounded,
                       label: 'Waiting For',
                       count: waitingForCount,
                     ),
@@ -120,35 +138,28 @@ class Sidebar extends StatelessWidget {
                       icon: Icons.menu_book_rounded,
                       label: 'Logbook',
                     ),
-                  ],
-                ),
-
-                // ── Projects Group ─────────────────────────
-                SidebarGroup(
-                  header: 'Projects',
-                  isCollapsed: isCollapsed,
-                  children: [
                     _buildItem(
                       index: 7,
-                      icon: Icons.folder_rounded,
-                      label: 'Projects',
-                      isDisabled: true,
+                      icon: Icons.place_rounded,
+                      label: 'Contexts',
+                    ),
+                    _buildItem(
+                      index: 8,
+                      icon: Icons.label_outline_rounded,
+                      label: 'Tags',
                     ),
                   ],
                 ),
 
-                // ── Areas Group ────────────────────────────
-                SidebarGroup(
-                  header: 'Areas',
+                // ── Projects & Areas Group ─────────────────
+                _ProjectsGroup(
+                  projectsAsync: projectsAsync,
+                  areasAsync: areasAsync,
+                  selectedIndex: selectedIndex,
                   isCollapsed: isCollapsed,
-                  children: [
-                    _buildItem(
-                      index: 8,
-                      icon: Icons.grid_view_rounded,
-                      label: 'Areas',
-                      isDisabled: true,
-                    ),
-                  ],
+                  onItemSelected: onItemSelected,
+                  onAddProject: onAddProject,
+                  topGroupCount: _topGroupCount,
                 ),
               ],
             ),
@@ -173,6 +184,300 @@ class Sidebar extends StatelessWidget {
       isDisabled: isDisabled,
       count: count,
       onTap: () => onItemSelected(index),
+    );
+  }
+}
+
+/// Dynamic projects and areas sidebar section.
+///
+/// Shows unassigned projects in a "Projects" group, then each area
+/// as a collapsible group with its projects underneath.
+class _ProjectsGroup extends StatelessWidget {
+  const _ProjectsGroup({
+    required this.projectsAsync,
+    required this.areasAsync,
+    required this.selectedIndex,
+    required this.isCollapsed,
+    required this.onItemSelected,
+    required this.topGroupCount,
+    this.onAddProject,
+  });
+
+  final AsyncValue<List<ProjectModel>> projectsAsync;
+  final AsyncValue<List<AreaModel>> areasAsync;
+  final int selectedIndex;
+  final bool isCollapsed;
+  final ValueChanged<int> onItemSelected;
+  final VoidCallback? onAddProject;
+  final int topGroupCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return projectsAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (projects) {
+        // Separate unassigned projects from area-assigned projects
+        final unassigned =
+            projects.where((p) => p.areaId == null).toList();
+        final byArea = <String, List<ProjectModel>>{};
+        for (final p in projects.where((p) => p.areaId != null)) {
+          byArea.putIfAbsent(p.areaId!, () => []).add(p);
+        }
+
+        // Build project items starting after top group count
+        var currentIndex = topGroupCount;
+        final projectItems = <Widget>[];
+
+        // Unassigned projects
+        for (final project in unassigned) {
+          final idx = currentIndex++;
+          projectItems.add(
+            _ProjectSidebarItem(
+              project: project,
+              isSelected: selectedIndex == idx,
+              isCollapsed: isCollapsed,
+              onTap: () => onItemSelected(idx),
+            ),
+          );
+        }
+
+        // Area groups with their projects
+        return areasAsync.when(
+          loading: () => SidebarGroup(
+            header: 'Projects',
+            isCollapsed: isCollapsed,
+            children: [
+              if (projectItems.isNotEmpty) ...projectItems,
+              if (projectItems.isEmpty && !isCollapsed)
+                _AddProjectHint(onAdd: onAddProject),
+            ],
+          ),
+          error: (_, __) => SidebarGroup(
+            header: 'Projects',
+            isCollapsed: isCollapsed,
+            children: projectItems.isEmpty
+                ? [_AddProjectHint(onAdd: onAddProject)]
+                : projectItems,
+          ),
+          data: (areas) {
+            final areaWidgets = <Widget>[];
+
+            for (final area in areas) {
+              final areaProjects = byArea[area.id] ?? [];
+              final areaProjectItems = <Widget>[];
+
+              for (final project in areaProjects) {
+                final idx = currentIndex++;
+                areaProjectItems.add(
+                  _ProjectSidebarItem(
+                    project: project,
+                    isSelected: selectedIndex == idx,
+                    isCollapsed: isCollapsed,
+                    onTap: () => onItemSelected(idx),
+                    indented: true,
+                  ),
+                );
+              }
+
+              if (areaProjectItems.isNotEmpty || !isCollapsed) {
+                areaWidgets.add(
+                  _AreaGroupWidget(
+                    areaName: area.name,
+                    isCollapsed: isCollapsed,
+                    children: areaProjectItems,
+                  ),
+                );
+              }
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SidebarGroup(
+                  header: 'Projects',
+                  isCollapsed: isCollapsed,
+                  children: [
+                    if (projectItems.isNotEmpty) ...projectItems,
+                    if (projectItems.isEmpty &&
+                        areaWidgets.isEmpty &&
+                        !isCollapsed)
+                      _AddProjectHint(onAdd: onAddProject),
+                  ],
+                ),
+                if (areaWidgets.isNotEmpty) ...areaWidgets,
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// A sidebar item for a project with task count badge and progress bar.
+class _ProjectSidebarItem extends StatelessWidget {
+  const _ProjectSidebarItem({
+    required this.project,
+    required this.isSelected,
+    required this.isCollapsed,
+    required this.onTap,
+    this.indented = false,
+  });
+
+  final ProjectModel project;
+  final bool isSelected;
+  final bool isCollapsed;
+  final VoidCallback onTap;
+  final bool indented;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = project.taskCount > 0
+        ? project.completedCount / project.taskCount
+        : 0.0;
+
+    return Padding(
+      padding: EdgeInsets.only(left: indented && !isCollapsed ? 12 : 0),
+      child: Column(
+        children: [
+          SidebarItem(
+            icon: Icons.folder_rounded,
+            label: project.name,
+            isSelected: isSelected,
+            isCollapsed: isCollapsed,
+            count: project.taskCount,
+            onTap: onTap,
+          ),
+          // Subtle progress bar under the project name
+          if (!isCollapsed && project.taskCount > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(1),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  backgroundColor: AppColors.divider.withValues(alpha: 0.5),
+                  valueColor:
+                      const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                  minHeight: 2,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Collapsible area group header in the sidebar.
+class _AreaGroupWidget extends StatefulWidget {
+  const _AreaGroupWidget({
+    required this.areaName,
+    required this.isCollapsed,
+    required this.children,
+  });
+
+  final String areaName;
+  final bool isCollapsed;
+  final List<Widget> children;
+
+  @override
+  State<_AreaGroupWidget> createState() => _AreaGroupWidgetState();
+}
+
+class _AreaGroupWidgetState extends State<_AreaGroupWidget> {
+  bool _isExpanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.isCollapsed) {
+      return Column(children: widget.children);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Area header (collapsible)
+        InkWell(
+          onTap: () {
+            setState(() => _isExpanded = !_isExpanded);
+          },
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 8,
+              bottom: 4,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  _isExpanded
+                      ? Icons.expand_more_rounded
+                      : Icons.chevron_right_rounded,
+                  size: 16,
+                  color: AppColors.textHint,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    widget.areaName.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                      color: AppColors.textHint,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        // Children (projects under area)
+        if (_isExpanded)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(children: widget.children),
+          ),
+      ],
+    );
+  }
+}
+
+/// Hint to add a project when the projects group is empty.
+class _AddProjectHint extends StatelessWidget {
+  const _AddProjectHint({this.onAdd});
+
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onAdd,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Icon(
+              Icons.add_rounded,
+              size: 20,
+              color: AppColors.textHint.withValues(alpha: 0.7),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Add a project',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textHint.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
