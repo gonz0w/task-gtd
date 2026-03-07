@@ -48,9 +48,11 @@ class TaskMutations extends _$TaskMutations {
   }
 
   /// Creates a new task with just a title (quick-add).
-  Future<void> addTask(String title) async {
+  ///
+  /// Returns the created task ID.
+  Future<String> addTask(String title) async {
     final repo = ref.read(taskRepositoryProvider);
-    await repo.createTask(title: title);
+    return repo.createTask(title: title);
   }
 
   /// Creates a new task with all fields (detailed creation form).

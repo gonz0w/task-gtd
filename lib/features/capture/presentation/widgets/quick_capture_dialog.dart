@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/capture/domain/date_parser.dart';
+import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/capture/presentation/providers/capture_providers.dart';
+import 'package:task_gtd/features/capture/presentation/widgets/inline_token_detector.dart';
 
 /// Shows the quick capture dialog centered on screen.
 ///
@@ -36,6 +38,7 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
   final _titleController = TextEditingController();
   final _notesController = TextEditingController();
   final _titleFocusNode = FocusNode();
+  final _tokenKey = GlobalKey<InlineTokenDetectorState>();
 
   DateParseResult? _parsedDate;
   bool _dateAccepted = true;
@@ -76,10 +79,16 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
 
     setState(() => _isSubmitting = true);
 
-    // Use cleaned title if date was detected and accepted.
-    final title = (_parsedDate != null && _dateAccepted)
-        ? _parsedDate!.cleanedTitle
-        : text;
+    // Parse inline tokens (#tag, @context)
+    final tokenState = _tokenKey.currentState;
+    final tokens = tokenState?.parseTokens();
+
+    // Keep the full title with tokens intact.
+    // Date cleaning still applies if a date was detected.
+    var title = tokens?.title ?? text;
+    if (_parsedDate != null && _dateAccepted) {
+      title = _parsedDate!.cleanedTitle;
+    }
 
     // Determine due date: manual override > NLP parsed.
     final dueDate = _manualDueDate ??
@@ -97,6 +106,11 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
             deferDate: deferDate,
             notes: notes,
           );
+
+      // Apply inline tokens (tags, context) to the created task
+      if (tokens != null && tokens.hasTokens) {
+        await applyTokensToTask(ref, taskId: taskId, tokens: tokens);
+      }
 
       if (mounted) {
         Navigator.of(context).pop(taskId);
@@ -144,6 +158,9 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final surface = isDark ? AppColors.darkSurface : AppColors.surface;
+
     return KeyboardListener(
       focusNode: FocusNode(),
       onKeyEvent: (event) {
@@ -153,8 +170,10 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
         }
       },
       child: Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: surface,
+        elevation: isDark ? 8 : 4,
+        shadowColor: Colors.black38,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 500, minWidth: 400),
           child: Padding(
@@ -163,13 +182,33 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // ── Title Field ──────────────────────────────
-                _TitleField(
+                // ── Title Field (with inline #tag/@context detection) ──
+                InlineTokenDetector(
+                  key: _tokenKey,
                   controller: _titleController,
                   focusNode: _titleFocusNode,
-                  parsedDate: _parsedDate,
-                  dateAccepted: _dateAccepted,
-                  onSubmit: _submit,
+                  autofocus: true,
+                  onSubmitted: _submit,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.isDark(context)
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'What needs to be done? (#tag, @context)',
+                    hintStyle: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w400,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextHint
+                          : AppColors.textHint,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding:
+                        const EdgeInsets.symmetric(vertical: 8),
+                  ),
                 ),
 
                 const SizedBox(height: 8),
@@ -212,6 +251,11 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
                   children: [
                     TextButton(
                       onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        foregroundColor: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
+                      ),
                       child: const Text('Cancel'),
                     ),
                     const SizedBox(width: 8),
@@ -243,54 +287,6 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
   }
 }
 
-/// Title text field with inline date highlighting via TextSpan.
-class _TitleField extends StatelessWidget {
-  const _TitleField({
-    required this.controller,
-    required this.focusNode,
-    required this.parsedDate,
-    required this.dateAccepted,
-    required this.onSubmit,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final DateParseResult? parsedDate;
-  final bool dateAccepted;
-  final VoidCallback onSubmit;
-
-  @override
-  Widget build(BuildContext context) {
-    return CallbackShortcuts(
-      bindings: {
-        // Enter (without Shift) submits.
-        const SingleActivator(LogicalKeyboardKey.enter): onSubmit,
-      },
-      child: TextField(
-        controller: controller,
-        focusNode: focusNode,
-        autofocus: true,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textPrimary,
-        ),
-        decoration: const InputDecoration(
-          hintText: 'What needs to be done?',
-          hintStyle: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w400,
-            color: AppColors.textHint,
-          ),
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(vertical: 8),
-        ),
-        textInputAction: TextInputAction.done,
-      ),
-    );
-  }
-}
-
 /// Chip showing the NLP-parsed date, with a remove button.
 class _DateChip extends StatelessWidget {
   const _DateChip({
@@ -307,7 +303,7 @@ class _DateChip extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Chip(
-        avatar: const Text('📅', style: TextStyle(fontSize: 14)),
+        avatar: const Text('\u{1F4C5}', style: TextStyle(fontSize: 14)),
         label: Text(
           formatted,
           style: const TextStyle(
@@ -355,6 +351,9 @@ class _OptionalFieldsToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final color = isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
     return InkWell(
       onTap: onToggle,
       borderRadius: BorderRadius.circular(6),
@@ -367,14 +366,14 @@ class _OptionalFieldsToggle extends StatelessWidget {
                   ? Icons.expand_less_rounded
                   : Icons.expand_more_rounded,
               size: 20,
-              color: AppColors.textSecondary,
+              color: color,
             ),
             const SizedBox(width: 4),
             Text(
               isExpanded ? 'Less options' : 'More options',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: color,
               ),
             ),
           ],
@@ -406,6 +405,12 @@ class _OptionalFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final hintColor = isDark ? AppColors.darkTextHint : AppColors.textHint;
+    final bgColor = isDark ? AppColors.darkBackground : AppColors.background;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.border;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -433,22 +438,26 @@ class _OptionalFields extends StatelessWidget {
         TextField(
           controller: notesController,
           maxLines: 3,
-          style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+          style: TextStyle(fontSize: 14, color: textColor),
           decoration: InputDecoration(
             hintText: 'Add notes...',
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontSize: 14,
-              color: AppColors.textHint,
+              color: hintColor,
             ),
             filled: true,
-            fillColor: AppColors.background,
+            fillColor: bgColor,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: borderColor),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: borderColor),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: AppColors.primary, width: 1.5),
             ),
             contentPadding: const EdgeInsets.all(12),
           ),
@@ -476,15 +485,19 @@ class _DatePickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final secondaryColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.textSecondary),
+        Icon(icon, size: 18, color: secondaryColor),
         const SizedBox(width: 8),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
-            color: AppColors.textSecondary,
+            color: secondaryColor,
           ),
         ),
         const SizedBox(width: 8),
@@ -503,7 +516,7 @@ class _DatePickerRow extends StatelessWidget {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
             splashRadius: 14,
-            color: AppColors.textSecondary,
+            color: secondaryColor,
           ),
         ] else
           TextButton(

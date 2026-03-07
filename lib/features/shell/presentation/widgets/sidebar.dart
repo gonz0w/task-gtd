@@ -82,11 +82,6 @@ class Sidebar extends ConsumerWidget {
   /// Collapsed sidebar width (icon-only rail).
   static const double collapsedWidth = 64;
 
-  /// Top group static item count (Inbox through Clarify).
-  /// Inbox=0, Today=1, Upcoming=2, NextActions=3, Someday=4,
-  /// WaitingFor=5, Logbook=6, Contexts=7, Tags=8, Clarify=9
-  static const int _topGroupCount = 10;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Watch projects and areas for dynamic sidebar
@@ -201,11 +196,8 @@ class Sidebar extends ConsumerWidget {
                 _ProjectsGroup(
                   projectsAsync: projectsAsync,
                   areasAsync: areasAsync,
-                  selectedIndex: selectedIndex,
                   isCollapsed: isCollapsed,
-                  onItemSelected: onItemSelected,
                   onAddProject: onAddProject,
-                  topGroupCount: _topGroupCount,
                 ),
               ],
             ),
@@ -452,20 +444,14 @@ class _ProjectsGroup extends ConsumerWidget {
   const _ProjectsGroup({
     required this.projectsAsync,
     required this.areasAsync,
-    required this.selectedIndex,
     required this.isCollapsed,
-    required this.onItemSelected,
-    required this.topGroupCount,
     this.onAddProject,
   });
 
   final AsyncValue<List<ProjectModel>> projectsAsync;
   final AsyncValue<List<AreaModel>> areasAsync;
-  final int selectedIndex;
   final bool isCollapsed;
-  final ValueChanged<int> onItemSelected;
   final VoidCallback? onAddProject;
-  final int topGroupCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -481,19 +467,14 @@ class _ProjectsGroup extends ConsumerWidget {
           byArea.putIfAbsent(p.areaId!, () => []).add(p);
         }
 
-        // Build project items starting after top group count
-        var currentIndex = topGroupCount;
         final projectItems = <Widget>[];
 
         // Unassigned projects — each wrapped in DragTarget
         for (final project in unassigned) {
-          final idx = currentIndex++;
           projectItems.add(
             _ProjectDropTarget(
               project: project,
-              isSelected: selectedIndex == idx,
               isCollapsed: isCollapsed,
-              onTap: () => onItemSelected(idx),
             ),
           );
         }
@@ -524,13 +505,10 @@ class _ProjectsGroup extends ConsumerWidget {
               final areaProjectItems = <Widget>[];
 
               for (final project in areaProjects) {
-                final idx = currentIndex++;
                 areaProjectItems.add(
                   _ProjectDropTarget(
                     project: project,
-                    isSelected: selectedIndex == idx,
                     isCollapsed: isCollapsed,
-                    onTap: () => onItemSelected(idx),
                     indented: true,
                   ),
                 );
@@ -579,16 +557,12 @@ class _ProjectsGroup extends ConsumerWidget {
 class _ProjectDropTarget extends ConsumerStatefulWidget {
   const _ProjectDropTarget({
     required this.project,
-    required this.isSelected,
     required this.isCollapsed,
-    required this.onTap,
     this.indented = false,
   });
 
   final ProjectModel project;
-  final bool isSelected;
   final bool isCollapsed;
-  final VoidCallback onTap;
   final bool indented;
 
   @override
@@ -604,6 +578,10 @@ class _ProjectDropTargetState extends ConsumerState<_ProjectDropTarget> {
     final progress = widget.project.taskCount > 0
         ? widget.project.completedCount / widget.project.taskCount
         : 0.0;
+
+    // Determine selection from current route
+    final currentPath = GoRouterState.of(context).uri.path;
+    final isSelected = currentPath == '/projects/${widget.project.id}';
 
     return DragTarget<String>(
       onWillAcceptWithDetails: (_) {
@@ -642,10 +620,11 @@ class _ProjectDropTargetState extends ConsumerState<_ProjectDropTarget> {
                   child: SidebarItem(
                     icon: Icons.folder_rounded,
                     label: widget.project.name,
-                    isSelected: widget.isSelected,
+                    isSelected: isSelected,
                     isCollapsed: widget.isCollapsed,
                     count: widget.project.taskCount,
-                    onTap: widget.onTap,
+                    onTap: () =>
+                        context.go('/projects/${widget.project.id}'),
                   ),
                 ),
               ),

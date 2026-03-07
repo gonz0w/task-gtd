@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/capture/presentation/widgets/inline_token_detector.dart';
 
 /// Inline quick-add row at the bottom of the task list.
 ///
@@ -8,21 +10,25 @@ import 'package:task_gtd/core/theme/colors.dart';
 /// On Enter: creates task with title only, clears the field.
 /// Focus returns to the field after creating (ready for rapid entry).
 ///
-/// No [KeyboardListener] wrapper — the [TextField.onSubmitted] handles
-/// Enter, and removing the wrapper prevents backspace/key interception.
-class InlineAddTask extends StatefulWidget {
+/// Supports inline #tag and @context detection — typing `#` or `@`
+/// triggers a dropdown (above the input) with matching items and a
+/// "+ Create" option. Tokens are kept in the task title and the
+/// corresponding tag/context is associated with the task.
+class InlineAddTask extends ConsumerStatefulWidget {
   const InlineAddTask({required this.onAdd, super.key});
 
   /// Called with the title when the user presses Enter.
-  final ValueChanged<String> onAdd;
+  /// Returns the created task ID so tokens can be applied.
+  final Future<String> Function(String title, TokenParseResult tokens) onAdd;
 
   @override
-  State<InlineAddTask> createState() => _InlineAddTaskState();
+  ConsumerState<InlineAddTask> createState() => _InlineAddTaskState();
 }
 
-class _InlineAddTaskState extends State<InlineAddTask> {
+class _InlineAddTaskState extends ConsumerState<InlineAddTask> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
+  final _tokenKey = GlobalKey<InlineTokenDetectorState>();
 
   @override
   void dispose() {
@@ -31,12 +37,16 @@ class _InlineAddTaskState extends State<InlineAddTask> {
     super.dispose();
   }
 
-  void _submit() {
-    final title = _controller.text.trim();
+  Future<void> _submit() async {
+    final tokenState = _tokenKey.currentState;
+    final tokens = tokenState?.parseTokens() ??
+        TokenParseResult(title: _controller.text.trim());
+    final title = tokens.title;
     if (title.isEmpty) return;
 
-    widget.onAdd(title);
+    await widget.onAdd(title, tokens);
     _controller.clear();
+    tokenState?.resetTokens();
 
     // Keep focus for rapid entry
     _focusNode.requestFocus();
@@ -56,15 +66,22 @@ class _InlineAddTaskState extends State<InlineAddTask> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.add_rounded, size: 20, color: hintColor),
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Icon(Icons.add_rounded, size: 20, color: hintColor),
+          ),
           const SizedBox(width: 8),
           Expanded(
-            child: TextField(
+            child: InlineTokenDetector(
+              key: _tokenKey,
               controller: _controller,
               focusNode: _focusNode,
+              onSubmitted: _submit,
+              dropUp: true, // Dropdown appears above (input is at bottom)
               decoration: InputDecoration(
-                hintText: 'Enter a new task...',
+                hintText: 'Enter a new task... (#tag, @context)',
                 hintStyle: TextStyle(
                   color: hintColor,
                   fontSize: 14,
@@ -83,7 +100,6 @@ class _InlineAddTaskState extends State<InlineAddTask> {
                     ? AppColors.darkTextPrimary
                     : AppColors.textPrimary,
               ),
-              onSubmitted: (_) => _submit(),
             ),
           ),
         ],

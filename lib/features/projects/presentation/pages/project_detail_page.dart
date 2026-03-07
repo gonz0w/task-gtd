@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -371,9 +372,16 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
             // ── Inline Quick-Add ──────────────────────────
             const Divider(height: 1, color: AppColors.divider),
             InlineAddTask(
-              onAdd: (title) {
-                // TODO(cam): Create with projectId pre-set when TaskMutations supports it.
-                ref.read(taskMutationsProvider.notifier).addTask(title);
+              onAdd: (title, tokens) async {
+                final taskId = await ref
+                    .read(taskMutationsProvider.notifier)
+                    .addTask(title);
+                await applyTokensToTask(
+                  ref,
+                  taskId: taskId,
+                  tokens: tokens,
+                );
+                return taskId;
               },
             ),
           ],

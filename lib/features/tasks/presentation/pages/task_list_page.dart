@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
@@ -162,25 +163,22 @@ class TaskListPage extends ConsumerWidget {
                   : AppColors.divider,
             ),
             InlineAddTask(
-              onAdd: (title) {
-                ref.read(taskMutationsProvider.notifier).addTask(title);
+              onAdd: (title, tokens) async {
+                final taskId = await ref
+                    .read(taskMutationsProvider.notifier)
+                    .addTask(title);
+                await applyTokensToTask(
+                  ref,
+                  taskId: taskId,
+                  tokens: tokens,
+                );
+                return taskId;
               },
             ),
           ],
         ),
 
-        // ── FAB for Detailed Creation Form ──────────────────
-        Positioned(
-          right: 16,
-          bottom: 64,
-          child: FloatingActionButton(
-            onPressed: () => showTaskCreationForm(context),
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            tooltip: 'Create task with details',
-            child: const Icon(Icons.add),
-          ),
-        ),
+
       ],
     );
   }

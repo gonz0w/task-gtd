@@ -203,6 +203,19 @@ class TaskRepository {
     onMutation?.call();
   }
 
+  /// Updates just the context of a task.
+  Future<void> updateTaskContext(String id, String contextId) async {
+    final meta = CrdtMetadata.stamp(_hlcService);
+    await _taskDao.updateTask(
+      id,
+      TasksCompanion(
+        contextId: Value(contextId),
+        modified: Value(meta.modified),
+      ),
+    );
+    onMutation?.call();
+  }
+
   /// Marks a task as completed.
   ///
   /// For non-recurring tasks, just marks complete.
