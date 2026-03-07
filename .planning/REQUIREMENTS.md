@@ -40,8 +40,8 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **TSK-02**: Tasks support due dates with overdue highlighting
 - [x] **TSK-03**: Tasks support defer/start dates — hidden from views until the defer date arrives
 - [ ] **TSK-04**: Tasks support natural language recurring schedules ("every Monday", "first of month", "every 2 weeks")
-- [ ] **TSK-05**: Tasks support one level of subtasks (checklists within tasks)
-- [ ] **TSK-06**: Tasks support markdown notes/descriptions for reference material
+- [x] **TSK-05**: Tasks support one level of subtasks (checklists within tasks)
+- [x] **TSK-06**: Tasks support markdown notes/descriptions for reference material
 - [ ] **TSK-07**: Completed tasks move to a Logbook/archive view for history and progress tracking
 - [ ] **TSK-08**: User can drag and drop to reorder tasks within lists and move between projects
 
@@ -158,8 +158,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TSK-02 | Phase 1 | Complete | 01-03 |
 | TSK-03 | Phase 1 | Complete | 01-03 |
 | TSK-04 | Phase 2 | Pending | TBD |
-| TSK-05 | Phase 1 | Pending | TBD |
-| TSK-06 | Phase 1 | Pending | TBD |
+| TSK-05 | Phase 1 | Complete | TBD |
+| TSK-06 | Phase 1 | Complete | TBD |
 | TSK-07 | Phase 2 | Pending | TBD |
 | TSK-08 | Phase 2 | Pending | TBD |
 | ENG-01 | Phase 3 | Pending | TBD |

@@ -10,27 +10,27 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 ## Current Position
 
 Phase: 1 of 5 (Foundation + Data Model)
-Plan: 3 of 5 in current phase
+Plan: 4 of 5 in current phase
 Status: Executing
-Last activity: 2026-03-07 — Completed 01-03-PLAN.md (task CRUD pipeline and task list UI)
+Last activity: 2026-03-07 — Completed 01-04-PLAN.md (task detail panel, subtask system, notes editor)
 
-Progress: [█████░░░░░] 12%
+Progress: [████████░░] 16%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
+- Total plans completed: 4
 - Average duration: 13 min
-- Total execution time: 0.7 hours
+- Total execution time: 0.9 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation-data-model | 3/5 | 39 min | 13 min |
+| 01-foundation-data-model | 4/5 | 52 min | 13 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (23 min), 01-02 (5 min), 01-03 (11 min)
+- Last 5 plans: 01-01 (23 min), 01-02 (5 min), 01-03 (11 min), 01-04 (13 min)
 - Trend: steady
 
 *Updated after each plan completion*
@@ -55,6 +55,11 @@ Recent decisions affecting current work:
 - [01-03]: Freezed 3.x requires abstract class keyword for mixin-based codegen
 - [01-03]: CRDT HLC metadata filled with ISO8601 + 'local' nodeId until Phase 4 sync
 - [01-03]: Subtask counts computed via left-join in DAO, not denormalized columns
+- [01-04]: Renamed TaskDetailNotifier to TaskDetailMutations to avoid Riverpod codegen name collision
+- [01-04]: Renamed SubtaskNotifier to SubtaskMutations for consistent naming pattern
+- [01-04]: Used @riverpod SelectedTaskId notifier instead of StateProvider (removed in Riverpod 3.x)
+- [01-04]: AnimatedSize for panel slide-in rather than SlideTransition
+- [01-04]: Clipboard toolbar buttons omitted to avoid experimental API warnings
 
 ### Pending Todos
 
@@ -69,5 +74,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 01-03-PLAN.md
+Stopped at: Completed 01-04-PLAN.md
 Resume file: None
