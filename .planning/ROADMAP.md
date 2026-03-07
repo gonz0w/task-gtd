@@ -30,11 +30,14 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Tasks support one level of subtasks (checklists within a task)
   4. Tasks display overdue highlighting when past due date
   5. SQLite database exists with all GTD entity tables and CRDT metadata columns (HLC timestamps, device IDs) from the first migration
-**Plans**: TBD
+**Plans**: 5 plans in 3 waves
 
 Plans:
-- [ ] 01-01: TBD
-- [ ] 01-02: TBD
+- [ ] 01-01-PLAN.md — Flutter project scaffolding, Drift CRDT-ready database schema, warm theme
+- [ ] 01-02-PLAN.md — Navigation shell with full GTD sidebar (go_router StatefulShellRoute)
+- [ ] 01-03-PLAN.md — Task CRUD pipeline (DAO, repository, providers, list view, overdue styling)
+- [ ] 01-04-PLAN.md — Task detail panel, subtask system, markdown notes editor (flutter_quill)
+- [ ] 01-05-PLAN.md — Detailed creation form, completion animation, tests, cross-platform verification
 
 #### Notes
 - CRDT metadata columns (HLC timestamps, device IDs) MUST be present from the first migration — retrofitting is effectively a rewrite (CP-1)
@@ -146,7 +149,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation + Data Model | 0/0 | Not started | - |
+| 1. Foundation + Data Model | 0/5 | Planned | - |
 | 2. GTD Pipeline | 0/0 | Not started | - |
 | 3. Context + Eisenhower Engage | 0/0 | Not started | - |
 | 4. Sync Infrastructure | 0/0 | Not started | - |
