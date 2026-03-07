@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 ## Current Position
 
 Phase: 6 of 9 (Visual Foundation + Component Warmth)
-Plan: 1 of 5 in current phase (executing)
+Plan: 3 of 5 in current phase (executing)
 Status: In progress
-Last activity: 2026-03-07 — Completed 06-01 warm theme infrastructure
+Last activity: 2026-03-07 — Completed 06-03 density toggle setting
 
-Progress: [████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 4%
+Progress: [██████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 6%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 22
+- Total plans completed: 23
 - Average duration: 10 min
-- Total execution time: 3.7 hours
+- Total execution time: 3.75 hours
 
 **By Phase:**
 
@@ -32,10 +32,10 @@ Progress: [████░░░░░░░░░░░░░░░░░░░
 | 03-context-eisenhower-engage | 3/3 | 24 min | 8 min |
 | 04-sync-infrastructure | 3/3 | 35 min | 12 min |
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
-| 06-visual-foundation-component-warmth | 1/5 | 5 min | 5 min |
+| 06-visual-foundation-component-warmth | 3/5 | 10 min | 3 min |
 
 **Recent Trend:**
-- Last 5 plans: 06-01 (5 min), 05-03 (8 min), 05-02 (10 min), 05-01 (10 min), 04-03 (18 min)
+- Last 5 plans: 06-03 (3 min), 06-02 (2 min), 06-01 (5 min), 05-03 (8 min), 05-02 (10 min)
 - Trend: steady at ~10 min/plan
 
 *Updated after each plan completion*
@@ -150,6 +150,13 @@ Recent decisions affecting current work:
 - [06-01]: Shadow tints use warm brown at ~3-5% opacity for natural light feel
 - [06-01]: Typography titleMedium upgraded w500→w600 for consistent visual hierarchy
 - [06-01]: Eisenhower quadrant colors with dark mode variants for proper contrast
+- [06-02]: NoSplash.splashFactory globally disables all Material ripple — individual components define hover behavior
+- [06-02]: ElevatedButton hover darkens/lightens instead of ripple — 150ms animation
+- [06-02]: Inputs use sidebarBackground fill with no border unfocused, warm focus glow ring
+- [06-02]: Card/dialog elevation 0 — warm shadows applied at view level via WarmthTheme.cardShadow
+- [06-03]: String values ('comfortable'/'compact') for density — matches themeMode pattern and SettingsDao string storage
+- [06-03]: Density toggle placed below theme mode in Appearance section — logical visual preference grouping
+- [06-03]: Label "List Density" with help text — communicates density effect without jargon
 
 ### Pending Todos
 
@@ -172,5 +179,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 06-01-PLAN.md (warm theme infrastructure)
-Resume file: .planning/phases/06-visual-foundation-component-warmth/06-02-PLAN.md
+Stopped at: Completed 06-03-PLAN.md (density toggle setting)
+Resume file: .planning/phases/06-visual-foundation-component-warmth/06-04-PLAN.md

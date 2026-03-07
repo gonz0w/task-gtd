@@ -107,8 +107,8 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 - [ ] **WRM-01**: All UI components use generous rounded corners (cards 12-16px, buttons 8-12px, inputs 8px, dialogs 16-20px) consistently
 - [ ] **WRM-02**: Shadows across the app use soft, warm, low-opacity blur shadows instead of Material's sharp elevation
 - [ ] **WRM-03**: Background colors use warm off-white (light mode) and warm dark grays (dark mode) instead of pure white/black
-- [ ] **WRM-04**: Buttons use rounded styling with hover color shift instead of Material ripple effect
-- [ ] **WRM-05**: Input fields use background-fill style with smooth focus transitions instead of Material outlined style
+- [x] **WRM-04**: Buttons use rounded styling with hover color shift instead of Material ripple effect
+- [x] **WRM-05**: Input fields use background-fill style with smooth focus transitions instead of Material outlined style
 - [ ] **WRM-06**: Cards and list items have generous padding (12-16px vertical) with subtle hover backgrounds and clear visual hierarchy
 
 ### Consistency
@@ -246,12 +246,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MOT-03 | Phase 7 | Pending | TBD |
 | MOT-04 | Phase 7 | Pending | TBD |
 | MOT-05 | Phase 7 | Pending | TBD |
-| WRM-01 | Phase 6 | Pending | TBD |
-| WRM-02 | Phase 6 | In Progress | 06-01: shadow tokens defined in WarmthTheme |
+| WRM-01 | Phase 6 | In Progress | 06-02: theme radii set (cards 14, buttons 10, inputs 8, dialogs 18) |
+| WRM-02 | Phase 6 | In Progress | 06-01: shadow tokens; 06-02: elevation 0 on cards/dialogs |
 | WRM-03 | Phase 6 | In Progress | 06-01: warm palette defined, no pure black/white |
-| WRM-04 | Phase 6 | Pending | TBD |
-| WRM-05 | Phase 6 | Pending | TBD |
-| WRM-06 | Phase 6 | Pending | TBD |
+| WRM-04 | Phase 6 | Complete | 06-02: NoSplash.splashFactory + hover color shift on all buttons |
+| WRM-05 | Phase 6 | Complete | 06-02: filled inputs, no unfocused border, warm focus glow ring |
+| WRM-06 | Phase 6 | In Progress | 06-02: theme padding set (listTile 10px min, card margin zero) |
 | CON-01 | Phase 6 | In Progress | 06-01: spacing constants defined in spacing.dart |
 | CON-02 | Phase 6 | In Progress | 06-01: type scale defined in app_theme.dart |
 | CON-03 | Phase 7 | Pending | TBD |
