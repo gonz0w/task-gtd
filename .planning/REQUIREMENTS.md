@@ -1,11 +1,11 @@
 # Requirements: TaskGTD
 
-**Defined:** 2026-03-06
+**Defined:** 2026-03-06 (v1.0), 2026-03-07 (v1.1)
 **Core Value:** Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
 
-## v1 Requirements
+## v1.0 Requirements (Completed)
 
-Requirements for initial release. Each maps to roadmap phases.
+Requirements from initial release. All mapped to phases 1-5.
 
 ### Capture
 
@@ -79,6 +79,46 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **PLT-05**: OS-native notifications for due task reminders
 - [x] **PLT-06**: Multi-level undo (Ctrl+Z) for all destructive actions
 
+## v1.1 Requirements
+
+Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roadmap phases 6+.
+
+### Weekly Review
+
+- [ ] **REV-01**: User can start a guided weekly review wizard that walks through 5 GTD Reflect steps in sequence (empty inbox, review next actions, review projects, review waiting for, review someday/maybe) with a progress indicator
+- [ ] **REV-02**: User can navigate the review wizard entirely via keyboard (PgUp/PgDown between steps, Enter to mark complete, Escape to exit)
+- [ ] **REV-03**: User can quick-capture new tasks during any review step without leaving the review flow
+- [ ] **REV-04**: User can configure which day of the week to be reminded for review, and sees a badge/notification when review is due
+- [ ] **REV-05**: User can view a dashboard overview showing system health at a glance (inbox count, stale projects, overdue items, waiting-for age)
+- [ ] **REV-06**: User can see a review streak counter showing consecutive completed weekly reviews
+- [ ] **REV-07**: User sees a summary after completing a review showing actions taken (items processed, projects marked, tasks promoted/deferred)
+- [ ] **REV-08**: User can see project health indicators (has next action, stalled duration, recently active) in both the review wizard and project list
+
+### Transitions & Motion
+
+- [ ] **MOT-01**: Page navigation uses smooth animated transitions (fade-through for lateral navigation, shared-axis for drill-down) at 250-300ms
+- [ ] **MOT-02**: Task completion shows a satisfying multi-stage animation (checkbox fill, text strikethrough sweep, row fade-collapse)
+- [ ] **MOT-03**: List items animate on insert and remove with slide+fade effects
+- [ ] **MOT-04**: List items stagger-animate on view transitions with 50-80ms cascading delays
+- [ ] **MOT-05**: Inbox zero and review completion trigger a celebration effect (confetti/particle burst)
+
+### Component Warmth
+
+- [ ] **WRM-01**: All UI components use generous rounded corners (cards 12-16px, buttons 8-12px, inputs 8px, dialogs 16-20px) consistently
+- [ ] **WRM-02**: Shadows across the app use soft, warm, low-opacity blur shadows instead of Material's sharp elevation
+- [ ] **WRM-03**: Background colors use warm off-white (light mode) and warm dark grays (dark mode) instead of pure white/black
+- [ ] **WRM-04**: Buttons use rounded styling with hover color shift instead of Material ripple effect
+- [ ] **WRM-05**: Input fields use background-fill style with smooth focus transitions instead of Material outlined style
+- [ ] **WRM-06**: Cards and list items have generous padding (12-16px vertical) with subtle hover backgrounds and clear visual hierarchy
+
+### Consistency
+
+- [ ] **CON-01**: All views use a consistent 4px spacing grid (4, 8, 12, 16, 24, 32, 48) with spacing constants replacing hardcoded values
+- [ ] **CON-02**: Typography follows a consistent type scale with maximum 3-4 font weights and consistent line heights across all views
+- [ ] **CON-03**: Scroll physics use platform-appropriate behavior (bouncing on macOS, clamping on Linux)
+- [ ] **CON-04**: Empty views display friendly illustrated/icon-based empty states with encouraging copy
+- [ ] **CON-05**: All interactive elements show visible keyboard focus indicators that match the warm aesthetic
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -104,11 +144,14 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ### Advanced Features
 
-- **ADV-01**: Basic review view — show all projects for weekly review walkthrough
 - **ADV-02**: Energy level tags (High/Medium/Low) per task
 - **ADV-03**: Time estimates per task for "I have 15 minutes" filtering
 - **ADV-04**: Conflict resolution UI for sync edge cases
 - **ADV-05**: Data export (JSON) for all user data
+- **ADV-06**: Customizable review checklist — user adds personal steps to standard GTD review
+- **ADV-07**: Per-project review intervals (review every N days/weeks)
+- **ADV-08**: Review analytics and trends over time
+- **ADV-09**: Sound effects for task completion and milestone moments (opt-in)
 
 ## Out of Scope
 
@@ -125,14 +168,18 @@ Explicitly excluded. Documented to prevent scope creep.
 | Calendar view | GTD is context+action, not time-blocking — show due dates in upcoming view only |
 | Infinite task nesting | Max 2 levels (Project > Task > Subtask) — deeper nesting hides tasks |
 | Custom fields | Opinionated fields only — too much flexibility = no system |
-| Gamification / Points | Shifts focus from doing work to gaming metrics |
+| Gamification / Points | Shifts focus from doing work to gaming metrics — streak tracking only |
 | Email integration | AI smart capture (v2) handles pasted text from any source |
 | Windows support | Linux and macOS primary targets |
 | Graph DB | Research concluded SQLite recursive CTEs handle all needed relationships |
+| Calendar integration in review | No calendar data in v1.x — manual step to check external calendar |
+| Sound effects | Desktop audio risky (shared spaces, Linux audio stack) — visual feedback only in v1.1 |
 
 ## Traceability
 
 Which phases cover which requirements. Updated during roadmap creation.
+
+### v1.0 Traceability
 
 | Requirement | Phase | Status | Test Command |
 |-------------|-------|--------|--------------|
@@ -182,11 +229,41 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PLT-05 | Phase 5 | Pending | TBD |
 | PLT-06 | Phase 5 | Complete | 05-03 |
 
+### v1.1 Traceability
+
+| Requirement | Phase | Status | Test Command |
+|-------------|-------|--------|--------------|
+| REV-01 | TBD | Pending | TBD |
+| REV-02 | TBD | Pending | TBD |
+| REV-03 | TBD | Pending | TBD |
+| REV-04 | TBD | Pending | TBD |
+| REV-05 | TBD | Pending | TBD |
+| REV-06 | TBD | Pending | TBD |
+| REV-07 | TBD | Pending | TBD |
+| REV-08 | TBD | Pending | TBD |
+| MOT-01 | TBD | Pending | TBD |
+| MOT-02 | TBD | Pending | TBD |
+| MOT-03 | TBD | Pending | TBD |
+| MOT-04 | TBD | Pending | TBD |
+| MOT-05 | TBD | Pending | TBD |
+| WRM-01 | TBD | Pending | TBD |
+| WRM-02 | TBD | Pending | TBD |
+| WRM-03 | TBD | Pending | TBD |
+| WRM-04 | TBD | Pending | TBD |
+| WRM-05 | TBD | Pending | TBD |
+| WRM-06 | TBD | Pending | TBD |
+| CON-01 | TBD | Pending | TBD |
+| CON-02 | TBD | Pending | TBD |
+| CON-03 | TBD | Pending | TBD |
+| CON-04 | TBD | Pending | TBD |
+| CON-05 | TBD | Pending | TBD |
+
 **Coverage:**
-- v1 requirements: 45 total
-- Mapped to phases: 45
-- Unmapped: 0
+- v1.0 requirements: 45 total (42 complete, 3 pending from Phase 5)
+- v1.1 requirements: 22 total
+- Mapped to phases: 45 (v1.0) + 0 (v1.1, pending roadmap)
+- Unmapped: 22 (v1.1, will be mapped during roadmap creation)
 
 ---
-*Requirements defined: 2026-03-06*
-*Last updated: 2026-03-07 after 01-03 completion (TSK-01, TSK-02, TSK-03 complete)*
+*Requirements defined: 2026-03-06 (v1.0)*
+*Updated: 2026-03-07 — added v1.1 requirements (REV, MOT, WRM, CON categories)*
