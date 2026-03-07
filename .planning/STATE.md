@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 ## Current Position
 
 Phase: 3 of 5 (Context + Eisenhower Engage)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In Progress
-Last activity: 2026-03-07 — Completed 03-01-PLAN.md (Eisenhower data layer + assignment UI)
+Last activity: 2026-03-07 — Completed 03-02-PLAN.md (Context view page + sidebar navigation)
 
-Progress: [█████████████████████████████████████████████████████████████████] 65%
+Progress: [█████████████████████████████████████████████████████████████████████] 70%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 13
+- Total plans completed: 14
 - Average duration: 11 min
-- Total execution time: 2.3 hours
+- Total execution time: 2.4 hours
 
 **By Phase:**
 
@@ -29,10 +29,10 @@ Progress: [███████████████████████
 |-------|-------|-------|----------|
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
 | 02-gtd-pipeline | 7/7 | 76 min | 11 min |
-| 03-context-eisenhower-engage | 1/3 | 6 min | 6 min |
+| 03-context-eisenhower-engage | 2/3 | 14 min | 7 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-01 (6 min), 02-06 (9 min), 02-02 (9 min), 02-05 (11 min), 02-07 (14 min)
+- Last 5 plans: 03-02 (8 min), 03-01 (6 min), 02-06 (9 min), 02-02 (9 min), 02-05 (11 min)
 - Trend: steady, fast
 
 *Updated after each plan completion*
@@ -98,6 +98,10 @@ Recent decisions affecting current work:
 - [03-01]: watchTasksByContext sorts by eisenhowerQuadrant ASC then sortOrder ASC (progressive disclosure via sort order)
 - [03-01]: watchNextActionTasks sorts by eisenhowerQuadrant ASC then dueDate ASC (nulls last)
 - [03-01]: Inline Eisenhower icon placed before recurrence indicator in task row trailing section
+- [03-02]: Project badge as "in ProjectName" text (subtle, muted) rather than chip/tag — clean Wunderlist aesthetic
+- [03-02]: Context sub-items use SidebarItem widget for visual consistency with count badges
+- [03-02]: Collapsible "CONTEXTS" header in sidebar (10px, hidden in collapsed mode)
+- [03-02]: Route detection for context selected state uses exact path matching
 
 ### Pending Todos
 
@@ -112,5 +116,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 03-01-PLAN.md — Eisenhower data layer + assignment UI (Phase 3: 1/3)
+Stopped at: Completed 03-02-PLAN.md — Context view page + sidebar navigation (Phase 3: 2/3)
 Resume file: None

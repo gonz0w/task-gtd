@@ -24,9 +24,9 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Organize
 
 - [x] **ORG-01**: Contexts are first-class entities (not just tags) — user can create, edit, delete contexts (@computer, @home, @errands, etc.)
-- [ ] **ORG-02**: User can filter any task view by one or more contexts
+- [x] **ORG-02**: User can filter any task view by one or more contexts
 - [ ] **ORG-03**: Each task has an Eisenhower quadrant assignment (Urgent+Important, Important, Urgent, Neither)
-- [ ] **ORG-04**: Context-filtered views rank tasks by Eisenhower quadrant (the core UX innovation)
+- [x] **ORG-04**: Context-filtered views rank tasks by Eisenhower quadrant (the core UX innovation)
 - [x] **ORG-05**: User can create projects that contain tasks and track completion progress
 - [x] **ORG-06**: User can create Areas of Responsibility (Work, Home, Health) that group projects
 - [x] **ORG-07**: Each project surfaces its Next Action (first incomplete task or user-marked)
@@ -47,8 +47,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Engage
 
-- [ ] **ENG-01**: User can view tasks filtered by context, showing only what's available in their current situation
-- [ ] **ENG-02**: Within a context view, tasks are sorted by Eisenhower quadrant (Important+Urgent first, then Important, then Urgent, then Neither)
+- [x] **ENG-01**: User can view tasks filtered by context, showing only what's available in their current situation
+- [x] **ENG-02**: Within a context view, tasks are sorted by Eisenhower quadrant (Important+Urgent first, then Important, then Urgent, then Neither)
 - [ ] **ENG-03**: User can see all Next Actions across projects in a single view
 - [ ] **ENG-04**: Deferred tasks are automatically hidden until their start date arrives
 
@@ -145,9 +145,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CLR-03 | Phase 2 | Complete | TBD |
 | CLR-04 | Phase 2 | Complete | TBD |
 | ORG-01 | Phase 2 | Complete | TBD |
-| ORG-02 | Phase 3 | Pending | TBD |
+| ORG-02 | Phase 3 | Complete | TBD |
 | ORG-03 | Phase 3 | Pending | TBD |
-| ORG-04 | Phase 3 | Pending | TBD |
+| ORG-04 | Phase 3 | Complete | TBD |
 | ORG-05 | Phase 2 | Complete | TBD |
 | ORG-06 | Phase 2 | Complete | TBD |
 | ORG-07 | Phase 2 | Complete | TBD |
@@ -162,8 +162,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TSK-06 | Phase 1 | Complete | TBD |
 | TSK-07 | Phase 2 | Complete | 02-06 |
 | TSK-08 | Phase 2 | Complete | TBD |
-| ENG-01 | Phase 3 | Pending | TBD |
-| ENG-02 | Phase 3 | Pending | TBD |
+| ENG-01 | Phase 3 | Complete | TBD |
+| ENG-02 | Phase 3 | Complete | TBD |
 | ENG-03 | Phase 3 | Pending | TBD |
 | ENG-04 | Phase 3 | Pending | TBD |
 | SRC-01 | Phase 5 | Pending | TBD |
