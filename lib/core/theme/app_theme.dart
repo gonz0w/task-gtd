@@ -141,6 +141,22 @@ abstract final class AppTheme {
         ),
       ),
 
+      // ── SnackBar ──────────────────────────────────────────
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.textPrimary,
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: AppColors.primaryLight,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        elevation: 2,
+      ),
+
       // ── FloatingActionButton ───────────────────────────────
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
@@ -291,6 +307,22 @@ abstract final class AppTheme {
           horizontal: 12,
           vertical: 12,
         ),
+      ),
+
+      // ── SnackBar ──────────────────────────────────────────
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: const Color(0xFF3A3634),
+        contentTextStyle: const TextStyle(
+          color: AppColors.darkTextPrimary,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: AppColors.primaryLight,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        elevation: 2,
       ),
 
       // ── FloatingActionButton ───────────────────────────────

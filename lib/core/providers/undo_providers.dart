@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/undo/undo_service.dart';
 
 part 'undo_providers.g.dart';
@@ -19,10 +20,10 @@ UndoService undoService(Ref ref) {
 /// needing a BuildContext. Set on [MaterialApp.scaffoldMessengerKey].
 final rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
-/// Shows a floating undo snackbar with the action description.
+/// Shows a compact, subtle floating toast with an undo action.
 ///
-/// The "Undo" button calls [UndoService.undo] to reverse the action.
-/// Duration: 5 seconds. Behavior: floating for modern look.
+/// Positioned above the bottom input bar with a warm aesthetic that
+/// matches the Wunderlist-inspired design. Auto-dismisses in 3 seconds.
 void showUndoSnackBar(String description, UndoService undoService) {
   final messenger = rootScaffoldMessengerKey.currentState;
   if (messenger == null) return;
@@ -30,15 +31,25 @@ void showUndoSnackBar(String description, UndoService undoService) {
   messenger.clearSnackBars();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(description),
+      content: Text(
+        description,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+      ),
       action: SnackBarAction(
         label: 'Undo',
+        textColor: AppColors.primaryLight,
         onPressed: () {
           undoService.undo();
         },
       ),
-      duration: const Duration(seconds: 5),
+      duration: const Duration(seconds: 3),
       behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      elevation: 2,
+      // Sit above the InlineAddTask bar (~52px) with breathing room
+      margin: const EdgeInsets.only(left: 280, right: 16, bottom: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      dismissDirection: DismissDirection.horizontal,
     ),
   );
 }
