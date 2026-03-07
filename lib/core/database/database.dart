@@ -27,7 +27,7 @@ class TasksDatabase extends _$TasksDatabase {
   TasksDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -56,6 +56,10 @@ class TasksDatabase extends _$TasksDatabase {
         if (from < 3) {
           // Add pinnedNextActionId column to projects table.
           await m.addColumn(projects, projects.pinnedNextActionId);
+        }
+        if (from < 4) {
+          // Add Eisenhower quadrant column to tasks table.
+          await m.addColumn(tasks, tasks.eisenhowerQuadrant);
         }
       },
     );

@@ -65,6 +65,12 @@ class Tasks extends Table with CrdtColumns {
   /// Recurrence type: 'fixed' or 'after_completion'.
   TextColumn get recurrenceType => text().nullable()();
 
+  /// Eisenhower quadrant: q1 (Do First), q2 (Schedule), q3 (Delegate),
+  /// q4 (Drop). Nullable so existing tasks get null (treated as Q2 via
+  /// Eisenhower.fromString default). Default 'q2' for new tasks.
+  TextColumn get eisenhowerQuadrant =>
+      text().withDefault(const Constant('q2')).nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

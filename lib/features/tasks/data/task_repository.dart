@@ -89,6 +89,15 @@ class TaskRepository {
     );
   }
 
+  /// Watches next-action tasks for the unified Next Actions view.
+  ///
+  /// Ordered by Eisenhower quadrant then due date.
+  Stream<List<TaskModel>> watchNextActionTasks() {
+    return _taskDao.watchNextActionTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
   /// Watches project progress (total and completed task counts).
   Stream<ProjectProgress> watchProjectProgress(String projectId) {
     return _projectDao.watchProjectProgress(projectId);
@@ -155,6 +164,7 @@ class TaskRepository {
         waitingForDate: Value(task.waitingForDate),
         recurrenceRule: Value(task.recurrenceRule),
         recurrenceType: Value(task.recurrenceType),
+        eisenhowerQuadrant: Value(task.eisenhowerQuadrant),
         modified: Value(hlcValue),
       ),
     );
@@ -301,6 +311,7 @@ class TaskRepository {
       waitingForDate: row.task.waitingForDate,
       recurrenceRule: row.task.recurrenceRule,
       recurrenceType: row.task.recurrenceType,
+      eisenhowerQuadrant: row.task.eisenhowerQuadrant ?? 'q2',
       subtaskCount: row.subtaskCount,
       subtaskCompleted: row.subtaskCompleted,
     );
@@ -326,6 +337,7 @@ class TaskRepository {
       waitingForDate: task.waitingForDate,
       recurrenceRule: task.recurrenceRule,
       recurrenceType: task.recurrenceType,
+      eisenhowerQuadrant: task.eisenhowerQuadrant ?? 'q2',
     );
   }
 }

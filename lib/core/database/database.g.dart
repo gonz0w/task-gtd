@@ -2024,6 +2024,18 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _eisenhowerQuadrantMeta =
+      const VerificationMeta('eisenhowerQuadrant');
+  @override
+  late final GeneratedColumn<String> eisenhowerQuadrant =
+      GeneratedColumn<String>(
+        'eisenhower_quadrant',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('q2'),
+      );
   @override
   List<GeneratedColumn> get $columns => [
     isDeleted,
@@ -2047,6 +2059,7 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     waitingForDate,
     recurrenceRule,
     recurrenceType,
+    eisenhowerQuadrant,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2214,6 +2227,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         ),
       );
     }
+    if (data.containsKey('eisenhower_quadrant')) {
+      context.handle(
+        _eisenhowerQuadrantMeta,
+        eisenhowerQuadrant.isAcceptableOrUnknown(
+          data['eisenhower_quadrant']!,
+          _eisenhowerQuadrantMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2307,6 +2329,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.string,
         data['${effectivePrefix}recurrence_type'],
       ),
+      eisenhowerQuadrant: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}eisenhower_quadrant'],
+      ),
     );
   }
 
@@ -2379,6 +2405,11 @@ class Task extends DataClass implements Insertable<Task> {
 
   /// Recurrence type: 'fixed' or 'after_completion'.
   final String? recurrenceType;
+
+  /// Eisenhower quadrant: q1 (Do First), q2 (Schedule), q3 (Delegate),
+  /// q4 (Drop). Nullable so existing tasks get null (treated as Q2 via
+  /// Eisenhower.fromString default). Default 'q2' for new tasks.
+  final String? eisenhowerQuadrant;
   const Task({
     required this.isDeleted,
     required this.hlc,
@@ -2401,6 +2432,7 @@ class Task extends DataClass implements Insertable<Task> {
     this.waitingForDate,
     this.recurrenceRule,
     this.recurrenceType,
+    this.eisenhowerQuadrant,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2443,6 +2475,9 @@ class Task extends DataClass implements Insertable<Task> {
     }
     if (!nullToAbsent || recurrenceType != null) {
       map['recurrence_type'] = Variable<String>(recurrenceType);
+    }
+    if (!nullToAbsent || eisenhowerQuadrant != null) {
+      map['eisenhower_quadrant'] = Variable<String>(eisenhowerQuadrant);
     }
     return map;
   }
@@ -2488,6 +2523,9 @@ class Task extends DataClass implements Insertable<Task> {
       recurrenceType: recurrenceType == null && nullToAbsent
           ? const Value.absent()
           : Value(recurrenceType),
+      eisenhowerQuadrant: eisenhowerQuadrant == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eisenhowerQuadrant),
     );
   }
 
@@ -2518,6 +2556,9 @@ class Task extends DataClass implements Insertable<Task> {
       waitingForDate: serializer.fromJson<DateTime?>(json['waitingForDate']),
       recurrenceRule: serializer.fromJson<String?>(json['recurrenceRule']),
       recurrenceType: serializer.fromJson<String?>(json['recurrenceType']),
+      eisenhowerQuadrant: serializer.fromJson<String?>(
+        json['eisenhowerQuadrant'],
+      ),
     );
   }
   @override
@@ -2545,6 +2586,7 @@ class Task extends DataClass implements Insertable<Task> {
       'waitingForDate': serializer.toJson<DateTime?>(waitingForDate),
       'recurrenceRule': serializer.toJson<String?>(recurrenceRule),
       'recurrenceType': serializer.toJson<String?>(recurrenceType),
+      'eisenhowerQuadrant': serializer.toJson<String?>(eisenhowerQuadrant),
     };
   }
 
@@ -2570,6 +2612,7 @@ class Task extends DataClass implements Insertable<Task> {
     Value<DateTime?> waitingForDate = const Value.absent(),
     Value<String?> recurrenceRule = const Value.absent(),
     Value<String?> recurrenceType = const Value.absent(),
+    Value<String?> eisenhowerQuadrant = const Value.absent(),
   }) => Task(
     isDeleted: isDeleted ?? this.isDeleted,
     hlc: hlc ?? this.hlc,
@@ -2600,6 +2643,9 @@ class Task extends DataClass implements Insertable<Task> {
     recurrenceType: recurrenceType.present
         ? recurrenceType.value
         : this.recurrenceType,
+    eisenhowerQuadrant: eisenhowerQuadrant.present
+        ? eisenhowerQuadrant.value
+        : this.eisenhowerQuadrant,
   );
   Task copyWithCompanion(TasksCompanion data) {
     return Task(
@@ -2638,6 +2684,9 @@ class Task extends DataClass implements Insertable<Task> {
       recurrenceType: data.recurrenceType.present
           ? data.recurrenceType.value
           : this.recurrenceType,
+      eisenhowerQuadrant: data.eisenhowerQuadrant.present
+          ? data.eisenhowerQuadrant.value
+          : this.eisenhowerQuadrant,
     );
   }
 
@@ -2664,7 +2713,8 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('waitingForPerson: $waitingForPerson, ')
           ..write('waitingForDate: $waitingForDate, ')
           ..write('recurrenceRule: $recurrenceRule, ')
-          ..write('recurrenceType: $recurrenceType')
+          ..write('recurrenceType: $recurrenceType, ')
+          ..write('eisenhowerQuadrant: $eisenhowerQuadrant')
           ..write(')'))
         .toString();
   }
@@ -2692,6 +2742,7 @@ class Task extends DataClass implements Insertable<Task> {
     waitingForDate,
     recurrenceRule,
     recurrenceType,
+    eisenhowerQuadrant,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2717,7 +2768,8 @@ class Task extends DataClass implements Insertable<Task> {
           other.waitingForPerson == this.waitingForPerson &&
           other.waitingForDate == this.waitingForDate &&
           other.recurrenceRule == this.recurrenceRule &&
-          other.recurrenceType == this.recurrenceType);
+          other.recurrenceType == this.recurrenceType &&
+          other.eisenhowerQuadrant == this.eisenhowerQuadrant);
 }
 
 class TasksCompanion extends UpdateCompanion<Task> {
@@ -2742,6 +2794,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<DateTime?> waitingForDate;
   final Value<String?> recurrenceRule;
   final Value<String?> recurrenceType;
+  final Value<String?> eisenhowerQuadrant;
   final Value<int> rowid;
   const TasksCompanion({
     this.isDeleted = const Value.absent(),
@@ -2765,6 +2818,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.waitingForDate = const Value.absent(),
     this.recurrenceRule = const Value.absent(),
     this.recurrenceType = const Value.absent(),
+    this.eisenhowerQuadrant = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TasksCompanion.insert({
@@ -2789,6 +2843,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.waitingForDate = const Value.absent(),
     this.recurrenceRule = const Value.absent(),
     this.recurrenceType = const Value.absent(),
+    this.eisenhowerQuadrant = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : hlc = Value(hlc),
        nodeId = Value(nodeId),
@@ -2817,6 +2872,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<DateTime>? waitingForDate,
     Expression<String>? recurrenceRule,
     Expression<String>? recurrenceType,
+    Expression<String>? eisenhowerQuadrant,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2841,6 +2897,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (waitingForDate != null) 'waiting_for_date': waitingForDate,
       if (recurrenceRule != null) 'recurrence_rule': recurrenceRule,
       if (recurrenceType != null) 'recurrence_type': recurrenceType,
+      if (eisenhowerQuadrant != null) 'eisenhower_quadrant': eisenhowerQuadrant,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2867,6 +2924,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<DateTime?>? waitingForDate,
     Value<String?>? recurrenceRule,
     Value<String?>? recurrenceType,
+    Value<String?>? eisenhowerQuadrant,
     Value<int>? rowid,
   }) {
     return TasksCompanion(
@@ -2891,6 +2949,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
       waitingForDate: waitingForDate ?? this.waitingForDate,
       recurrenceRule: recurrenceRule ?? this.recurrenceRule,
       recurrenceType: recurrenceType ?? this.recurrenceType,
+      eisenhowerQuadrant: eisenhowerQuadrant ?? this.eisenhowerQuadrant,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2961,6 +3020,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (recurrenceType.present) {
       map['recurrence_type'] = Variable<String>(recurrenceType.value);
     }
+    if (eisenhowerQuadrant.present) {
+      map['eisenhower_quadrant'] = Variable<String>(eisenhowerQuadrant.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2991,6 +3053,7 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('waitingForDate: $waitingForDate, ')
           ..write('recurrenceRule: $recurrenceRule, ')
           ..write('recurrenceType: $recurrenceType, ')
+          ..write('eisenhowerQuadrant: $eisenhowerQuadrant, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6002,6 +6065,7 @@ typedef $$TasksTableCreateCompanionBuilder =
       Value<DateTime?> waitingForDate,
       Value<String?> recurrenceRule,
       Value<String?> recurrenceType,
+      Value<String?> eisenhowerQuadrant,
       Value<int> rowid,
     });
 typedef $$TasksTableUpdateCompanionBuilder =
@@ -6027,6 +6091,7 @@ typedef $$TasksTableUpdateCompanionBuilder =
       Value<DateTime?> waitingForDate,
       Value<String?> recurrenceRule,
       Value<String?> recurrenceType,
+      Value<String?> eisenhowerQuadrant,
       Value<int> rowid,
     });
 
@@ -6208,6 +6273,11 @@ class $$TasksTableFilterComposer
 
   ColumnFilters<String> get recurrenceType => $composableBuilder(
     column: $table.recurrenceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eisenhowerQuadrant => $composableBuilder(
+    column: $table.eisenhowerQuadrant,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6412,6 +6482,11 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get eisenhowerQuadrant => $composableBuilder(
+    column: $table.eisenhowerQuadrant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6536,6 +6611,11 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<String> get recurrenceType => $composableBuilder(
     column: $table.recurrenceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get eisenhowerQuadrant => $composableBuilder(
+    column: $table.eisenhowerQuadrant,
     builder: (column) => column,
   );
 
@@ -6690,6 +6770,7 @@ class $$TasksTableTableManager
                 Value<DateTime?> waitingForDate = const Value.absent(),
                 Value<String?> recurrenceRule = const Value.absent(),
                 Value<String?> recurrenceType = const Value.absent(),
+                Value<String?> eisenhowerQuadrant = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion(
                 isDeleted: isDeleted,
@@ -6713,6 +6794,7 @@ class $$TasksTableTableManager
                 waitingForDate: waitingForDate,
                 recurrenceRule: recurrenceRule,
                 recurrenceType: recurrenceType,
+                eisenhowerQuadrant: eisenhowerQuadrant,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6738,6 +6820,7 @@ class $$TasksTableTableManager
                 Value<DateTime?> waitingForDate = const Value.absent(),
                 Value<String?> recurrenceRule = const Value.absent(),
                 Value<String?> recurrenceType = const Value.absent(),
+                Value<String?> eisenhowerQuadrant = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion.insert(
                 isDeleted: isDeleted,
@@ -6761,6 +6844,7 @@ class $$TasksTableTableManager
                 waitingForDate: waitingForDate,
                 recurrenceRule: recurrenceRule,
                 recurrenceType: recurrenceType,
+                eisenhowerQuadrant: eisenhowerQuadrant,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

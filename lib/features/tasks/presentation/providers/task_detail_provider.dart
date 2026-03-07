@@ -59,6 +59,14 @@ class TaskDetailMutations extends _$TaskDetailMutations {
     await repo.updateTask(task.copyWith(notes: markdownContent));
   }
 
+  /// Updates the Eisenhower quadrant assignment.
+  Future<void> updateEisenhowerQuadrant(String quadrant) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final task = await ref.read(taskDetailProvider(taskId).future);
+    if (task == null) return;
+    await repo.updateTask(task.copyWith(eisenhowerQuadrant: quadrant));
+  }
+
   /// Updates the recurrence rule and type.
   Future<void> updateRecurrence(String? rrule, String? type) async {
     final repo = ref.read(taskRepositoryProvider);

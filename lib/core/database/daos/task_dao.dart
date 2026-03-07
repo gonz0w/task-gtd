@@ -181,6 +181,8 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
   }
 
   /// Watches tasks with a given contextId (for context-filtered views).
+  ///
+  /// Ordered by Eisenhower quadrant ASC (q1 first) then sortOrder ASC.
   Stream<List<TaskWithSubtaskCounts>> watchTasksByContext(String contextId) {
     final now = DateTime.now();
 
@@ -198,36 +200,75 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
         tasks.deferDate.isNull() |
             tasks.deferDate.isSmallerOrEqualValue(now),
       )
-      ..orderBy([OrderingTerm.asc(tasks.sortOrder)]);
+      ..orderBy([
+        OrderingTerm.asc(tasks.eisenhowerQuadrant),
+        OrderingTerm.asc(tasks.sortOrder),
+      ]);
 
-    return query.watch().map((rows) {
-      final taskMap = <String, TaskWithSubtaskCounts>{};
+    return query.watch().map(_mapRowsToTaskWithSubtaskCounts);
+  }
 
-      for (final row in rows) {
-        final task = row.readTable(tasks);
-        final subtask = row.readTableOrNull(subtasks);
+  /// Watches all next-action tasks for the unified Next Actions view.
+  ///
+  /// Returns tasks with status='next_action', not completed, not deleted,
+  /// not deferred, ordered by eisenhowerQuadrant ASC then dueDate ASC
+  /// (NULLS LAST).
+  Stream<List<TaskWithSubtaskCounts>> watchNextActionTasks() {
+    final now = DateTime.now();
 
-        if (!taskMap.containsKey(task.id)) {
-          taskMap[task.id] = TaskWithSubtaskCounts(
-            task: task,
-            subtaskCount: 0,
-            subtaskCompleted: 0,
-          );
-        }
+    final query = select(tasks).join([
+      leftOuterJoin(
+        subtasks,
+        subtasks.taskId.equalsExp(tasks.id) &
+            subtasks.isDeleted.equals(false),
+      ),
+    ])
+      ..where(tasks.isDeleted.equals(false))
+      ..where(tasks.isCompleted.equals(false))
+      ..where(tasks.status.equals('next_action'))
+      ..where(
+        tasks.deferDate.isNull() |
+            tasks.deferDate.isSmallerOrEqualValue(now),
+      )
+      ..orderBy([
+        OrderingTerm.asc(tasks.eisenhowerQuadrant),
+        OrderingTerm.asc(tasks.dueDate),
+      ]);
 
-        if (subtask != null) {
-          final existing = taskMap[task.id]!;
-          taskMap[task.id] = TaskWithSubtaskCounts(
-            task: task,
-            subtaskCount: existing.subtaskCount + 1,
-            subtaskCompleted: existing.subtaskCompleted +
-                (subtask.isCompleted ? 1 : 0),
-          );
-        }
+    return query.watch().map(_mapRowsToTaskWithSubtaskCounts);
+  }
+
+  /// Maps joined query rows to [TaskWithSubtaskCounts], grouping
+  /// by task ID and aggregating subtask counts.
+  List<TaskWithSubtaskCounts> _mapRowsToTaskWithSubtaskCounts(
+    List<TypedResult> rows,
+  ) {
+    final taskMap = <String, TaskWithSubtaskCounts>{};
+
+    for (final row in rows) {
+      final task = row.readTable(tasks);
+      final subtask = row.readTableOrNull(subtasks);
+
+      if (!taskMap.containsKey(task.id)) {
+        taskMap[task.id] = TaskWithSubtaskCounts(
+          task: task,
+          subtaskCount: 0,
+          subtaskCompleted: 0,
+        );
       }
 
-      return taskMap.values.toList();
-    });
+      if (subtask != null) {
+        final existing = taskMap[task.id]!;
+        taskMap[task.id] = TaskWithSubtaskCounts(
+          task: task,
+          subtaskCount: existing.subtaskCount + 1,
+          subtaskCompleted: existing.subtaskCompleted +
+              (subtask.isCompleted ? 1 : 0),
+        );
+      }
+    }
+
+    return taskMap.values.toList();
   }
 
   /// Watches a single task by its `id`.

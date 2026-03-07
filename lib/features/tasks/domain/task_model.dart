@@ -41,6 +41,10 @@ abstract class TaskModel with _$TaskModel {
     /// Recurrence type: 'fixed' or 'after_completion'.
     String? recurrenceType,
 
+    /// Eisenhower quadrant: q1 (Do First), q2 (Schedule), q3 (Delegate),
+    /// q4 (Drop). Defaults to Q2.
+    @Default('q2') String eisenhowerQuadrant,
+
     /// Subtask summary (computed, not stored on task row).
     @Default(0) int subtaskCount,
 
