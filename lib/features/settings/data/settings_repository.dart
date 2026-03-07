@@ -91,4 +91,28 @@ class SettingsRepository {
     if (offset.inHours == 8) return 'morning';
     return '15m'; // Fallback
   }
+
+  // ── Density Mode ─────────────────────────────────────────
+
+  /// Watches the current density mode preference.
+  ///
+  /// Emits `'comfortable'` if no preference is stored yet.
+  Stream<String> watchDensityMode() {
+    return _dao.watchValue(SettingsKeys.densityMode).map(_parseDensityMode);
+  }
+
+  /// Gets the current density mode (one-shot).
+  Future<String> getDensityMode() async {
+    final value = await _dao.getValue(SettingsKeys.densityMode);
+    return _parseDensityMode(value);
+  }
+
+  /// Persists the selected density [mode] to the settings store.
+  Future<void> setDensityMode(String mode) {
+    return _dao.setValue(SettingsKeys.densityMode, mode);
+  }
+
+  String _parseDensityMode(String? value) {
+    return (value == 'compact') ? 'compact' : 'comfortable'; // Default comfortable
+  }
 }

@@ -274,3 +274,109 @@ abstract class _$ReminderOffsetMutations extends $AsyncNotifier<void> {
     element.handleCreate(ref, build);
   }
 }
+
+/// Watches the persisted density mode preference.
+///
+/// Returns `'comfortable'` as default until a preference is stored.
+/// Used by WarmthTheme to drive density tokens (list padding, gaps).
+
+@ProviderFor(densityMode)
+final densityModeProvider = DensityModeProvider._();
+
+/// Watches the persisted density mode preference.
+///
+/// Returns `'comfortable'` as default until a preference is stored.
+/// Used by WarmthTheme to drive density tokens (list padding, gaps).
+
+final class DensityModeProvider
+    extends $FunctionalProvider<AsyncValue<String>, String, Stream<String>>
+    with $FutureModifier<String>, $StreamProvider<String> {
+  /// Watches the persisted density mode preference.
+  ///
+  /// Returns `'comfortable'` as default until a preference is stored.
+  /// Used by WarmthTheme to drive density tokens (list padding, gaps).
+  DensityModeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'densityModeProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$densityModeHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<String> create(Ref ref) {
+    return densityMode(ref);
+  }
+}
+
+String _$densityModeHash() => r'4ba845dfb264d4f02117ace6aa078488376e4189';
+
+/// Notifier for density mode mutations.
+///
+/// Provides [setDensityMode] to persist the user's choice.
+
+@ProviderFor(DensityModeMutations)
+final densityModeMutationsProvider = DensityModeMutationsProvider._();
+
+/// Notifier for density mode mutations.
+///
+/// Provides [setDensityMode] to persist the user's choice.
+final class DensityModeMutationsProvider
+    extends $AsyncNotifierProvider<DensityModeMutations, void> {
+  /// Notifier for density mode mutations.
+  ///
+  /// Provides [setDensityMode] to persist the user's choice.
+  DensityModeMutationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'densityModeMutationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$densityModeMutationsHash();
+
+  @$internal
+  @override
+  DensityModeMutations create() => DensityModeMutations();
+}
+
+String _$densityModeMutationsHash() =>
+    r'c6d1eb1e4845f9173be2c35b1f5779349d0bba69';
+
+/// Notifier for density mode mutations.
+///
+/// Provides [setDensityMode] to persist the user's choice.
+
+abstract class _$DensityModeMutations extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}

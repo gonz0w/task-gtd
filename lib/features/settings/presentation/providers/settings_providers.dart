@@ -65,3 +65,30 @@ class ReminderOffsetMutations extends _$ReminderOffsetMutations {
     await repo.setReminderOffset(offset);
   }
 }
+
+/// Watches the persisted density mode preference.
+///
+/// Returns `'comfortable'` as default until a preference is stored.
+/// Used by WarmthTheme to drive density tokens (list padding, gaps).
+@riverpod
+Stream<String> densityMode(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchDensityMode();
+}
+
+/// Notifier for density mode mutations.
+///
+/// Provides [setDensityMode] to persist the user's choice.
+@riverpod
+class DensityModeMutations extends _$DensityModeMutations {
+  @override
+  FutureOr<void> build() {
+    // No state — mutations are fire-and-forget.
+  }
+
+  /// Persists the user's density mode selection.
+  Future<void> setDensityMode(String mode) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setDensityMode(mode);
+  }
+}
