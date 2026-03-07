@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/notes_editor.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/recurrence_picker.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/subtask_list.dart';
 
 /// Right-side sliding detail panel for task editing.
@@ -259,6 +261,16 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                           : null,
                     ),
 
+                    const SizedBox(height: 8),
+
+                    // ── Repeat ────────────────────────────────
+                    _RepeatSection(
+                      taskId: widget.taskId,
+                      rrule: task.recurrenceRule,
+                      recurrenceType: task.recurrenceType,
+                      dueDate: task.dueDate,
+                    ),
+
                     const SizedBox(height: 20),
                     const Divider(
                       color: AppColors.divider,
@@ -348,6 +360,113 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Expandable "Repeat" section in the task detail panel.
+///
+/// Shows current recurrence summary if set, or "None" with an "Add" button.
+/// Tapping expands to reveal the full [RecurrencePicker].
+class _RepeatSection extends ConsumerStatefulWidget {
+  const _RepeatSection({
+    required this.taskId,
+    this.rrule,
+    this.recurrenceType,
+    this.dueDate,
+  });
+
+  final String taskId;
+  final String? rrule;
+  final String? recurrenceType;
+  final DateTime? dueDate;
+
+  @override
+  ConsumerState<_RepeatSection> createState() => _RepeatSectionState();
+}
+
+class _RepeatSectionState extends ConsumerState<_RepeatSection> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasRecurrence =
+        widget.rrule != null && widget.rrule!.isNotEmpty;
+    final displayText = hasRecurrence
+        ? RecurrenceDisplay.toHumanReadable(widget.rrule!)
+        : 'None';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Header row ──────────────────────────────────────
+        InkWell(
+          onTap: () => setState(() => _isExpanded = !_isExpanded),
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.repeat_rounded,
+                  size: 18,
+                  color: hasRecurrence
+                      ? AppColors.primary
+                      : AppColors.textSecondary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    hasRecurrence ? displayText : 'Add repeat schedule',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: hasRecurrence
+                          ? AppColors.textPrimary
+                          : AppColors.textHint,
+                    ),
+                  ),
+                ),
+                AnimatedRotation(
+                  turns: _isExpanded ? 0.25 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: const Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: AppColors.textHint,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // ── Expanded picker ─────────────────────────────────
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          alignment: Alignment.topCenter,
+          child: _isExpanded
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: RecurrencePicker(
+                    initialRrule: widget.rrule,
+                    initialType: widget.recurrenceType,
+                    dueDate: widget.dueDate,
+                    onChanged: (rrule, type) {
+                      ref
+                          .read(
+                            taskDetailMutationsProvider(
+                              widget.taskId,
+                            ).notifier,
+                          )
+                          .updateRecurrence(rrule, type);
+                    },
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
 }

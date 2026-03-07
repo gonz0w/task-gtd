@@ -164,7 +164,7 @@ final class TaskDetailMutationsProvider
 }
 
 String _$taskDetailMutationsHash() =>
-    r'3a067042ffb7b8038268a73ff582eed3bb53e668';
+    r'c9348d5bf1386a30611995fec1ed4fb58150567f';
 
 /// Notifier for task detail mutations (update fields, delete).
 ///

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
 
@@ -314,10 +315,32 @@ class _TaskRowState extends ConsumerState<TaskRow>
                   ),
                 ),
 
-                // ── Trailing: subtask badge + due date ────
+                // ── Trailing: recurrence + subtask badge + due date ────
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Recurrence indicator
+                    if (widget.task.recurrenceRule != null &&
+                        widget.task.recurrenceRule!.isNotEmpty) ...[
+                      const Icon(
+                        Icons.repeat_rounded,
+                        size: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        RecurrenceDisplay.toHumanReadable(
+                          widget.task.recurrenceRule!,
+                        ),
+                        style:
+                            theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+
                     // Subtask count badge
                     if (_hasSubtasks) ...[
                       Text(
