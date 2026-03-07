@@ -12,6 +12,10 @@ part of 'task_detail_provider.dart';
 ///
 /// Used by the detail panel to watch the currently selected task
 /// and update the UI when any field changes.
+///
+/// Uses [keepAlive] with a short timer to prevent disposal during
+/// loading state when the detail panel is quickly opened and closed
+/// (e.g., during AnimatedSize transitions).
 
 @ProviderFor(taskDetail)
 final taskDetailProvider = TaskDetailFamily._();
@@ -20,6 +24,10 @@ final taskDetailProvider = TaskDetailFamily._();
 ///
 /// Used by the detail panel to watch the currently selected task
 /// and update the UI when any field changes.
+///
+/// Uses [keepAlive] with a short timer to prevent disposal during
+/// loading state when the detail panel is quickly opened and closed
+/// (e.g., during AnimatedSize transitions).
 
 final class TaskDetailProvider
     extends
@@ -33,6 +41,10 @@ final class TaskDetailProvider
   ///
   /// Used by the detail panel to watch the currently selected task
   /// and update the UI when any field changes.
+  ///
+  /// Uses [keepAlive] with a short timer to prevent disposal during
+  /// loading state when the detail panel is quickly opened and closed
+  /// (e.g., during AnimatedSize transitions).
   TaskDetailProvider._({
     required TaskDetailFamily super.from,
     required String super.argument,
@@ -76,12 +88,16 @@ final class TaskDetailProvider
   }
 }
 
-String _$taskDetailHash() => r'4a2d78ba83d15938993c9d784ceececd83bb6035';
+String _$taskDetailHash() => r'4a9cfbee936941514c3d2abbcc846ec9d86ccc31';
 
 /// Provides a reactive stream of a single task by its [taskId].
 ///
 /// Used by the detail panel to watch the currently selected task
 /// and update the UI when any field changes.
+///
+/// Uses [keepAlive] with a short timer to prevent disposal during
+/// loading state when the detail panel is quickly opened and closed
+/// (e.g., during AnimatedSize transitions).
 
 final class TaskDetailFamily extends $Family
     with $FunctionalFamilyOverride<Stream<TaskModel?>, String> {
@@ -98,6 +114,10 @@ final class TaskDetailFamily extends $Family
   ///
   /// Used by the detail panel to watch the currently selected task
   /// and update the UI when any field changes.
+  ///
+  /// Uses [keepAlive] with a short timer to prevent disposal during
+  /// loading state when the detail panel is quickly opened and closed
+  /// (e.g., during AnimatedSize transitions).
 
   TaskDetailProvider call(String taskId) =>
       TaskDetailProvider._(argument: taskId, from: this);

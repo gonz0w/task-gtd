@@ -50,29 +50,38 @@ class SidebarItem extends StatelessWidget {
         child: InkWell(
           onTap: isDisabled ? null : onTap,
           borderRadius: BorderRadius.circular(8),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
-            padding: EdgeInsets.symmetric(
-              horizontal: isCollapsed ? 12 : 12,
-              vertical: 10,
-            ),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.sidebarSelected
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.textSecondary,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // During the first layout frame on some window managers,
+              // the sidebar may receive a tight constraint before the
+              // window reaches its configured size. Fall back to icon-only
+              // rendering when the available width is too small.
+              final tooNarrow = constraints.maxWidth < 80;
+              final showExpanded = !isCollapsed && !tooNarrow;
+
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
                 ),
-                if (!isCollapsed) ...[
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppColors.sidebarSelected
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      icon,
+                      size: 20,
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                    ),
+                if (showExpanded) ...[
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -109,6 +118,8 @@ class SidebarItem extends StatelessWidget {
                 ],
               ],
             ),
+          );
+            },
           ),
         ),
       ),

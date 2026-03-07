@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -8,8 +10,16 @@ part 'task_detail_provider.g.dart';
 ///
 /// Used by the detail panel to watch the currently selected task
 /// and update the UI when any field changes.
+///
+/// Uses [keepAlive] with a short timer to prevent disposal during
+/// loading state when the detail panel is quickly opened and closed
+/// (e.g., during AnimatedSize transitions).
 @riverpod
 Stream<TaskModel?> taskDetail(Ref ref, String taskId) {
+  final link = ref.keepAlive();
+  final timer = Timer(const Duration(seconds: 5), link.close);
+  ref.onDispose(timer.cancel);
+
   final repo = ref.watch(taskRepositoryProvider);
   return repo.watchTaskById(taskId);
 }

@@ -13,7 +13,7 @@ TaskGTD delivers a complete GTD desktop task manager across 5 phases covering 45
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation + Data Model** - Running Flutter app with CRDT-ready SQLite schema, task CRUD, and navigation shell on Linux and macOS
-- [ ] **Phase 2: GTD Pipeline** - Complete capture → clarify → organize workflow with projects, contexts, areas, and all task capabilities
+- [x] **Phase 2: GTD Pipeline** - Complete capture → clarify → organize workflow with projects, contexts, areas, and all task capabilities
 - [x] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant (completed 2026-03-07)
 - [ ] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server
 - [ ] **Phase 5: Polish + Platform Hardening** - Search, theming, keyboard shortcuts, notifications, performance targets, and cross-platform QA
@@ -90,8 +90,8 @@ Plans:
 
 Plans:
 - [x] 03-01-PLAN.md — Eisenhower data layer + assignment UI (schema v4, enum, detail panel dropdown, task row inline icon)
-- [ ] 03-02-PLAN.md — Context view page + sidebar navigation (context-filtered task list, Eisenhower sort, count badges)
-- [ ] 03-03-PLAN.md — Next Actions unified view + deferred reveal (quadrant-grouped view, multi-context filter, "Became available today")
+- [x] 03-02-PLAN.md — Context view page + sidebar navigation (context-filtered task list, Eisenhower sort, count badges)
+- [x] 03-03-PLAN.md — Next Actions unified view + deferred reveal (quadrant-grouped view, multi-context filter, "Became available today")
 
 #### Notes
 - This is what makes TaskGTD different from every competitor — ship it well
