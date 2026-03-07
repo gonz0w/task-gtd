@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 Phase: 5 of 5 (Polish + Platform Hardening)
 Plan: 3 of 4 in current phase
 Status: Executing Phase 5
-Last activity: 2026-03-07 — Completed 05-03-PLAN.md (Keyboard Shortcuts & Undo — multi-level undo stack + comprehensive shortcuts + cheat sheet)
+Last activity: 2026-03-07 - Completed quick task 1: Fix dark mode dropdown readability, input field backspace and styling, sidebar counts accuracy
 
 Progress: [██████████████████████████████████████████████████████████████████████████████████████████████████] 97%
 
@@ -146,6 +146,12 @@ None yet.
 - drift_crdt migration limitations — evaluate custom HLC columns on plain Drift as alternative (Phase 1)
 - Flutter Linux launch reliability — smoke-test on 3+ distros before heavy feature work (Phase 1)
 - iCloud sync fundamentally unreliable for structured data — CRDT file-per-device pattern required (Phase 4)
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 1 | Fix dark mode dropdown readability, input field backspace and styling, sidebar counts accuracy | 2026-03-07 | adf29bf | .planning/quick/1-fix-dark-mode-dropdown-readability-input |
 
 ## Session Continuity
 
