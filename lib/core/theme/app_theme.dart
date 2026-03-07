@@ -1,46 +1,79 @@
+import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 
-/// Warm Wunderlist-inspired Material 3 theme for TaskGTD.
+/// Warm Wunderlist-inspired Material 3 themes for TaskGTD.
 ///
-/// Provides a light theme with warm tones: soft blues, creams, and
-/// warm grays. Dark theme is deferred to Phase 5 (DES-02).
+/// Uses FlexColorScheme for robust theming infrastructure with
+/// custom warm color palettes for both light and dark modes.
+///
+/// - Light theme: preserves existing warm Wunderlist aesthetic
+/// - Dark theme: warm dark grays/browns with preserved accent colors
 abstract final class AppTheme {
-  /// The primary light theme for the application.
+  /// Custom warm color scheme shared by light and dark themes.
+  static const FlexSchemeColor _warmColors = FlexSchemeColor(
+    primary: AppColors.primary, // 0xFF4A90D9 — warm blue
+    primaryContainer: AppColors.primaryLight, // 0xFF7FB3E8
+    secondary: AppColors.warmCoral, // 0xFFD4816B — warm coral
+    secondaryContainer: AppColors.warmCoralLight, // 0xFFE8A894
+  );
+
+  /// The primary light theme — warm Wunderlist-inspired.
+  ///
+  /// Visually identical to the previous hand-rolled theme.
+  /// FlexColorScheme handles Material 3 component theming automatically;
+  /// we only override where the existing custom styling diverges.
   static ThemeData get light {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
+    final base = FlexThemeData.light(
+      colors: _warmColors,
+      surfaceMode: FlexSurfaceMode.levelSurfacesLowScaffold,
+      blendLevel: 8,
+      appBarElevation: 0,
+      scaffoldBackground: AppColors.background,
       surface: AppColors.surface,
-      onSurface: AppColors.textPrimary,
+      subThemesData: const FlexSubThemesData(
+        defaultRadius: 8,
+        fabUseShape: true,
+        fabSchemeColor: SchemeColor.primary,
+        elevatedButtonSchemeColor: SchemeColor.primary,
+      ),
     );
 
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
-
+    return base.copyWith(
       // ── Typography ─────────────────────────────────────────
-      textTheme: const TextTheme(
-        bodyLarge: TextStyle(color: AppColors.textPrimary),
-        bodyMedium: TextStyle(color: AppColors.textPrimary),
-        bodySmall: TextStyle(color: AppColors.textSecondary),
-        titleLarge: TextStyle(
+      textTheme: base.textTheme.copyWith(
+        bodyLarge: base.textTheme.bodyLarge?.copyWith(
+          color: AppColors.textPrimary,
+        ),
+        bodyMedium: base.textTheme.bodyMedium?.copyWith(
+          color: AppColors.textPrimary,
+        ),
+        bodySmall: base.textTheme.bodySmall?.copyWith(
+          color: AppColors.textSecondary,
+        ),
+        titleLarge: base.textTheme.titleLarge?.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w600,
         ),
-        titleMedium: TextStyle(
+        titleMedium: base.textTheme.titleMedium?.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w500,
         ),
-        labelSmall: TextStyle(color: AppColors.textHint),
+        labelSmall: base.textTheme.labelSmall?.copyWith(
+          color: AppColors.textHint,
+        ),
       ),
 
       // ── AppBar ─────────────────────────────────────────────
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
+        titleTextStyle: base.textTheme.titleLarge?.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
       ),
 
       // ── Card ───────────────────────────────────────────────
@@ -60,7 +93,7 @@ abstract final class AppTheme {
         dense: false,
       ),
 
-      // ── Checkbox ───────────────────────────────────────────
+      // ── Checkbox — rounded (borderRadius 10) per Phase 1 ──
       checkboxTheme: CheckboxThemeData(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
@@ -132,6 +165,158 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
+        ),
+      ),
+    );
+  }
+
+  /// The dark theme — warm dark grays/browns with preserved accents.
+  ///
+  /// Scaffold uses dark warm gray (~0xFF1A1816), NOT pure black.
+  /// Text uses warm off-white (0xFFF0EBE5), not pure white.
+  /// Accent colors (blue, coral) carry over from light theme.
+  static ThemeData get dark {
+    final base = FlexThemeData.dark(
+      colors: _warmColors,
+      surfaceMode: FlexSurfaceMode.highScaffoldLowSurfaces,
+      blendLevel: 15,
+      appBarElevation: 0,
+      scaffoldBackground: AppColors.darkBackground,
+      surface: AppColors.darkSurface,
+      subThemesData: const FlexSubThemesData(
+        defaultRadius: 8,
+        fabUseShape: true,
+        fabSchemeColor: SchemeColor.primary,
+        elevatedButtonSchemeColor: SchemeColor.primary,
+      ),
+    );
+
+    return base.copyWith(
+      // ── Typography ─────────────────────────────────────────
+      textTheme: base.textTheme.copyWith(
+        bodyLarge: base.textTheme.bodyLarge?.copyWith(
+          color: AppColors.darkTextPrimary,
+        ),
+        bodyMedium: base.textTheme.bodyMedium?.copyWith(
+          color: AppColors.darkTextPrimary,
+        ),
+        bodySmall: base.textTheme.bodySmall?.copyWith(
+          color: AppColors.darkTextSecondary,
+        ),
+        titleLarge: base.textTheme.titleLarge?.copyWith(
+          color: AppColors.darkTextPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+        titleMedium: base.textTheme.titleMedium?.copyWith(
+          color: AppColors.darkTextPrimary,
+          fontWeight: FontWeight.w500,
+        ),
+        labelSmall: base.textTheme.labelSmall?.copyWith(
+          color: AppColors.darkTextHint,
+        ),
+      ),
+
+      // ── AppBar ─────────────────────────────────────────────
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.darkSurface,
+        foregroundColor: AppColors.darkTextPrimary,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: base.textTheme.titleLarge?.copyWith(
+          color: AppColors.darkTextPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+
+      // ── Card ───────────────────────────────────────────────
+      cardTheme: CardThemeData(
+        color: AppColors.darkSurface,
+        elevation: 1,
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+
+      // ── ListTile ───────────────────────────────────────────
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        minVerticalPadding: 8,
+        dense: false,
+      ),
+
+      // ── Checkbox — rounded (borderRadius 10) per Phase 1 ──
+      checkboxTheme: CheckboxThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        side: const BorderSide(
+          color: AppColors.darkTextHint,
+          width: 1.5,
+        ),
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return AppColors.checkboxChecked;
+          }
+          return Colors.transparent;
+        }),
+        checkColor: WidgetStateProperty.all(Colors.white),
+      ),
+
+      // ── Divider ────────────────────────────────────────────
+      dividerTheme: const DividerThemeData(
+        color: AppColors.darkDivider,
+        thickness: 1,
+        space: 1,
+      ),
+
+      // ── Input ──────────────────────────────────────────────
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.darkSurface,
+        hintStyle: const TextStyle(color: AppColors.darkTextHint),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppColors.darkBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppColors.darkBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
+      ),
+
+      // ── FloatingActionButton ───────────────────────────────
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+      ),
+
+      // ── ElevatedButton ─────────────────────────────────────
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+
+      // ── TextButton ─────────────────────────────────────────
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primaryLight,
         ),
       ),
     );
