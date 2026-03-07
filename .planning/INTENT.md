@@ -8,10 +8,10 @@ A desktop GTD task manager that combines rigorous workflow methodology with AI-p
 
 - **DO-01 [P1]**: GTD pipeline works end-to-end — Capture, Clarify, Organize, Engage flows seamlessly with zero friction
 - **DO-02 [P1]**: AI makes tasks actionable — task breakdown, smart capture, review assistance, and project planning are genuinely useful, not gimmicky
-- **DO-03 [P1]**: Context + Eisenhower surfacing — right task at right time based on context (what CAN you do) filtered by Eisenhower quadrant (what SHOULD you do)
+- **DO-03 [P1]**: ~~Context + Eisenhower surfacing~~ — ACHIEVED v1.0. Context-filtered views with Eisenhower quadrant ranking shipped in Phase 3
 - **DO-04 [P2]**: Warm approachable design — Wunderlist-inspired visual feel that people enjoy using daily
 - **DO-05 [P2]**: Cross-platform parity — Linux and macOS feel equally native and polished
-- **DO-06 [P2]**: Sync just works — iCloud/Syncthing sync is invisible and conflict-free
+- **DO-06 [P2]**: ~~Sync just works~~ — ACHIEVED v1.0. CRDT file-level sync via iCloud/Syncthing shipped in Phase 4
 
 ## Success Criteria
 
@@ -45,3 +45,4 @@ A desktop GTD task manager that combines rigorous workflow methodology with AI-p
 
 ---
 *Captured: 2026-03-06 during project initialization*
+*Updated: 2026-03-07 — marked DO-03, DO-06 as achieved for v1.1 milestone*

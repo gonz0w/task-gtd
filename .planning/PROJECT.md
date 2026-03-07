@@ -8,34 +8,40 @@ A cross-platform desktop task and project manager built on GTD (Getting Things D
 
 Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
 
+## Current Milestone: v1.1 Weekly Review + Visual Polish
+
+**Goal:** Add GTD's missing Reflect stage with guided weekly review and elevate the entire app's visual quality with warm transitions, component polish, and consistent spacing.
+
+**Target features:**
+- GTD Weekly Review with guided wizard mode and dashboard overview
+- Standard 5-step Reflect: empty inboxes, review Next Actions, review Projects, review Someday/Maybe, review Waiting For
+- Visual polish: page transitions, list animations, completion effects
+- Component warmth: buttons, cards, inputs less Material/sterile, more Wunderlist
+- Layout & spacing consistency across all views
+
 ## Requirements
 
 ### Validated
 
-<!-- Shipped and confirmed valuable. -->
+<!-- Shipped and confirmed valuable. v1.0 milestone. -->
 
-(None yet — ship to validate)
+- [x] Full GTD pipeline: Inbox capture → Clarify (actionable?) → Organize (contexts/lists) → Engage (surface next actions)
+- [x] Eisenhower matrix priority ranking within context-filtered views (context narrows, Eisenhower ranks)
+- [x] Projects as folder/grouping of tasks with basic project management (dependencies, structure)
+- [x] List-based UI only — no kanban boards
+- [x] Wunderlist-inspired visual design: friendly, warm, themeable, approachable
+- [x] File-level sync: iCloud on macOS, Syncthing cross-platform, self-hosted storage option
+- [x] Flutter desktop app targeting Linux and macOS (no web version)
+- [x] Search, theming (dark/light), keyboard shortcuts, multi-level undo
 
 ### Active
 
 <!-- Current scope. Building toward these. -->
 
-- [ ] Full GTD pipeline: Inbox capture → Clarify (actionable?) → Organize (contexts/lists) → Engage (surface next actions)
-- [ ] Eisenhower matrix priority ranking within context-filtered views (context narrows, Eisenhower ranks)
-- [ ] Projects as folder/grouping of tasks with basic project management (dependencies, structure)
-- [ ] List-based UI only — no kanban boards
-- [ ] Wunderlist-inspired visual design: friendly, warm, themeable, approachable
-- [ ] AI-powered task breakdown ("Build website" → subtasks, estimates, dependencies)
-- [ ] AI smart capture: paste messy text/notes, extract actionable tasks with contexts
-- [ ] AI review assistant: flag stale tasks, suggest re-prioritization, detect blocked items
-- [ ] AI project planning: structure projects, suggest phases, identify risks
-- [ ] BYO API key for LLM providers (OpenAI, Anthropic, etc.) with local model fallback (Ollama)
-- [ ] MCP (Model Context Protocol) architecture for agent integration
-- [ ] VectorDB for semantic search, task deduplication, and AI memory/context
-- [ ] Graph DB for relationship mapping (evaluate during research — dependencies, hierarchies, connections)
-- [ ] File-level sync: iCloud on macOS, Syncthing cross-platform, self-hosted storage option
-- [ ] In-app conflict resolution for sync conflicts
-- [ ] Flutter desktop app targeting Linux and macOS (no web version)
+- [ ] GTD Weekly Review: guided wizard + dashboard mode for the Reflect stage
+- [ ] Visual polish: transitions, motion, page animations, completion effects
+- [ ] Component warmth: less Material/sterile, more Wunderlist-friendly aesthetic
+- [ ] Layout & spacing consistency across all views
 
 ### Out of Scope
 
@@ -44,9 +50,13 @@ Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Eng
 - Web version — desktop-only by design, no browser deployment
 - Mobile app — desktop-first, mobile deferred to future
 - Kanban/board views — lists only, per user preference
-- Weekly review (GTD Reflect stage) — not in v1, may add later
 - Cloud-hosted sync backend — no SaaS server, file-level sync only
 - Windows support — Linux and macOS are primary targets
+- AI features (smart capture, task breakdown, review assistant) — deferred to v2.0
+- VectorDB / semantic search — deferred to v2.0
+- MCP agent integration — deferred to v2.0
+- Energy levels / time estimates — deferred to future milestone
+- In-app conflict resolution UI — auto-resolution only in v1.x
 
 ## Context
 
@@ -78,4 +88,4 @@ Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Eng
 | Graph DB — deferred to research | Potentially useful for dependencies/relationships but may be overkill — let research evaluate | — Pending |
 
 ---
-*Last updated: 2026-03-06 after initial project definition*
+*Last updated: 2026-03-07 after milestone v1.1 definition*
