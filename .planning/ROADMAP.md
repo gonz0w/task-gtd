@@ -215,7 +215,7 @@ Plans:
 Plans:
 - [x] 07-01-PLAN.md — Page transition infrastructure (fade-through, shared-axis, dialog scale) + Phase 7 packages
 - [ ] 07-02-PLAN.md — List stagger entrance animations + animated item insert/remove
-- [ ] 07-03-PLAN.md — Consistent warm empty states + tiered celebration effects (glow, confetti)
+- [x] 07-03-PLAN.md — Consistent warm empty states + tiered celebration effects (glow, confetti)
 - [ ] 07-04-PLAN.md — Platform scroll physics, warm keyboard focus indicators, reduce-motion, human verification
 
 #### Notes
@@ -283,6 +283,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 4. Sync Infrastructure | v1.0 | 3/3 | Complete | 2026-03-07 |
 | 5. Polish + Platform Hardening | v1.0 | 3/4 | In Progress | - |
 | 6. Visual Foundation + Component Warmth | 5/5 | Complete   | 2026-03-07 | - |
-| 7. Transitions + Motion | v1.1 | 2/4 | In Progress | - |
+| 7. Transitions + Motion | v1.1 | 3/4 | In Progress | - |
 | 8. Weekly Review Core | v1.1 | 0/0 | Not started | - |
 | 9. Review Dashboard + Enhancements | v1.1 | 0/0 | Not started | - |

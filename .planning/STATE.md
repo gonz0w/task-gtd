@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 ## Current Position
 
 Phase: 7 of 9 (Transitions + Motion)
-Plan: 2 of 4 in current phase
-Status: In progress
-Last activity: 2026-03-07 — Completed 07-02 list stagger + insert/remove animations
+Plan: 4 of 4 in current phase (Task 1 complete, Task 2 checkpoint pending)
+Status: Checkpoint — awaiting human verification
+Last activity: 2026-03-07 — Completed 07-04 Task 1 (scroll physics, focus indicators, reduce-motion)
 
-Progress: [████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 12%
+Progress: [████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 16%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 27
+- Total plans completed: 28
 - Average duration: 10 min
-- Total execution time: 4.28 hours
+- Total execution time: 4.40 hours
 
 **By Phase:**
 
@@ -33,11 +33,11 @@ Progress: [████████████░░░░░░░░░░░
 | 04-sync-infrastructure | 3/3 | 35 min | 12 min |
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
 | 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
-| 07-transitions-motion | 2/4 | 11 min | 6 min |
+| 07-transitions-motion | 3/4 | 18 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-02 (8 min), 07-01 (3 min), 06-05 (11 min), 06-04 (10 min), 06-03 (3 min)
-- Trend: steady at ~7 min/plan
+- Last 5 plans: 07-03 (7 min), 07-02 (8 min), 07-01 (3 min), 06-05 (11 min), 06-04 (10 min)
+- Trend: steady at ~8 min/plan
 
 *Updated after each plan completion*
 
@@ -178,6 +178,11 @@ Recent decisions affecting current work:
 - [07-02]: Insert animation via previous task ID set tracking (diff detects new IDs)
 - [07-02]: Non-completion removal relies on existing Dismissible swipe (acceptable for v1.1)
 - [07-02]: AnimatedSwitcher on Next Actions and Context View for filter crossfade
+- [07-03]: Warm amber icon at 60% (light) / 70% (dark) opacity for empty states — not textHint-based
+- [07-03]: Section-aware _emptyStateForSection helper for task_list_page inbox vs generic copy
+- [07-03]: CelebrationOverlay uses TweenSequence glow pulse (40% fade-in, 60% fade-out)
+- [07-03]: _hasReceivedInitialProgress flag prevents project celebration on page load when already 100%
+- [07-03]: Confetti warm palette: amber, coral, success green, amber-light, warning
 
 ### Pending Todos
 
@@ -200,5 +205,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 07-02-PLAN.md — list stagger + insert/remove animations
-Resume file: .planning/phases/07-transitions-motion/07-03-PLAN.md (wave 2)
+Stopped at: Completed 07-03-PLAN.md — warm empty states + tiered celebrations
+Resume file: .planning/phases/07-transitions-motion/07-04-PLAN.md (wave 2)

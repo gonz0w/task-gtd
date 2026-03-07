@@ -100,7 +100,7 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 - [x] **MOT-02**: Task completion shows a satisfying multi-stage animation (checkbox fill, text strikethrough sweep, row fade-collapse)
 - [x] **MOT-03**: List items animate on insert and remove with slide+fade effects
 - [x] **MOT-04**: List items stagger-animate on view transitions with 50-80ms cascading delays
-- [ ] **MOT-05**: Inbox zero and review completion trigger a celebration effect (confetti/particle burst)
+- [x] **MOT-05**: Inbox zero and review completion trigger a celebration effect (confetti/particle burst)
 
 ### Component Warmth
 
@@ -116,7 +116,7 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 - [x] **CON-01**: All views use a consistent 4px spacing grid (4, 8, 12, 16, 24, 32, 48) with spacing constants replacing hardcoded values
 - [x] **CON-02**: Typography follows a consistent type scale with maximum 3-4 font weights and consistent line heights across all views
 - [ ] **CON-03**: Scroll physics use platform-appropriate behavior (bouncing on macOS, clamping on Linux)
-- [ ] **CON-04**: Empty views display friendly illustrated/icon-based empty states with encouraging copy
+- [x] **CON-04**: Empty views display friendly illustrated/icon-based empty states with encouraging copy
 - [ ] **CON-05**: All interactive elements show visible keyboard focus indicators that match the warm aesthetic
 
 ## v2 Requirements
@@ -245,7 +245,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MOT-02 | Phase 7 | Complete | 07-01 (pre-existing) |
 | MOT-03 | Phase 7 | Complete | 07-02 |
 | MOT-04 | Phase 7 | Complete | 07-02 |
-| MOT-05 | Phase 7 | Pending | TBD |
+| MOT-05 | Phase 7 | Complete | 07-03 |
 | WRM-01 | Phase 6 | In Progress | 06-02: theme radii set; 06-04: dialog 18px, sidebar 8px, detail panel 14px applied |
 | WRM-02 | Phase 6 | In Progress | 06-01: shadow tokens; 06-02: elevation 0; 06-04: cardShadow on detail panel |
 | WRM-03 | Phase 6 | In Progress | 06-01: warm palette; 06-04: no pure white/black in 10 core files, isDark-aware |
@@ -255,7 +255,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CON-01 | Phase 6 | In Progress | 06-01: spacing constants; 06-04: 85+ Spacing refs across 10 core files |
 | CON-02 | Phase 6 | In Progress | 06-01: type scale defined in app_theme.dart |
 | CON-03 | Phase 7 | Pending | TBD |
-| CON-04 | Phase 7 | Pending | TBD |
+| CON-04 | Phase 7 | Complete | 07-03 |
 | CON-05 | Phase 7 | Pending | TBD |
 
 **Coverage:**
