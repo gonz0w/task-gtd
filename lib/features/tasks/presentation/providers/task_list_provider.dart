@@ -24,6 +24,16 @@ Stream<int> taskCount(Ref ref) {
   return repo.watchTaskCount();
 }
 
+/// Watches the count of inbox tasks only — for sidebar Inbox badge.
+///
+/// Unlike [taskCount] which counts all active tasks, this only counts
+/// tasks with status='inbox'.
+@riverpod
+Stream<int> inboxCount(Ref ref) {
+  final repo = ref.watch(taskRepositoryProvider);
+  return repo.watchInboxCount();
+}
+
 /// Notifier for task mutations (add, complete, delete).
 ///
 /// Provides methods for modifying tasks while the [taskList] provider

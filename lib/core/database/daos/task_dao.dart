@@ -458,6 +458,21 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
     });
   }
 
+  /// Watches the count of inbox tasks only — used for Inbox sidebar badge.
+  ///
+  /// Counts tasks where status='inbox', not deleted, not completed.
+  Stream<int> watchInboxCount() {
+    final countExpr = tasks.id.count();
+
+    final query = selectOnly(tasks)
+      ..addColumns([countExpr])
+      ..where(tasks.isDeleted.equals(false))
+      ..where(tasks.isCompleted.equals(false))
+      ..where(tasks.status.equals('inbox'));
+
+    return query.watchSingle().map((row) => row.read(countExpr) ?? 0);
+  }
+
   /// Watches the count of non-deleted, non-completed tasks.
   ///
   /// Used for sidebar count badges.

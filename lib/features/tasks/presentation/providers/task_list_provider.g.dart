@@ -145,6 +145,53 @@ final class TaskCountProvider
 
 String _$taskCountHash() => r'539dfa62657dc3e72556a52a28cd5c63ea253c7e';
 
+/// Watches the count of inbox tasks only — for sidebar Inbox badge.
+///
+/// Unlike [taskCount] which counts all active tasks, this only counts
+/// tasks with status='inbox'.
+
+@ProviderFor(inboxCount)
+final inboxCountProvider = InboxCountProvider._();
+
+/// Watches the count of inbox tasks only — for sidebar Inbox badge.
+///
+/// Unlike [taskCount] which counts all active tasks, this only counts
+/// tasks with status='inbox'.
+
+final class InboxCountProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  /// Watches the count of inbox tasks only — for sidebar Inbox badge.
+  ///
+  /// Unlike [taskCount] which counts all active tasks, this only counts
+  /// tasks with status='inbox'.
+  InboxCountProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'inboxCountProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$inboxCountHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    return inboxCount(ref);
+  }
+}
+
+String _$inboxCountHash() => r'b7ca6bca42d83586bb4161f1b9c99d62222e2597';
+
 /// Notifier for task mutations (add, complete, delete).
 ///
 /// Provides methods for modifying tasks while the [taskList] provider

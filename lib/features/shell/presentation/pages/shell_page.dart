@@ -467,8 +467,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Watch task count for sidebar Inbox badge
-    final inboxCount = ref.watch(taskCountProvider).when(
+    // Watch inbox-only task count for sidebar Inbox badge
+    final inboxCount = ref.watch(inboxCountProvider).when(
           data: (count) => count,
           loading: () => 0,
           error: (_, __) => 0,

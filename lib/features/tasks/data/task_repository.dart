@@ -359,6 +359,9 @@ class TaskRepository {
   /// Watches the count of active tasks (for sidebar badge).
   Stream<int> watchTaskCount() => _taskDao.watchTaskCount();
 
+  /// Watches the count of inbox-only tasks (for sidebar Inbox badge).
+  Stream<int> watchInboxCount() => _taskDao.watchInboxCount();
+
   /// Maps a [TaskWithSubtaskCounts] to a [TaskModel].
   TaskModel _toModel(TaskWithSubtaskCounts row) {
     return TaskModel(
