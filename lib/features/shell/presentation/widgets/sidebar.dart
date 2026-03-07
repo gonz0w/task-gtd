@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/areas/domain/area_model.dart';
 import 'package:task_gtd/features/areas/presentation/providers/area_providers.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
@@ -104,7 +105,7 @@ class Sidebar extends ConsumerWidget {
           // ── Navigation Items ─────────────────────────────
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.only(bottom: Spacing.lg),
               children: [
                 // ── Top Group (no header) ──────────────────
                 SidebarGroup(
@@ -204,7 +205,7 @@ class Sidebar extends ConsumerWidget {
           ),
 
           // ── Settings & Sync ────────────────────────────
-          const Divider(height: 1),
+          const SizedBox(height: Spacing.xs),
           _buildItem(
             index: 12,
             icon: Icons.settings_rounded,
@@ -281,7 +282,7 @@ class _SidebarDropTargetState extends State<_SidebarDropTarget> {
             color: _isDragOver
                 ? AppColors.primary.withValues(alpha: 0.08)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(Spacing.sm),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -344,11 +345,11 @@ class _ContextsSubgroupState extends ConsumerState<_ContextsSubgroup> {
                 setState(() => _isExpanded = !_isExpanded);
               },
               child: Padding(
-                padding: const EdgeInsets.only(
-                  left: 20,
-                  right: 16,
-                  top: 4,
-                  bottom: 4,
+                padding: EdgeInsets.only(
+                  left: Spacing.lg + Spacing.xs,
+                  right: Spacing.lg,
+                  top: Spacing.xs,
+                  bottom: Spacing.xs,
                 ),
                 child: Row(
                   children: [
@@ -361,7 +362,7 @@ class _ContextsSubgroupState extends ConsumerState<_ContextsSubgroup> {
                           ? AppColors.darkTextHint
                           : AppColors.textHint,
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: Spacing.xs),
                     Text(
                       'CONTEXTS',
                       style: TextStyle(
@@ -381,7 +382,7 @@ class _ContextsSubgroupState extends ConsumerState<_ContextsSubgroup> {
             // Context items
             if (_isExpanded)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
                 child: Column(
                   children: contexts.map((ctx) {
                     return _ContextSubItem(
@@ -598,7 +599,7 @@ class _ProjectDropTargetState extends ConsumerState<_ProjectDropTarget> {
       builder: (context, candidateData, rejectedData) {
         return Padding(
           padding: EdgeInsets.only(
-            left: widget.indented && !widget.isCollapsed ? 12 : 0,
+            left: widget.indented && !widget.isCollapsed ? Spacing.md : 0,
           ),
           child: Column(
             children: [
@@ -608,12 +609,12 @@ class _ProjectDropTargetState extends ConsumerState<_ProjectDropTarget> {
                   border: _isDragHovering
                       ? Border.all(color: AppColors.primary, width: 2)
                       : null,
-                  borderRadius: BorderRadius.circular(8),
-                  color: _isDragHovering
-                      ? AppColors.primary.withValues(alpha: 0.08)
-                      : null,
-                ),
-                child: Tooltip(
+                    borderRadius: BorderRadius.circular(Spacing.sm),
+                    color: _isDragHovering
+                        ? AppColors.primary.withValues(alpha: 0.08)
+                        : null,
+                  ),
+                  child: Tooltip(
                   message: _isDragHovering
                       ? 'Move to ${widget.project.name}'
                       : '',
@@ -631,7 +632,7 @@ class _ProjectDropTargetState extends ConsumerState<_ProjectDropTarget> {
               // Subtle progress bar under the project name
               if (!widget.isCollapsed && widget.project.taskCount > 0)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(1),
                     child: LinearProgressIndicator(
@@ -679,7 +680,7 @@ class _ProjectDropTargetState extends ConsumerState<_ProjectDropTarget> {
                     size: 18,
                     color: AppColors.textSecondary,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
                   Text('@${ctx.name}'),
                 ],
               ),
@@ -731,11 +732,11 @@ class _AreaGroupWidgetState extends State<_AreaGroupWidget> {
             setState(() => _isExpanded = !_isExpanded);
           },
           child: Padding(
-            padding: const EdgeInsets.only(
-              left: 16,
-              right: 16,
-              top: 8,
-              bottom: 4,
+            padding: EdgeInsets.only(
+              left: Spacing.lg,
+              right: Spacing.lg,
+              top: Spacing.sm,
+              bottom: Spacing.xs,
             ),
             child: Row(
               children: [
@@ -748,7 +749,7 @@ class _AreaGroupWidgetState extends State<_AreaGroupWidget> {
                       ? AppColors.darkTextHint
                       : AppColors.textHint,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: Spacing.xs),
                 Expanded(
                   child: Text(
                     widget.areaName.toUpperCase(),
@@ -770,7 +771,7 @@ class _AreaGroupWidgetState extends State<_AreaGroupWidget> {
         // Children (projects under area)
         if (_isExpanded)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
             child: Column(children: widget.children),
           ),
       ],
@@ -792,9 +793,12 @@ class _AddProjectHint extends StatelessWidget {
 
     return InkWell(
       onTap: onAdd,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(Spacing.sm),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: Spacing.md,
+          vertical: Spacing.md - 2,
+        ),
         child: Row(
           children: [
             Icon(
@@ -802,7 +806,7 @@ class _AddProjectHint extends StatelessWidget {
               size: 20,
               color: hintColor.withValues(alpha: 0.7),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: Spacing.md),
             Text(
               'Add a project',
               style: TextStyle(
@@ -830,7 +834,10 @@ class _CollapseToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.sm,
+        vertical: Spacing.md,
+      ),
       child: Align(
         alignment: isCollapsed ? Alignment.center : Alignment.centerRight,
         child: IconButton(

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 
 /// Individual navigation item in the GTD sidebar.
 ///
 /// Shows icon + label when expanded, icon only when collapsed.
 /// Displays a right-aligned subtle count badge when count > 0.
 /// Uses warm gray text with the primary color for selected state.
-class SidebarItem extends StatelessWidget {
+/// Includes smooth hover background animation (150ms).
+class SidebarItem extends StatefulWidget {
   const SidebarItem({
     required this.icon,
     required this.label,
@@ -40,16 +42,23 @@ class SidebarItem extends StatelessWidget {
   final bool isDisabled;
 
   @override
+  State<SidebarItem> createState() => _SidebarItemState();
+}
+
+class _SidebarItemState extends State<SidebarItem> {
+  bool _isHovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final opacity = isDisabled ? 0.4 : 1.0;
+    final opacity = widget.isDisabled ? 0.4 : 1.0;
 
     return Opacity(
       opacity: opacity,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isDisabled ? null : onTap,
-          borderRadius: BorderRadius.circular(8),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
+          onTap: widget.isDisabled ? null : widget.onTap,
           child: LayoutBuilder(
             builder: (context, constraints) {
               // During the first layout frame on some window managers,
@@ -57,45 +66,47 @@ class SidebarItem extends StatelessWidget {
               // window reaches its configured size. Fall back to icon-only
               // rendering when the available width is too small.
               final tooNarrow = constraints.maxWidth < 80;
-              final showExpanded = !isCollapsed && !tooNarrow;
+              final showExpanded = !widget.isCollapsed && !tooNarrow;
 
               final isDark = AppColors.isDark(context);
 
               return AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: const Duration(milliseconds: 150),
                 curve: Curves.easeInOut,
                 padding: EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+                  horizontal: Spacing.md,
+                  vertical: Spacing.md,
                 ),
                 decoration: BoxDecoration(
-                  color: isSelected
+                  color: widget.isSelected
                       ? AppColors.sidebarSel(context)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
+                      : _isHovered
+                          ? AppColors.sidebarHov(context)
+                          : Colors.transparent,
+                  borderRadius: BorderRadius.circular(Spacing.sm),
                 ),
                 child: Row(
                   children: [
                     Icon(
-                      icon,
+                      widget.icon,
                       size: 20,
-                      color: isSelected
+                      color: widget.isSelected
                           ? AppColors.primary
                           : isDark
                               ? AppColors.darkTextSecondary
                               : AppColors.textSecondary,
                     ),
                 if (showExpanded) ...[
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Spacing.md),
                   Expanded(
                     child: Text(
-                      label,
+                      widget.label,
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: isSelected
+                        fontWeight: widget.isSelected
                             ? FontWeight.w600
                             : FontWeight.w400,
-                        color: isSelected
+                        color: widget.isSelected
                             ? AppColors.primary
                             : isDark
                                 ? AppColors.darkTextPrimary
@@ -104,14 +115,14 @@ class SidebarItem extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (count > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
+                  if (widget.count > 0)
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: Spacing.xs + 2,
                         vertical: 2,
                       ),
                       child: Text(
-                        '$count',
+                        '${widget.count}',
                         style: TextStyle(
                           fontSize: 12,
                           color: (isDark

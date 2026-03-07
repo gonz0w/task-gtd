@@ -8,6 +8,7 @@ import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/providers/undo_providers.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/floating_capture_window.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dialog.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
@@ -294,7 +295,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: const Row(
                 children: [
                   Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
-                  SizedBox(width: 8),
+                  SizedBox(width: Spacing.sm),
                   Text('Next Action'),
                 ],
               ),
@@ -305,7 +306,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                   child: Row(
                     children: [
                       const Icon(Icons.folder_rounded, size: 18, color: AppColors.textSecondary),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Spacing.sm),
                       Expanded(
                         child: Text(
                           project.name,
@@ -321,7 +322,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: const Row(
                 children: [
                   Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.textSecondary),
-                  SizedBox(width: 8),
+                  SizedBox(width: Spacing.sm),
                   Text('Someday/Maybe'),
                 ],
               ),
@@ -331,7 +332,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: const Row(
                 children: [
                   Icon(Icons.hourglass_empty_rounded, size: 18, color: AppColors.textSecondary),
-                  SizedBox(width: 8),
+                  SizedBox(width: Spacing.sm),
                   Text('Waiting For'),
                 ],
               ),
@@ -342,7 +343,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: const Row(
                 children: [
                   Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
-                  SizedBox(width: 8),
+                  SizedBox(width: Spacing.sm),
                   Text('Trash', style: TextStyle(color: AppColors.overdue)),
                 ],
               ),
@@ -402,7 +403,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: Row(
                 children: [
                   const Icon(Icons.place_rounded, size: 18, color: AppColors.textSecondary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
                   Text('@${ctx.name}'),
                 ],
               ),
@@ -613,13 +614,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                 onAddProject: _showAddProjectDialog,
               ),
 
-              // ── Divider ──────────────────────────────────────
-              Container(
-                width: 1,
-                color: AppColors.isDark(context)
-                    ? AppColors.darkDivider
-                    : AppColors.divider,
-              ),
+              // No explicit divider — sidebar background color
+              // creates the visual zone per CONTEXT.md
 
               // ── Content Area (Search bar + navigation shell) ──
               Expanded(
