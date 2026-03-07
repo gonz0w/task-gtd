@@ -65,22 +65,6 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
     });
   }
 
-  Future<void> _pickDate({
-    required DateTime? currentDate,
-    required Future<void> Function(DateTime?) onPicked,
-  }) async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: currentDate ?? now,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2100),
-    );
-    if (picked != null) {
-      await onPicked(picked);
-    }
-  }
-
   Future<void> _confirmDelete() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -227,57 +211,35 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                     const SizedBox(height: 16),
 
                     // ── Due date ──────────────────────────────
-                    _DateField(
-                      label: 'Due date',
+                    _DateSection(
+                      taskId: widget.taskId,
+                      label: 'due date',
                       icon: Icons.event,
                       date: task.dueDate,
-                      onTap: () => _pickDate(
-                        currentDate: task.dueDate,
-                        onPicked: (date) => ref
-                            .read(
-                              taskDetailMutationsProvider(
-                                widget.taskId,
-                              ).notifier,
-                            )
-                            .updateDueDate(date),
-                      ),
-                      onClear: task.dueDate != null
-                          ? () => ref
-                              .read(
-                                taskDetailMutationsProvider(
-                                  widget.taskId,
-                                ).notifier,
-                              )
-                              .updateDueDate(null)
-                          : null,
+                      onDateChanged: (date) => ref
+                          .read(
+                            taskDetailMutationsProvider(
+                              widget.taskId,
+                            ).notifier,
+                          )
+                          .updateDueDate(date),
                     ),
 
                     const SizedBox(height: 8),
 
                     // ── Defer date ────────────────────────────
-                    _DateField(
-                      label: 'Defer until',
+                    _DateSection(
+                      taskId: widget.taskId,
+                      label: 'defer until',
                       icon: Icons.schedule,
                       date: task.deferDate,
-                      onTap: () => _pickDate(
-                        currentDate: task.deferDate,
-                        onPicked: (date) => ref
-                            .read(
-                              taskDetailMutationsProvider(
-                                widget.taskId,
-                              ).notifier,
-                            )
-                            .updateDeferDate(date),
-                      ),
-                      onClear: task.deferDate != null
-                          ? () => ref
-                              .read(
-                                taskDetailMutationsProvider(
-                                  widget.taskId,
-                                ).notifier,
-                              )
-                              .updateDeferDate(null)
-                          : null,
+                      onDateChanged: (date) => ref
+                          .read(
+                            taskDetailMutationsProvider(
+                              widget.taskId,
+                            ).notifier,
+                          )
+                          .updateDeferDate(date),
                     ),
 
                     const SizedBox(height: 8),
@@ -451,7 +413,9 @@ class _RepeatSectionState extends ConsumerState<_RepeatSection> {
                   size: 18,
                   color: hasRecurrence
                       ? AppColors.primary
-                      : AppColors.textSecondary,
+                      : (AppColors.isDark(context)
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -459,18 +423,24 @@ class _RepeatSectionState extends ConsumerState<_RepeatSection> {
                     hasRecurrence ? displayText : 'Add repeat schedule',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: hasRecurrence
-                          ? AppColors.textPrimary
-                          : AppColors.textHint,
+                          ? (AppColors.isDark(context)
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary)
+                          : (AppColors.isDark(context)
+                              ? AppColors.darkTextHint
+                              : AppColors.textHint),
                     ),
                   ),
                 ),
                 AnimatedRotation(
                   turns: _isExpanded ? 0.25 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: const Icon(
+                  child: Icon(
                     Icons.chevron_right,
                     size: 18,
-                    color: AppColors.textHint,
+                    color: AppColors.isDark(context)
+                        ? AppColors.darkTextHint
+                        : AppColors.textHint,
                   ),
                 ),
               ],
@@ -527,17 +497,8 @@ class _EisenhowerField extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Icon(
-            quadrant.icon,
-            size: 18,
-            color: quadrant.color,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<Eisenhower>(
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<Eisenhower>(
                 value: quadrant,
                 isDense: true,
                 isExpanded: true,
@@ -554,81 +515,145 @@ class _EisenhowerField extends ConsumerWidget {
                     ),
                   );
                 }).toList(),
-                onChanged: (newValue) {
-                  if (newValue != null) {
-                    ref
-                        .read(
-                          taskDetailMutationsProvider(taskId)
-                              .notifier,
-                        )
-                        .updateEisenhowerQuadrant(newValue.dbValue);
-                  }
-                },
-              ),
+              onChanged: (newValue) {
+                if (newValue != null) {
+                  ref
+                      .read(
+                        taskDetailMutationsProvider(taskId)
+                            .notifier,
+                      )
+                      .updateEisenhowerQuadrant(newValue.dbValue);
+                }
+              },
             ),
           ),
-        ],
-      ),
     );
   }
 }
 
-/// Reusable date field row showing label, date value, and clear action.
-class _DateField extends StatelessWidget {
-  const _DateField({
+/// Expandable inline date picker section in the task detail panel.
+///
+/// Tapping the header row expands to reveal quick-pick buttons (Today,
+/// Tomorrow, Next Week, etc.) and a compact calendar month view.
+/// Follows the same AnimatedSize slide-in pattern as [_RepeatSection].
+class _DateSection extends StatefulWidget {
+  const _DateSection({
+    required this.taskId,
     required this.label,
     required this.icon,
     required this.date,
-    required this.onTap,
-    this.onClear,
+    required this.onDateChanged,
   });
 
+  final String taskId;
   final String label;
   final IconData icon;
   final DateTime? date;
-  final VoidCallback onTap;
-  final VoidCallback? onClear;
+  final ValueChanged<DateTime?> onDateChanged;
+
+  @override
+  State<_DateSection> createState() => _DateSectionState();
+}
+
+class _DateSectionState extends State<_DateSection> {
+  bool _isExpanded = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = AppColors.isDark(context);
+    final hasDate = widget.date != null;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: AppColors.textSecondary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                date != null
-                    ? _formatDate(date!)
-                    : 'Add $label',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: date != null
-                      ? AppColors.textPrimary
-                      : AppColors.textHint,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Header row ──────────────────────────────────────
+        InkWell(
+          onTap: () => setState(() => _isExpanded = !_isExpanded),
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                Icon(
+                  widget.icon,
+                  size: 18,
+                  color: hasDate
+                      ? AppColors.primary
+                      : (isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    hasDate
+                        ? _formatDate(widget.date!)
+                        : 'Add ${widget.label}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: hasDate
+                          ? (isDark
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary)
+                          : (isDark
+                              ? AppColors.darkTextHint
+                              : AppColors.textHint),
+                    ),
+                  ),
+                ),
+                if (hasDate)
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 16),
+                    color: isDark
+                        ? AppColors.darkTextHint
+                        : AppColors.textHint,
+                    onPressed: () {
+                      widget.onDateChanged(null);
+                      setState(() => _isExpanded = false);
+                    },
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 24,
+                      minHeight: 24,
+                    ),
+                    tooltip: 'Clear ${widget.label}',
+                  ),
+                AnimatedRotation(
+                  turns: _isExpanded ? 0.25 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: isDark
+                        ? AppColors.darkTextHint
+                        : AppColors.textHint,
+                  ),
+                ),
+              ],
             ),
-            if (onClear != null)
-              IconButton(
-                icon: const Icon(Icons.close, size: 16),
-                color: AppColors.textHint,
-                onPressed: onClear,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: 24,
-                  minHeight: 24,
-                ),
-                tooltip: 'Clear $label',
-              ),
-          ],
+          ),
         ),
-      ),
+
+        // ── Expanded inline picker ──────────────────────────
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeInOut,
+          alignment: Alignment.topCenter,
+          child: _isExpanded
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: _InlineDatePicker(
+                    selectedDate: widget.date,
+                    onDateSelected: (date) {
+                      widget.onDateChanged(date);
+                      setState(() => _isExpanded = false);
+                    },
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
 
@@ -647,5 +672,315 @@ class _DateField extends StatelessWidget {
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+}
+
+/// Compact inline date picker with quick-pick chips and a calendar grid.
+///
+/// Designed for the 400px detail panel — fits without scrolling.
+class _InlineDatePicker extends StatefulWidget {
+  const _InlineDatePicker({
+    required this.selectedDate,
+    required this.onDateSelected,
+  });
+
+  final DateTime? selectedDate;
+  final ValueChanged<DateTime> onDateSelected;
+
+  @override
+  State<_InlineDatePicker> createState() => _InlineDatePickerState();
+}
+
+class _InlineDatePickerState extends State<_InlineDatePicker> {
+  late DateTime _displayMonth;
+
+  @override
+  void initState() {
+    super.initState();
+    _displayMonth = widget.selectedDate ?? DateTime.now();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = AppColors.isDark(context);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Quick-pick chips ──────────────────────────────
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            _QuickChip(
+              label: 'Today',
+              onTap: () => widget.onDateSelected(today),
+              isSelected: _isSameDay(widget.selectedDate, today),
+            ),
+            _QuickChip(
+              label: 'Tomorrow',
+              onTap: () => widget.onDateSelected(
+                today.add(const Duration(days: 1)),
+              ),
+              isSelected: _isSameDay(
+                widget.selectedDate,
+                today.add(const Duration(days: 1)),
+              ),
+            ),
+            _QuickChip(
+              label: 'Next Week',
+              onTap: () {
+                // Next Monday
+                final daysUntilMonday = (DateTime.monday - today.weekday + 7) % 7;
+                final nextMon = today.add(
+                  Duration(days: daysUntilMonday == 0 ? 7 : daysUntilMonday),
+                );
+                widget.onDateSelected(nextMon);
+              },
+              isSelected: false,
+            ),
+            _QuickChip(
+              label: 'In 3 days',
+              onTap: () => widget.onDateSelected(
+                today.add(const Duration(days: 3)),
+              ),
+              isSelected: false,
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        // ── Month navigation ─────────────────────────────
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.chevron_left, size: 18),
+              onPressed: () => setState(() {
+                _displayMonth = DateTime(
+                  _displayMonth.year,
+                  _displayMonth.month - 1,
+                );
+              }),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(
+                minWidth: 28,
+                minHeight: 28,
+              ),
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
+            ),
+            Text(
+              _monthYear(_displayMonth),
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.textPrimary,
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.chevron_right, size: 18),
+              onPressed: () => setState(() {
+                _displayMonth = DateTime(
+                  _displayMonth.year,
+                  _displayMonth.month + 1,
+                );
+              }),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(
+                minWidth: 28,
+                minHeight: 28,
+              ),
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 4),
+
+        // ── Day-of-week headers ──────────────────────────
+        Row(
+          children: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+              .map(
+                (d) => Expanded(
+                  child: Center(
+                    child: Text(
+                      d,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: isDark
+                            ? AppColors.darkTextHint
+                            : AppColors.textHint,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+
+        const SizedBox(height: 2),
+
+        // ── Calendar grid ────────────────────────────────
+        _buildCalendarGrid(theme, isDark, today),
+      ],
+    );
+  }
+
+  Widget _buildCalendarGrid(ThemeData theme, bool isDark, DateTime today) {
+    final firstOfMonth = DateTime(_displayMonth.year, _displayMonth.month, 1);
+    // Monday = 1, so offset is (weekday - 1)
+    final startOffset = (firstOfMonth.weekday - 1) % 7;
+    final daysInMonth = DateTime(
+      _displayMonth.year,
+      _displayMonth.month + 1,
+      0,
+    ).day;
+
+    final cells = <Widget>[];
+
+    // Empty leading cells
+    for (var i = 0; i < startOffset; i++) {
+      cells.add(const SizedBox.shrink());
+    }
+
+    // Day cells
+    for (var day = 1; day <= daysInMonth; day++) {
+      final date = DateTime(_displayMonth.year, _displayMonth.month, day);
+      final isToday = _isSameDay(date, today);
+      final isSelected = _isSameDay(date, widget.selectedDate);
+      final isPast = date.isBefore(today);
+
+      cells.add(
+        GestureDetector(
+          onTap: () => widget.onDateSelected(date),
+          child: Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppColors.primary.withValues(alpha: 0.15)
+                  : null,
+              border: isToday
+                  ? Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.5),
+                      width: 1,
+                    )
+                  : null,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              '$day',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : null,
+                color: isSelected
+                    ? AppColors.primary
+                    : isPast
+                        ? (isDark
+                            ? AppColors.darkTextHint
+                            : AppColors.textHint)
+                        : (isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.textPrimary),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Build rows of 7
+    final rows = <Widget>[];
+    for (var i = 0; i < cells.length; i += 7) {
+      final rowCells = <Widget>[];
+      for (var j = i; j < i + 7; j++) {
+        rowCells.add(
+          Expanded(
+            child: SizedBox(
+              height: 30,
+              child: j < cells.length ? cells[j] : const SizedBox.shrink(),
+            ),
+          ),
+        );
+      }
+      rows.add(Row(children: rowCells));
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: rows,
+    );
+  }
+
+  bool _isSameDay(DateTime? a, DateTime? b) {
+    if (a == null || b == null) return false;
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  static String _monthYear(DateTime date) {
+    const months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    return '${months[date.month - 1]} ${date.year}';
+  }
+}
+
+/// Small chip for quick date selection.
+class _QuickChip extends StatelessWidget {
+  const _QuickChip({
+    required this.label,
+    required this.onTap,
+    required this.isSelected,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.primary.withValues(alpha: 0.15)
+              : (isDark
+                  ? AppColors.darkSurface
+                  : AppColors.sidebarBackground),
+          borderRadius: BorderRadius.circular(8),
+          border: isSelected
+              ? Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.4),
+                  width: 1,
+                )
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            color: isSelected
+                ? AppColors.primary
+                : (isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary),
+          ),
+        ),
+      ),
+    );
   }
 }
