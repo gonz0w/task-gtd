@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/database/tables/subtasks_table.dart';
 import 'package:task_gtd/core/database/tables/tasks_table.dart';
+import 'package:task_gtd/core/sync/crdt_metadata.dart';
+import 'package:task_gtd/core/sync/hlc_service.dart';
 
 part 'task_dao.g.dart';
 
@@ -323,14 +325,13 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
   }
 
   /// Updates just the status field of a task + HLC metadata.
-  Future<void> updateTaskStatus(String id, String status) {
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+  Future<void> updateTaskStatus(String id, String status, HlcService hlcService) {
+    final meta = CrdtMetadata.stamp(hlcService);
 
     return (update(tasks)..where((t) => t.id.equals(id))).write(
       TasksCompanion(
         status: Value(status),
-        modified: Value(hlcValue),
+        modified: Value(meta.modified),
       ),
     );
   }
@@ -338,28 +339,39 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
   /// Soft-deletes a task by setting isDeleted = true (CRDT tombstone).
   ///
   /// NEVER use DELETE FROM — always soft-delete.
-  Future<void> softDeleteTask(String id) {
+  Future<void> softDeleteTask(String id, HlcService hlcService) {
+    final meta = CrdtMetadata.stamp(hlcService);
+
     return (update(tasks)..where((t) => t.id.equals(id))).write(
-      const TasksCompanion(isDeleted: Value(true)),
+      TasksCompanion(
+        isDeleted: const Value(true),
+        modified: Value(meta.modified),
+      ),
     );
   }
 
   /// Marks a task as completed.
-  Future<void> completeTask(String id) {
+  Future<void> completeTask(String id, HlcService hlcService) {
+    final meta = CrdtMetadata.stamp(hlcService);
+
     return (update(tasks)..where((t) => t.id.equals(id))).write(
       TasksCompanion(
         isCompleted: const Value(true),
         completedAt: Value(DateTime.now()),
+        modified: Value(meta.modified),
       ),
     );
   }
 
   /// Marks a task as not completed.
-  Future<void> uncompleteTask(String id) {
+  Future<void> uncompleteTask(String id, HlcService hlcService) {
+    final meta = CrdtMetadata.stamp(hlcService);
+
     return (update(tasks)..where((t) => t.id.equals(id))).write(
-      const TasksCompanion(
-        isCompleted: Value(false),
-        completedAt: Value(null),
+      TasksCompanion(
+        isCompleted: const Value(false),
+        completedAt: const Value(null),
+        modified: Value(meta.modified),
       ),
     );
   }
@@ -368,16 +380,15 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
   ///
   /// Assigns sequential sort orders (0, 1, 2, ...) to the given task IDs
   /// in a single transaction for atomicity.
-  Future<void> reorderTasks(List<String> taskIds) {
+  Future<void> reorderTasks(List<String> taskIds, HlcService hlcService) {
     return transaction(() async {
-      final now = DateTime.now();
-      final hlcValue = now.toIso8601String();
+      final meta = CrdtMetadata.stamp(hlcService);
 
       for (var i = 0; i < taskIds.length; i++) {
         await (update(tasks)..where((t) => t.id.equals(taskIds[i]))).write(
           TasksCompanion(
             sortOrder: Value(i),
-            modified: Value(hlcValue),
+            modified: Value(meta.modified),
           ),
         );
       }
@@ -387,9 +398,8 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
   /// Updates the projectId of a task (for drag-to-project).
   ///
   /// Also updates status to 'next_action' if currently 'inbox'.
-  Future<void> moveTaskToProject(String taskId, String projectId) {
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+  Future<void> moveTaskToProject(String taskId, String projectId, HlcService hlcService) {
+    final meta = CrdtMetadata.stamp(hlcService);
 
     return transaction(() async {
       final taskRow = await (select(tasks)
@@ -403,7 +413,7 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
         TasksCompanion(
           projectId: Value(projectId),
           status: Value(newStatus),
-          modified: Value(hlcValue),
+          modified: Value(meta.modified),
         ),
       );
     });

@@ -3,6 +3,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/subtask_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/core/providers/sync_providers.dart';
+import 'package:task_gtd/core/sync/crdt_metadata.dart';
+import 'package:task_gtd/core/sync/hlc_service.dart';
 import 'package:task_gtd/features/tasks/domain/subtask_model.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,7 +15,8 @@ part 'subtask_repository.g.dart';
 @riverpod
 SubtaskRepository subtaskRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return SubtaskRepository(db.subtaskDao);
+  final hlcService = ref.watch(hlcServiceProvider);
+  return SubtaskRepository(db.subtaskDao, hlcService);
 }
 
 /// Repository bridging [SubtaskModel] domain objects and the Drift
@@ -20,9 +24,10 @@ SubtaskRepository subtaskRepository(Ref ref) {
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class SubtaskRepository {
-  SubtaskRepository(this._subtaskDao);
+  SubtaskRepository(this._subtaskDao, this._hlcService);
 
   final SubtaskDao _subtaskDao;
+  final HlcService _hlcService;
 
   static const _uuid = Uuid();
 
@@ -36,7 +41,7 @@ class SubtaskRepository {
 
   /// Creates a new subtask with the given [title] and optional [dueDate].
   ///
-  /// Generates a UUIDv7 ID and fills CRDT metadata.
+  /// Generates a UUIDv7 ID and fills CRDT metadata via [HlcService].
   Future<String> addSubtask({
     required String taskId,
     required String title,
@@ -44,8 +49,7 @@ class SubtaskRepository {
     int sortOrder = 0,
   }) {
     final id = _uuid.v7();
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _subtaskDao
         .insertSubtask(
@@ -55,9 +59,9 @@ class SubtaskRepository {
             title: title,
             dueDate: dueDate != null ? Value(dueDate) : const Value.absent(),
             sortOrder: Value(sortOrder),
-            hlc: hlcValue,
-            nodeId: 'local',
-            modified: hlcValue,
+            hlc: meta.hlc,
+            nodeId: meta.nodeId,
+            modified: meta.modified,
           ),
         )
         .then((_) => id);
@@ -65,8 +69,7 @@ class SubtaskRepository {
 
   /// Updates a subtask from a [SubtaskModel].
   Future<void> updateSubtask(SubtaskModel subtask) {
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _subtaskDao.updateSubtask(
       subtask.id,
@@ -75,7 +78,7 @@ class SubtaskRepository {
         dueDate: Value(subtask.dueDate),
         isCompleted: Value(subtask.isCompleted),
         sortOrder: Value(subtask.sortOrder),
-        modified: Value(hlcValue),
+        modified: Value(meta.modified),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:task_gtd/core/database/database.dart';
+import 'package:task_gtd/core/sync/hlc_service.dart';
 
 /// DAO CRUD tests for TaskDao and SubtaskDao.
 ///
@@ -15,9 +16,11 @@ import 'package:task_gtd/core/database/database.dart';
 /// - Subtask count/completed count is correct
 void main() {
   late TasksDatabase db;
+  late HlcService hlcService;
 
   setUp(() {
     db = TasksDatabase(NativeDatabase.memory());
+    hlcService = HlcService('test-node');
   });
 
   tearDown(() async {
@@ -50,7 +53,7 @@ void main() {
 
     // If the task should be completed, update it after insert
     if (isCompleted) {
-      await db.taskDao.completeTask(id);
+      await db.taskDao.completeTask(id, hlcService);
     }
   }
 
@@ -95,7 +98,7 @@ void main() {
       expect(tasks, hasLength(1));
 
       // Soft-delete
-      await db.taskDao.softDeleteTask('task-del');
+      await db.taskDao.softDeleteTask('task-del', hlcService);
 
       // Watch should no longer return it
       tasks = await db.taskDao.watchAllTasks().first;
@@ -111,7 +114,7 @@ void main() {
       await insertTestTask(id: 'task-complete', title: 'Complete Me');
 
       // Complete the task
-      await db.taskDao.completeTask('task-complete');
+      await db.taskDao.completeTask('task-complete', hlcService);
 
       // Read directly (watchAllTasks filters completed tasks)
       final allRows = await db.select(db.tasks).get();
@@ -125,14 +128,14 @@ void main() {
     test('uncomplete a task → isCompleted=false, completedAt is null',
         () async {
       await insertTestTask(id: 'task-uncomplete', title: 'Uncomplete Me');
-      await db.taskDao.completeTask('task-uncomplete');
+      await db.taskDao.completeTask('task-uncomplete', hlcService);
 
       // Verify it's completed
       var allRows = await db.select(db.tasks).get();
       expect(allRows.first.isCompleted, true);
 
       // Uncomplete
-      await db.taskDao.uncompleteTask('task-uncomplete');
+      await db.taskDao.uncompleteTask('task-uncomplete', hlcService);
 
       allRows = await db.select(db.tasks).get();
       expect(allRows.first.isCompleted, false);
@@ -187,7 +190,7 @@ void main() {
 
     test('watchTaskById returns null for soft-deleted task', () async {
       await insertTestTask(id: 'task-del-watch', title: 'Ghost Task');
-      await db.taskDao.softDeleteTask('task-del-watch');
+      await db.taskDao.softDeleteTask('task-del-watch', hlcService);
 
       final task = await db.taskDao.watchTaskById('task-del-watch').first;
       expect(task, isNull);
@@ -207,8 +210,8 @@ void main() {
       await insertTestTask(id: 'tc-deleted', title: 'Deleted');
       await insertTestTask(id: 'tc-completed', title: 'Completed');
 
-      await db.taskDao.softDeleteTask('tc-deleted');
-      await db.taskDao.completeTask('tc-completed');
+      await db.taskDao.softDeleteTask('tc-deleted', hlcService);
+      await db.taskDao.completeTask('tc-completed', hlcService);
 
       final count = await db.taskDao.watchTaskCount().first;
       expect(count, 1, reason: 'Only active tasks should be counted');

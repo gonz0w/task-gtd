@@ -52,4 +52,4 @@ final class AreaRepositoryProvider
   }
 }
 
-String _$areaRepositoryHash() => r'8ddffa662e7dee7bb52e05a4d2228a8d25a23a43';
+String _$areaRepositoryHash() => r'4a3c43f4510248b59865a089cd3337847167bef8';

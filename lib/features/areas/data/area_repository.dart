@@ -3,6 +3,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/area_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/core/providers/sync_providers.dart';
+import 'package:task_gtd/core/sync/crdt_metadata.dart';
+import 'package:task_gtd/core/sync/hlc_service.dart';
 import 'package:task_gtd/features/areas/domain/area_model.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,16 +15,18 @@ part 'area_repository.g.dart';
 @riverpod
 AreaRepository areaRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return AreaRepository(db.areaDao);
+  final hlcService = ref.watch(hlcServiceProvider);
+  return AreaRepository(db.areaDao, hlcService);
 }
 
 /// Repository bridging [AreaModel] domain objects and the Drift [AreaDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class AreaRepository {
-  AreaRepository(this._areaDao);
+  AreaRepository(this._areaDao, this._hlcService);
 
   final AreaDao _areaDao;
+  final HlcService _hlcService;
 
   static const _uuid = Uuid();
 
@@ -34,20 +39,19 @@ class AreaRepository {
 
   /// Creates a new area with the given [name].
   ///
-  /// Generates a UUIDv7 ID and fills CRDT metadata.
+  /// Generates a UUIDv7 ID and fills CRDT metadata via [HlcService].
   Future<String> create({required String name}) {
     final id = _uuid.v7();
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _areaDao
         .insertArea(
           AreasCompanion.insert(
             id: id,
             name: name,
-            hlc: hlcValue,
-            nodeId: 'local',
-            modified: hlcValue,
+            hlc: meta.hlc,
+            nodeId: meta.nodeId,
+            modified: meta.modified,
           ),
         )
         .then((_) => id);
@@ -55,15 +59,14 @@ class AreaRepository {
 
   /// Updates an area from an [AreaModel].
   Future<void> update(AreaModel area) {
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _areaDao.updateArea(
       area.id,
       AreasCompanion(
         name: Value(area.name),
         sortOrder: Value(area.sortOrder),
-        modified: Value(hlcValue),
+        modified: Value(meta.modified),
       ),
     );
   }

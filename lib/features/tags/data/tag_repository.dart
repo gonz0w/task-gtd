@@ -3,6 +3,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/tag_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/core/providers/sync_providers.dart';
+import 'package:task_gtd/core/sync/crdt_metadata.dart';
+import 'package:task_gtd/core/sync/hlc_service.dart';
 import 'package:task_gtd/features/tags/domain/tag_model.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,16 +15,18 @@ part 'tag_repository.g.dart';
 @riverpod
 TagRepository tagRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return TagRepository(db.tagDao);
+  final hlcService = ref.watch(hlcServiceProvider);
+  return TagRepository(db.tagDao, hlcService);
 }
 
 /// Repository bridging [TagModel] domain objects and the Drift [TagDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class TagRepository {
-  TagRepository(this._tagDao);
+  TagRepository(this._tagDao, this._hlcService);
 
   final TagDao _tagDao;
+  final HlcService _hlcService;
 
   static const _uuid = Uuid();
 
@@ -45,11 +50,10 @@ class TagRepository {
 
   /// Creates a new tag with the given [name] and optional [color].
   ///
-  /// Generates a UUIDv7 ID and fills CRDT metadata.
+  /// Generates a UUIDv7 ID and fills CRDT metadata via [HlcService].
   Future<String> create({required String name, String? color}) {
     final id = _uuid.v7();
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _tagDao
         .insertTag(
@@ -57,9 +61,9 @@ class TagRepository {
             id: id,
             name: name,
             color: color != null ? Value(color) : const Value.absent(),
-            hlc: hlcValue,
-            nodeId: 'local',
-            modified: hlcValue,
+            hlc: meta.hlc,
+            nodeId: meta.nodeId,
+            modified: meta.modified,
           ),
         )
         .then((_) => id);
@@ -67,8 +71,7 @@ class TagRepository {
 
   /// Updates a tag from a [TagModel].
   Future<void> update(TagModel tag) {
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _tagDao.updateTag(
       tag.id,
@@ -76,7 +79,7 @@ class TagRepository {
         name: Value(tag.name),
         color: Value(tag.color),
         sortOrder: Value(tag.sortOrder),
-        modified: Value(hlcValue),
+        modified: Value(meta.modified),
       ),
     );
   }
@@ -90,16 +93,15 @@ class TagRepository {
     required String tagId,
   }) {
     final id = _uuid.v7();
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _tagDao.addTagToTask(
       id: id,
       taskId: taskId,
       tagId: tagId,
-      hlc: hlcValue,
-      nodeId: 'local',
-      modified: hlcValue,
+      hlc: meta.hlc,
+      nodeId: meta.nodeId,
+      modified: meta.modified,
     );
   }
 

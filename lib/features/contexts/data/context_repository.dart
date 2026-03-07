@@ -3,6 +3,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/context_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/core/providers/sync_providers.dart';
+import 'package:task_gtd/core/sync/crdt_metadata.dart';
+import 'package:task_gtd/core/sync/hlc_service.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,16 +15,18 @@ part 'context_repository.g.dart';
 @riverpod
 ContextRepository contextRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return ContextRepository(db.contextDao);
+  final hlcService = ref.watch(hlcServiceProvider);
+  return ContextRepository(db.contextDao, hlcService);
 }
 
 /// Repository bridging [ContextModel] domain objects and the Drift [ContextDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class ContextRepository {
-  ContextRepository(this._contextDao);
+  ContextRepository(this._contextDao, this._hlcService);
 
   final ContextDao _contextDao;
+  final HlcService _hlcService;
 
   static const _uuid = Uuid();
 
@@ -45,11 +50,10 @@ class ContextRepository {
 
   /// Creates a new context with the given [name] and optional [icon].
   ///
-  /// Generates a UUIDv7 ID and fills CRDT metadata.
+  /// Generates a UUIDv7 ID and fills CRDT metadata via [HlcService].
   Future<String> create({required String name, String? icon}) {
     final id = _uuid.v7();
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _contextDao
         .insertContext(
@@ -57,9 +61,9 @@ class ContextRepository {
             id: id,
             name: name,
             icon: icon != null ? Value(icon) : const Value.absent(),
-            hlc: hlcValue,
-            nodeId: 'local',
-            modified: hlcValue,
+            hlc: meta.hlc,
+            nodeId: meta.nodeId,
+            modified: meta.modified,
           ),
         )
         .then((_) => id);
@@ -67,8 +71,7 @@ class ContextRepository {
 
   /// Updates a context from a [ContextModel].
   Future<void> update(ContextModel context) {
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _contextDao.updateContext(
       context.id,
@@ -76,7 +79,7 @@ class ContextRepository {
         name: Value(context.name),
         icon: Value(context.icon),
         sortOrder: Value(context.sortOrder),
-        modified: Value(hlcValue),
+        modified: Value(meta.modified),
       ),
     );
   }

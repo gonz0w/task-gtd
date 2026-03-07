@@ -52,4 +52,4 @@ final class TagRepositoryProvider
   }
 }
 
-String _$tagRepositoryHash() => r'9b5d709623e3ae39d8f246ec4a58c1f66b6b6fd5';
+String _$tagRepositoryHash() => r'dddc5b8fc2b8a4750720cac211f0841d2879fbbb';

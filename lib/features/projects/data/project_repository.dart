@@ -3,6 +3,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/project_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/core/providers/sync_providers.dart';
+import 'package:task_gtd/core/sync/crdt_metadata.dart';
+import 'package:task_gtd/core/sync/hlc_service.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:uuid/uuid.dart';
@@ -13,16 +16,18 @@ part 'project_repository.g.dart';
 @riverpod
 ProjectRepository projectRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return ProjectRepository(db.projectDao);
+  final hlcService = ref.watch(hlcServiceProvider);
+  return ProjectRepository(db.projectDao, hlcService);
 }
 
 /// Repository bridging [ProjectModel] domain objects and the Drift [ProjectDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class ProjectRepository {
-  ProjectRepository(this._projectDao);
+  ProjectRepository(this._projectDao, this._hlcService);
 
   final ProjectDao _projectDao;
+  final HlcService _hlcService;
 
   static const _uuid = Uuid();
 
@@ -51,15 +56,14 @@ class ProjectRepository {
 
   /// Creates a new project with the given [name] and optional [areaId].
   ///
-  /// Generates a UUIDv7 ID and fills CRDT metadata.
+  /// Generates a UUIDv7 ID and fills CRDT metadata via [HlcService].
   Future<String> create({
     required String name,
     String? notes,
     String? areaId,
   }) {
     final id = _uuid.v7();
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _projectDao
         .insertProject(
@@ -68,9 +72,9 @@ class ProjectRepository {
             name: name,
             notes: notes != null ? Value(notes) : const Value.absent(),
             areaId: areaId != null ? Value(areaId) : const Value.absent(),
-            hlc: hlcValue,
-            nodeId: 'local',
-            modified: hlcValue,
+            hlc: meta.hlc,
+            nodeId: meta.nodeId,
+            modified: meta.modified,
           ),
         )
         .then((_) => id);
@@ -78,8 +82,7 @@ class ProjectRepository {
 
   /// Updates a project from a [ProjectModel].
   Future<void> update(ProjectModel project) {
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _projectDao.updateProject(
       project.id,
@@ -88,7 +91,7 @@ class ProjectRepository {
         notes: Value(project.notes),
         areaId: Value(project.areaId),
         sortOrder: Value(project.sortOrder),
-        modified: Value(hlcValue),
+        modified: Value(meta.modified),
       ),
     );
   }

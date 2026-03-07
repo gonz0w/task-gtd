@@ -5,6 +5,9 @@ import 'package:task_gtd/core/database/daos/subtask_dao.dart';
 import 'package:task_gtd/core/database/daos/task_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/core/providers/sync_providers.dart';
+import 'package:task_gtd/core/sync/crdt_metadata.dart';
+import 'package:task_gtd/core/sync/hlc_service.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_engine.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -16,18 +19,25 @@ part 'task_repository.g.dart';
 @riverpod
 TaskRepository taskRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return TaskRepository(db.taskDao, db.subtaskDao, db.projectDao);
+  final hlcService = ref.watch(hlcServiceProvider);
+  return TaskRepository(db.taskDao, db.subtaskDao, db.projectDao, hlcService);
 }
 
 /// Repository bridging [TaskModel] domain objects and the Drift [TaskDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class TaskRepository {
-  TaskRepository(this._taskDao, this._subtaskDao, this._projectDao);
+  TaskRepository(
+    this._taskDao,
+    this._subtaskDao,
+    this._projectDao,
+    this._hlcService,
+  );
 
   final TaskDao _taskDao;
   final SubtaskDao _subtaskDao;
   final ProjectDao _projectDao;
+  final HlcService _hlcService;
 
   static const _uuid = Uuid();
 
@@ -115,7 +125,7 @@ class TaskRepository {
 
   /// Creates a new task with the given [title] and optional fields.
   ///
-  /// Generates a UUIDv7 ID and fills CRDT metadata.
+  /// Generates a UUIDv7 ID and fills CRDT metadata via [HlcService].
   Future<String> createTask({
     required String title,
     String? notes,
@@ -126,8 +136,7 @@ class TaskRepository {
     String status = 'inbox',
   }) {
     final id = _uuid.v7();
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _taskDao
         .insertTask(
@@ -143,9 +152,9 @@ class TaskRepository {
             contextId:
                 contextId != null ? Value(contextId) : const Value.absent(),
             status: Value(status),
-            hlc: hlcValue,
-            nodeId: 'local',
-            modified: hlcValue,
+            hlc: meta.hlc,
+            nodeId: meta.nodeId,
+            modified: meta.modified,
           ),
         )
         .then((_) => id);
@@ -153,8 +162,7 @@ class TaskRepository {
 
   /// Updates a task from a [TaskModel].
   Future<void> updateTask(TaskModel task) {
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     return _taskDao.updateTask(
       task.id,
@@ -175,21 +183,22 @@ class TaskRepository {
         recurrenceRule: Value(task.recurrenceRule),
         recurrenceType: Value(task.recurrenceType),
         eisenhowerQuadrant: Value(task.eisenhowerQuadrant),
-        modified: Value(hlcValue),
+        modified: Value(meta.modified),
       ),
     );
   }
 
   /// Updates just the status of a task.
   Future<void> updateTaskStatus(String id, String status) {
-    return _taskDao.updateTaskStatus(id, status);
+    return _taskDao.updateTaskStatus(id, status, _hlcService);
   }
 
   /// Marks a task as completed.
   ///
   /// For non-recurring tasks, just marks complete.
   /// For recurring tasks, use [completeRecurringTask] instead.
-  Future<void> completeTask(String id) => _taskDao.completeTask(id);
+  Future<void> completeTask(String id) =>
+      _taskDao.completeTask(id, _hlcService);
 
   /// Completes a recurring task and creates the next instance.
   ///
@@ -207,7 +216,7 @@ class TaskRepository {
     if (task == null) return null;
 
     // 2. Complete the current task
-    await _taskDao.completeTask(taskId);
+    await _taskDao.completeTask(taskId, _hlcService);
 
     // 3. Calculate next occurrence
     final rruleString = task.recurrenceRule;
@@ -230,8 +239,7 @@ class TaskRepository {
 
     // 4. Create new task with same fields but new ID and due date
     final newId = _uuid.v7();
-    final now = DateTime.now();
-    final hlcValue = now.toIso8601String();
+    final meta = CrdtMetadata.stamp(_hlcService);
 
     await _taskDao.insertTask(
       TasksCompanion.insert(
@@ -249,9 +257,9 @@ class TaskRepository {
         status: Value(task.status),
         recurrenceRule: Value(rruleString),
         recurrenceType: Value(typeString),
-        hlc: hlcValue,
-        nodeId: 'local',
-        modified: hlcValue,
+        hlc: meta.hlc,
+        nodeId: meta.nodeId,
+        modified: meta.modified,
       ),
     );
 
@@ -260,16 +268,16 @@ class TaskRepository {
     final subtasks = await subtaskStream.first;
     for (final subtask in subtasks) {
       final subtaskId = _uuid.v7();
-      final subtaskHlc = DateTime.now().toIso8601String();
+      final subtaskMeta = CrdtMetadata.stamp(_hlcService);
       await _subtaskDao.insertSubtask(
         SubtasksCompanion.insert(
           id: subtaskId,
           taskId: newId,
           title: subtask.title,
           sortOrder: Value(subtask.sortOrder),
-          hlc: subtaskHlc,
-          nodeId: 'local',
-          modified: subtaskHlc,
+          hlc: subtaskMeta.hlc,
+          nodeId: subtaskMeta.nodeId,
+          modified: subtaskMeta.modified,
         ),
       );
     }
@@ -278,24 +286,26 @@ class TaskRepository {
   }
 
   /// Marks a task as not completed.
-  Future<void> uncompleteTask(String id) => _taskDao.uncompleteTask(id);
+  Future<void> uncompleteTask(String id) =>
+      _taskDao.uncompleteTask(id, _hlcService);
 
   /// Soft-deletes a task (CRDT tombstone — never hard delete).
-  Future<void> deleteTask(String id) => _taskDao.softDeleteTask(id);
+  Future<void> deleteTask(String id) =>
+      _taskDao.softDeleteTask(id, _hlcService);
 
   /// Reorders tasks by updating sortOrder for each task ID in the new order.
   ///
   /// Accepts a list of task IDs in their new order.
-  /// Updates sortOrder: taskIds[0] → 0, taskIds[1] → 1, etc.
+  /// Updates sortOrder: taskIds[0] -> 0, taskIds[1] -> 1, etc.
   Future<void> reorderTasks(List<String> taskIds) {
-    return _taskDao.reorderTasks(taskIds);
+    return _taskDao.reorderTasks(taskIds, _hlcService);
   }
 
   /// Moves a task to a different project.
   ///
   /// Also updates status from 'inbox' to 'next_action' if applicable.
   Future<void> moveTaskToProject(String taskId, String projectId) {
-    return _taskDao.moveTaskToProject(taskId, projectId);
+    return _taskDao.moveTaskToProject(taskId, projectId, _hlcService);
   }
 
   /// Watches the count of active tasks (for sidebar badge).
