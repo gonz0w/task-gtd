@@ -210,7 +210,13 @@ Plans:
   3. List items animate on insert/remove with slide+fade effects, and stagger-animate on view transitions with 50-80ms cascading delays
   4. Reaching inbox zero or completing a weekly review triggers a visible celebration effect (confetti/particle burst)
   5. Empty views show friendly illustrated/icon-based empty states with encouraging copy, scroll physics are platform-appropriate (bouncing on macOS, clamping on Linux), and all interactive elements show visible warm keyboard focus indicators
-**Plans**: TBD
+**Plans**: 4 plans in 2 waves
+
+Plans:
+- [ ] 07-01-PLAN.md — Page transition infrastructure (fade-through, shared-axis, dialog scale) + Phase 7 packages
+- [ ] 07-02-PLAN.md — List stagger entrance animations + animated item insert/remove
+- [ ] 07-03-PLAN.md — Consistent warm empty states + tiered celebration effects (glow, confetti)
+- [ ] 07-04-PLAN.md — Platform scroll physics, warm keyboard focus indicators, reduce-motion, human verification
 
 #### Notes
 - Page transitions touch routing infrastructure (go_router CustomTransitionPage) — must be done before adding review wizard routes in Phase 8
@@ -277,6 +283,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 4. Sync Infrastructure | v1.0 | 3/3 | Complete | 2026-03-07 |
 | 5. Polish + Platform Hardening | v1.0 | 3/4 | In Progress | - |
 | 6. Visual Foundation + Component Warmth | 5/5 | Complete   | 2026-03-07 | - |
-| 7. Transitions + Motion | v1.1 | 0/0 | Not started | - |
+| 7. Transitions + Motion | v1.1 | 0/4 | Planned | - |
 | 8. Weekly Review Core | v1.1 | 0/0 | Not started | - |
 | 9. Review Dashboard + Enhancements | v1.1 | 0/0 | Not started | - |
