@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
@@ -271,6 +272,16 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       dueDate: task.dueDate,
                     ),
 
+                    const SizedBox(height: 8),
+
+                    // ── Priority (Eisenhower) ─────────────────
+                    _EisenhowerField(
+                      taskId: widget.taskId,
+                      quadrant: Eisenhower.fromString(
+                        task.eisenhowerQuadrant,
+                      ),
+                    ),
+
                     const SizedBox(height: 20),
                     const Divider(
                       color: AppColors.divider,
@@ -467,6 +478,73 @@ class _RepeatSectionState extends ConsumerState<_RepeatSection> {
               : const SizedBox.shrink(),
         ),
       ],
+    );
+  }
+}
+
+/// Eisenhower quadrant picker row in the task detail panel.
+///
+/// Uses a DropdownButton with all four quadrant options, each showing
+/// the quadrant's colored icon and GTD-friendly label.
+class _EisenhowerField extends ConsumerWidget {
+  const _EisenhowerField({
+    required this.taskId,
+    required this.quadrant,
+  });
+
+  final String taskId;
+  final Eisenhower quadrant;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(
+            quadrant.icon,
+            size: 18,
+            color: quadrant.color,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<Eisenhower>(
+                value: quadrant,
+                isDense: true,
+                isExpanded: true,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+                items: Eisenhower.values.map((q) {
+                  return DropdownMenuItem<Eisenhower>(
+                    value: q,
+                    child: Row(
+                      children: [
+                        Icon(q.icon, size: 16, color: q.color),
+                        const SizedBox(width: 8),
+                        Text(q.label),
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: (newValue) {
+                  if (newValue != null) {
+                    ref
+                        .read(
+                          taskDetailMutationsProvider(taskId)
+                              .notifier,
+                        )
+                        .updateEisenhowerQuadrant(newValue.dbValue);
+                  }
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

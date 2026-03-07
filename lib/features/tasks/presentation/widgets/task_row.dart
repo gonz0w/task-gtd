@@ -4,11 +4,13 @@ import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
+import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
 
 /// Medium-density task row per CONTEXT.md.
 ///
@@ -393,10 +395,16 @@ class _TaskRowState extends ConsumerState<TaskRow>
                   ),
                 ),
 
-                // ── Trailing: recurrence + subtask badge + due date ────
+                // ── Trailing: Eisenhower + recurrence + subtask badge + due date ────
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Eisenhower quadrant icon (cycles on tap)
+                    _EisenhowerInlineIcon(
+                      task: widget.task,
+                    ),
+                    const SizedBox(width: 6),
+
                     // Recurrence indicator
                     if (widget.task.recurrenceRule != null &&
                         widget.task.recurrenceRule!.isNotEmpty) ...[
@@ -734,6 +742,43 @@ class _TaskRowState extends ConsumerState<TaskRow>
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}';
+  }
+}
+
+/// Inline Eisenhower quadrant icon that cycles through quadrants on tap.
+///
+/// Shows a small (16px) icon with the quadrant's subtle color and a
+/// tooltip showing the quadrant label. Tapping cycles to the next
+/// quadrant and persists via TaskDetailMutations.
+class _EisenhowerInlineIcon extends ConsumerWidget {
+  const _EisenhowerInlineIcon({required this.task});
+
+  final TaskModel task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final quadrant = Eisenhower.fromString(task.eisenhowerQuadrant);
+
+    return Tooltip(
+      message: quadrant.label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(4),
+        onTap: () {
+          final next = quadrant.next;
+          ref
+              .read(taskDetailMutationsProvider(task.id).notifier)
+              .updateEisenhowerQuadrant(next.dbValue);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Icon(
+            quadrant.icon,
+            size: 16,
+            color: quadrant.color,
+          ),
+        ),
+      ),
+    );
   }
 }
 
