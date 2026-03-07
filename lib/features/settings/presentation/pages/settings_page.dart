@@ -5,7 +5,8 @@ import 'package:task_gtd/features/settings/presentation/providers/settings_provi
 /// Settings page with theme switching and notification config.
 ///
 /// Sections:
-///   - Appearance: theme mode toggle (Light / Dark / System)
+///   - Appearance: theme mode toggle (Light / Dark / System),
+///     density toggle (Comfortable / Compact)
 ///   - Notifications: reminder timing selector
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -13,6 +14,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeModeAsync = ref.watch(themeModeProvider);
+    final densityModeAsync = ref.watch(densityModeProvider);
     final reminderOffsetAsync = ref.watch(reminderOffsetProvider);
     final theme = Theme.of(context);
 
@@ -38,6 +40,29 @@ class SettingsPage extends ConsumerWidget {
                   .read(themeModeMutationsProvider.notifier)
                   .setThemeMode(mode);
             },
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'List Density',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _DensityModeSelector(
+            currentMode: densityModeAsync.asData?.value ?? 'comfortable',
+            onChanged: (mode) {
+              ref
+                  .read(densityModeMutationsProvider.notifier)
+                  .setDensityMode(mode);
+            },
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Comfortable shows fewer items with more breathing room',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+            ),
           ),
           const SizedBox(height: 32),
           Divider(color: theme.dividerColor),
@@ -106,6 +131,38 @@ class _ThemeModeSelector extends StatelessWidget {
       onSelectionChanged: (selected) {
         onChanged(selected.first);
       },
+      showSelectedIcon: false,
+    );
+  }
+}
+
+/// Two-segment toggle for Comfortable / Compact display density.
+class _DensityModeSelector extends StatelessWidget {
+  const _DensityModeSelector({
+    required this.currentMode,
+    required this.onChanged,
+  });
+
+  final String currentMode;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<String>(
+      segments: const [
+        ButtonSegment(
+          value: 'comfortable',
+          label: Text('Comfortable'),
+          icon: Icon(Icons.view_agenda_rounded, size: 18),
+        ),
+        ButtonSegment(
+          value: 'compact',
+          label: Text('Compact'),
+          icon: Icon(Icons.view_list_rounded, size: 18),
+        ),
+      ],
+      selected: {currentMode},
+      onSelectionChanged: (selected) => onChanged(selected.first),
       showSelectedIcon: false,
     );
   }
