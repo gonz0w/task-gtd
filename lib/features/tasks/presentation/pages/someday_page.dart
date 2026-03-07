@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -65,7 +66,11 @@ class _SomedayPageState extends ConsumerState<SomedayPage> {
             ),
             data: (tasks) {
               if (tasks.isEmpty) {
-                return _EmptyState();
+                return const EmptyStateView(
+                  icon: Icons.lightbulb_outline_rounded,
+                  title: 'No someday items',
+                  subtitle: "Capture ideas you're not ready to commit to.",
+                );
               }
 
               final shouldAnimate = !_hasAnimated;
@@ -319,35 +324,4 @@ class _SomedayInlineAddState extends State<_SomedayInlineAdd> {
   }
 }
 
-/// Empty state for the Someday/Maybe view.
-class _EmptyState extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.lightbulb_outline_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: Spacing.lg),
-          Text(
-            'Your Someday/Maybe list is empty',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            'During clarify, route non-actionable ideas here.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+

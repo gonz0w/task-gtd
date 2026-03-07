@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -118,7 +119,11 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
             ),
             data: (tasks) {
               if (tasks.isEmpty) {
-                return _EmptyState();
+                return const EmptyStateView(
+                  icon: Icons.hourglass_empty_rounded,
+                  title: 'Nothing waiting',
+                  subtitle: "Everything's in your hands.",
+                );
               }
 
               final sorted = _sortTasks(tasks);
@@ -523,40 +528,4 @@ class _WaitingForRow extends StatelessWidget {
   }
 }
 
-/// Empty state for the Waiting For view.
-class _EmptyState extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final isDark = AppColors.isDark(context);
 
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.person_outline_rounded,
-            size: 48,
-            color: (isDark ? AppColors.darkTextHint : AppColors.textHint)
-                .withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: Spacing.lg),
-          Text(
-            'Nothing delegated',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            'During clarify, route delegated items here with a person name.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: isDark ? AppColors.darkTextHint : AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}

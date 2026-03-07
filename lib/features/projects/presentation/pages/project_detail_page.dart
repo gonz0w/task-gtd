@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
@@ -323,7 +324,11 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                 ),
                 data: (tasks) {
                   if (tasks.isEmpty) {
-                    return const _ProjectEmptyState();
+                    return const EmptyStateView(
+                      icon: Icons.folder_open_rounded,
+                      title: 'No tasks in this project',
+                      subtitle: 'Add tasks to get started.',
+                    );
                   }
 
                   final shouldAnimate = !_hasAnimated;
@@ -515,37 +520,4 @@ class _ProjectTaskRow extends ConsumerWidget {
   }
 }
 
-/// Empty state for the project task list.
-class _ProjectEmptyState extends StatelessWidget {
-  const _ProjectEmptyState();
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.folder_open_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: Spacing.lg),
-          Text(
-            'This project has no tasks yet',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            'Add some tasks to get started',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}

@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
@@ -127,7 +128,11 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
               ),
               data: (tasks) {
                 if (tasks.isEmpty) {
-                  return const _NextActionsEmptyState();
+                  return const EmptyStateView(
+                    icon: Icons.playlist_play_rounded,
+                    title: 'No next actions',
+                    subtitle: 'Time to review your projects.',
+                  );
                 }
 
                 final shouldAnimate = !_hasAnimated;
@@ -376,51 +381,4 @@ class _QuadrantSection extends ConsumerWidget {
   }
 }
 
-/// Empty state for the Next Actions view.
-///
-/// Guides user to process inbox when no actionable tasks exist.
-class _NextActionsEmptyState extends StatelessWidget {
-  const _NextActionsEmptyState();
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.playlist_play_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No next actions',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Process your inbox to create actionable tasks',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-          const SizedBox(height: 16),
-          TextButton.icon(
-            onPressed: () {
-              // Navigate to clarify page
-              // Use GoRouter context extension
-            },
-            icon: const Icon(Icons.bolt_rounded, size: 18),
-            label: const Text('Go to Clarify'),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

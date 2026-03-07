@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
@@ -114,7 +115,11 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
               ),
               data: (tasks) {
                 if (tasks.isEmpty) {
-                  return _ContextEmptyState(contextName: contextName);
+                  return const EmptyStateView(
+                    icon: Icons.label_outline_rounded,
+                    title: 'No tasks in this context',
+                    subtitle: 'Tasks with this context will appear here.',
+                  );
                 }
 
                 final shouldAnimate = !_hasAnimated;
@@ -226,39 +231,4 @@ class _ContextTaskRow extends StatelessWidget {
   }
 }
 
-/// Empty state for the context view when no tasks match the context.
-class _ContextEmptyState extends StatelessWidget {
-  const _ContextEmptyState({required this.contextName});
 
-  final String contextName;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.place_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: Spacing.lg),
-          Text(
-            'No tasks in this context',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            'Assign tasks to $contextName to see them here',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}

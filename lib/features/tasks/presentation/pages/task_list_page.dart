@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -113,7 +114,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
                 data: (tasks) {
                   if (tasks.isEmpty) {
                     _previousTaskIds = {};
-                    return _EmptyState(section: widget.section);
+                    return _emptyStateForSection(widget.section);
                   }
 
                   // Mark stagger as played after first data build
@@ -280,43 +281,23 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
   }
 }
 
-/// Empty state shown when there are no tasks in the section.
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.section});
-
-  final String section;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.check_circle_outline_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: Spacing.lg),
-          Text(
-            'No tasks yet',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.isDark(context)
-                      ? AppColors.darkTextSecondary
-                      : AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            'Add a task below to get started',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.isDark(context)
-                      ? AppColors.darkTextHint
-                      : AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
+/// Returns the appropriate [EmptyStateView] for the given task list [section].
+///
+/// Inbox gets its own warm copy per CONTEXT.md; other sections get a generic
+/// empty state with contextually appropriate icon and text.
+EmptyStateView _emptyStateForSection(String section) {
+  switch (section.toLowerCase()) {
+    case 'inbox':
+      return const EmptyStateView(
+        icon: Icons.inbox_rounded,
+        title: 'All clear!',
+        subtitle: 'Your inbox is empty.',
+      );
+    default:
+      return const EmptyStateView(
+        icon: Icons.check_circle_outline_rounded,
+        title: 'No tasks yet',
+        subtitle: 'Add a task below to get started.',
+      );
   }
 }
