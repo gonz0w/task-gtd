@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
@@ -28,12 +30,26 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 ///   - Each task row shows project + context metadata
 ///   - Supports 3-column layout with TaskDetailPanel
 ///   - Empty state guides user to process inbox
-class NextActionsPage extends ConsumerWidget {
+class NextActionsPage extends ConsumerStatefulWidget {
   const NextActionsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NextActionsPage> createState() => _NextActionsPageState();
+}
+
+class _NextActionsPageState extends ConsumerState<NextActionsPage> {
+  bool _hasAnimated = false;
+  Set<String> _previousFilterIds = {};
+
+  @override
+  Widget build(BuildContext context) {
     final selectedContextIds = ref.watch(selectedContextFilterProvider);
+
+    // Reset stagger when filter changes
+    if (!setEquals(selectedContextIds, _previousFilterIds)) {
+      _hasAnimated = false;
+      _previousFilterIds = Set.of(selectedContextIds);
+    }
     final projectsAsync = ref.watch(projectListProvider);
     final contextsAsync = ref.watch(contextListProvider);
 
@@ -94,63 +110,99 @@ class NextActionsPage extends ConsumerWidget {
 
         // ── Content ───────────────────────────────────────
         Expanded(
-          child: tasksAsync.when(
-            loading: () =>
-                const Center(child: CircularProgressIndicator()),
-            error: (error, stack) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(Spacing.xl),
-                child: Text(
-                  'Something went wrong.\n$error',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: tasksAsync.when(
+              loading: () =>
+                  const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(Spacing.xl),
+                  child: Text(
+                    'Something went wrong.\n$error',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
                 ),
               ),
-            ),
-            data: (tasks) {
-              if (tasks.isEmpty) {
-                return const _NextActionsEmptyState();
-              }
+              data: (tasks) {
+                if (tasks.isEmpty) {
+                  return const _NextActionsEmptyState();
+                }
 
-              // Group tasks by Eisenhower quadrant
-              final grouped = <Eisenhower, List<TaskModel>>{};
-              for (final q in Eisenhower.values) {
-                grouped[q] = [];
-              }
-              for (final task in tasks) {
-                final q = Eisenhower.fromString(task.eisenhowerQuadrant);
-                grouped[q]!.add(task);
-              }
+                final shouldAnimate = !_hasAnimated;
+                if (shouldAnimate) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _hasAnimated = true;
+                  });
+                }
 
-              // Sort within each quadrant by due date (soonest first,
-              // null due date at bottom)
-              for (final entry in grouped.entries) {
-                entry.value.sort((a, b) {
-                  if (a.dueDate == null && b.dueDate == null) return 0;
-                  if (a.dueDate == null) return 1;
-                  if (b.dueDate == null) return -1;
-                  return a.dueDate!.compareTo(b.dueDate!);
-                });
-              }
+                // Group tasks by Eisenhower quadrant
+                final grouped = <Eisenhower, List<TaskModel>>{};
+                for (final q in Eisenhower.values) {
+                  grouped[q] = [];
+                }
+                for (final task in tasks) {
+                  final q = Eisenhower.fromString(task.eisenhowerQuadrant);
+                  grouped[q]!.add(task);
+                }
 
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 72),
-                children: [
-                  // ── Newly available section ────────────
+                // Sort within each quadrant by due date (soonest first,
+                // null due date at bottom)
+                for (final entry in grouped.entries) {
+                  entry.value.sort((a, b) {
+                    if (a.dueDate == null && b.dueDate == null) return 0;
+                    if (a.dueDate == null) return 1;
+                    if (b.dueDate == null) return -1;
+                    return a.dueDate!.compareTo(b.dueDate!);
+                  });
+                }
+
+                // Build children with stagger animation
+                var staggerIndex = 0;
+                final children = <Widget>[
                   const NewlyAvailableSection(),
+                ];
+                for (final q in Eisenhower.values) {
+                  if (grouped[q]!.isNotEmpty) {
+                    final section = _QuadrantSection(
+                      quadrant: q,
+                      tasks: grouped[q]!,
+                      projectNames: projectNames,
+                      contextNames: contextNames,
+                    );
 
-                  // ── Quadrant sections ──────────────────
-                  for (final q in Eisenhower.values)
-                    if (grouped[q]!.isNotEmpty)
-                      _QuadrantSection(
-                        quadrant: q,
-                        tasks: grouped[q]!,
-                        projectNames: projectNames,
-                        contextNames: contextNames,
-                      ),
-                ],
-              );
-            },
+                    if (shouldAnimate && staggerIndex < 10) {
+                      children.add(
+                        section
+                            .animate()
+                            .fadeIn(
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                              delay: (staggerIndex * 55).ms,
+                            )
+                            .slideY(
+                              begin: 0.15,
+                              end: 0,
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                              delay: (staggerIndex * 55).ms,
+                            ),
+                      );
+                    } else {
+                      children.add(section);
+                    }
+                    staggerIndex++;
+                  }
+                }
+
+                return ListView(
+                  key: ValueKey('next-actions-${selectedContextIds.join(',')}'),
+                  padding: const EdgeInsets.only(bottom: 72),
+                  children: children,
+                );
+              },
+            ),
           ),
         ),
       ],

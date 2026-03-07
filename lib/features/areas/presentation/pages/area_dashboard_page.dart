@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:task_gtd/core/theme/colors.dart';
@@ -35,12 +36,21 @@ class AreaDashboardPage extends ConsumerStatefulWidget {
 
 class _AreaDashboardPageState extends ConsumerState<AreaDashboardPage> {
   bool _isEditingName = false;
+  bool _hasAnimated = false;
   late TextEditingController _nameController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController();
+  }
+
+  @override
+  void didUpdateWidget(AreaDashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.areaId != widget.areaId) {
+      _hasAnimated = false;
+    }
   }
 
   @override
@@ -164,13 +174,42 @@ class _AreaDashboardPageState extends ConsumerState<AreaDashboardPage> {
             Expanded(
               child: projects.isEmpty
                   ? const _AreaEmptyState()
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(Spacing.lg),
-                      itemCount: projects.length,
-                      itemBuilder: (context, index) {
-                        return _ProjectSummaryCard(
-                          projectId: projects[index].id,
-                          projectName: projects[index].name,
+                  : Builder(
+                      builder: (context) {
+                        final shouldAnimate = !_hasAnimated;
+                        if (shouldAnimate) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) _hasAnimated = true;
+                          });
+                        }
+
+                        return ListView.builder(
+                          padding: const EdgeInsets.all(Spacing.lg),
+                          itemCount: projects.length,
+                          itemBuilder: (context, index) {
+                            final card = _ProjectSummaryCard(
+                              projectId: projects[index].id,
+                              projectName: projects[index].name,
+                            );
+
+                            if (shouldAnimate && index < 10) {
+                              return card
+                                  .animate()
+                                  .fadeIn(
+                                    duration: 250.ms,
+                                    curve: Curves.easeOut,
+                                    delay: (index * 55).ms,
+                                  )
+                                  .slideY(
+                                    begin: 0.15,
+                                    end: 0,
+                                    duration: 250.ms,
+                                    curve: Curves.easeOut,
+                                    delay: (index * 55).ms,
+                                  );
+                            }
+                            return card;
+                          },
                         );
                       },
                     ),

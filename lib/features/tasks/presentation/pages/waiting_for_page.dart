@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
@@ -33,6 +34,7 @@ class WaitingForPage extends ConsumerStatefulWidget {
 class _WaitingForPageState extends ConsumerState<WaitingForPage> {
   _SortColumn _sortColumn = _SortColumn.delegatedDate;
   bool _sortAscending = false; // Most recent first by default
+  bool _hasAnimated = false;
 
   void _onSort(_SortColumn column) {
     setState(() {
@@ -42,6 +44,8 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
         _sortColumn = column;
         _sortAscending = true;
       }
+      // Re-trigger stagger on sort change
+      _hasAnimated = false;
     });
   }
 
@@ -118,6 +122,14 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
               }
 
               final sorted = _sortTasks(tasks);
+
+              final shouldAnimate = !_hasAnimated;
+              if (shouldAnimate) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _hasAnimated = true;
+                });
+              }
+
               return Column(
                 children: [
                   // ── Table Header ──────────────────────────
@@ -134,7 +146,7 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
                       itemCount: sorted.length,
                       itemBuilder: (context, index) {
                         final task = sorted[index];
-                        return _WaitingForRow(
+                        final row = _WaitingForRow(
                           task: task,
                           onTap: () {
                             ref
@@ -150,6 +162,24 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
                             _createFollowUpTask(task);
                           },
                         );
+
+                        if (shouldAnimate && index < 10) {
+                          return row
+                              .animate()
+                              .fadeIn(
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              )
+                              .slideY(
+                                begin: 0.15,
+                                end: 0,
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              );
+                        }
+                        return row;
                       },
                     ),
                   ),

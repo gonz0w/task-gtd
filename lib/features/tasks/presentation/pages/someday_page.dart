@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
@@ -17,11 +18,18 @@ import 'package:task_gtd/features/tasks/presentation/providers/task_list_provide
 /// - Tap row → opens detail panel
 /// - "Move to Active" → sets status back to 'inbox' for re-clarifying
 /// - Inline quick-add creates tasks with status='someday'
-class SomedayPage extends ConsumerWidget {
+class SomedayPage extends ConsumerStatefulWidget {
   const SomedayPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SomedayPage> createState() => _SomedayPageState();
+}
+
+class _SomedayPageState extends ConsumerState<SomedayPage> {
+  bool _hasAnimated = false;
+
+  @override
+  Widget build(BuildContext context) {
     final somedayAsync = ref.watch(somedayTasksProvider);
 
     return Column(
@@ -60,12 +68,19 @@ class SomedayPage extends ConsumerWidget {
                 return _EmptyState();
               }
 
+              final shouldAnimate = !_hasAnimated;
+              if (shouldAnimate) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _hasAnimated = true;
+                });
+              }
+
               return ListView.builder(
                 padding: const EdgeInsets.only(bottom: Spacing.xxxl),
                 itemCount: tasks.length,
                 itemBuilder: (context, index) {
                   final task = tasks[index];
-                  return _SomedayTaskRow(
+                  final row = _SomedayTaskRow(
                     task: task,
                     onTap: () {
                       ref
@@ -78,6 +93,24 @@ class SomedayPage extends ConsumerWidget {
                           .updateTaskStatus(task.id, 'inbox');
                     },
                   );
+
+                  if (shouldAnimate && index < 10) {
+                    return row
+                        .animate()
+                        .fadeIn(
+                          duration: 250.ms,
+                          curve: Curves.easeOut,
+                          delay: (index * 55).ms,
+                        )
+                        .slideY(
+                          begin: 0.15,
+                          end: 0,
+                          duration: 250.ms,
+                          curve: Curves.easeOut,
+                          delay: (index * 55).ms,
+                        );
+                  }
+                  return row;
                 },
               );
             },

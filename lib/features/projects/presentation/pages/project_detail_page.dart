@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
@@ -32,12 +33,21 @@ class ProjectDetailPage extends ConsumerStatefulWidget {
 
 class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
   bool _isEditingName = false;
+  bool _hasAnimated = false;
   late TextEditingController _nameController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController();
+  }
+
+  @override
+  void didUpdateWidget(ProjectDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.projectId != widget.projectId) {
+      _hasAnimated = false;
+    }
   }
 
   @override
@@ -316,6 +326,13 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                     return const _ProjectEmptyState();
                   }
 
+                  final shouldAnimate = !_hasAnimated;
+                  if (shouldAnimate) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _hasAnimated = true;
+                    });
+                  }
+
                   return ReorderableListView.builder(
                     padding: const EdgeInsets.only(bottom: Spacing.xxxl),
                     itemCount: tasks.length,
@@ -356,7 +373,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                     },
                     itemBuilder: (context, index) {
                       final task = tasks[index];
-                      return _ProjectTaskRow(
+                      final row = _ProjectTaskRow(
                         key: ValueKey(task.id),
                         task: task,
                         dragIndex: index,
@@ -365,6 +382,27 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                         pinnedNextActionId:
                             project.pinnedNextActionId,
                       );
+
+                      if (shouldAnimate && index < 10) {
+                        return KeyedSubtree(
+                          key: ValueKey(task.id),
+                          child: row
+                              .animate()
+                              .fadeIn(
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              )
+                              .slideY(
+                                begin: 0.15,
+                                end: 0,
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              ),
+                        );
+                      }
+                      return row;
                     },
                   );
                 },

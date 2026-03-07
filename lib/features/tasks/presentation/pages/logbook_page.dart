@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
@@ -14,11 +15,18 @@ import 'package:task_gtd/features/tasks/presentation/providers/task_list_provide
 ///
 /// Tapping the checkbox uncompletes a task — it returns to its original list
 /// (status and projectId are preserved).
-class LogbookPage extends ConsumerWidget {
+class LogbookPage extends ConsumerStatefulWidget {
   const LogbookPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LogbookPage> createState() => _LogbookPageState();
+}
+
+class _LogbookPageState extends ConsumerState<LogbookPage> {
+  bool _hasAnimated = false;
+
+  @override
+  Widget build(BuildContext context) {
     final completedAsync = ref.watch(completedTasksProvider);
 
     return Column(
@@ -57,13 +65,20 @@ class LogbookPage extends ConsumerWidget {
                 return _EmptyState();
               }
 
+              final shouldAnimate = !_hasAnimated;
+              if (shouldAnimate) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _hasAnimated = true;
+                });
+              }
+
               final groups = _groupByDate(tasks);
               return ListView.builder(
                 padding: const EdgeInsets.only(bottom: Spacing.xl),
                 itemCount: groups.length,
                 itemBuilder: (context, index) {
                   final group = groups[index];
-                  return _DateGroup(
+                  final dateGroup = _DateGroup(
                     label: group.label,
                     tasks: group.tasks,
                     onUncomplete: (taskId) {
@@ -77,6 +92,24 @@ class LogbookPage extends ConsumerWidget {
                           .select(taskId);
                     },
                   );
+
+                  if (shouldAnimate && index < 10) {
+                    return dateGroup
+                        .animate()
+                        .fadeIn(
+                          duration: 250.ms,
+                          curve: Curves.easeOut,
+                          delay: (index * 55).ms,
+                        )
+                        .slideY(
+                          begin: 0.15,
+                          end: 0,
+                          duration: 250.ms,
+                          curve: Curves.easeOut,
+                          delay: (index * 55).ms,
+                        );
+                  }
+                  return dateGroup;
                 },
               );
             },

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
@@ -25,22 +26,37 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 ///
 /// Supports 3-column layout: when a task is selected, the TaskDetailPanel
 /// opens on the right via the SelectedTaskId provider (handled by ShellPage).
-class ContextViewPage extends ConsumerWidget {
+class ContextViewPage extends ConsumerStatefulWidget {
   const ContextViewPage({required this.contextId, super.key});
 
   /// The ID of the context to filter tasks by.
   final String contextId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tasksAsync = ref.watch(contextTasksProvider(contextId));
+  ConsumerState<ContextViewPage> createState() => _ContextViewPageState();
+}
+
+class _ContextViewPageState extends ConsumerState<ContextViewPage> {
+  bool _hasAnimated = false;
+
+  @override
+  void didUpdateWidget(ContextViewPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.contextId != widget.contextId) {
+      _hasAnimated = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tasksAsync = ref.watch(contextTasksProvider(widget.contextId));
     final contextsAsync = ref.watch(contextListProvider);
     final projectsAsync = ref.watch(projectListProvider);
 
     // Resolve context name for the page title
     final contextName = contextsAsync.when(
       data: (contexts) {
-        final match = contexts.where((c) => c.id == contextId);
+        final match = contexts.where((c) => c.id == widget.contextId);
         if (match.isNotEmpty) return '@${match.first.name}';
         return '@context';
       },
@@ -80,41 +96,70 @@ class ContextViewPage extends ConsumerWidget {
 
         // -- Task List ------------------------------------------------
         Expanded(
-          child: tasksAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(),
-            ),
-            error: (error, stack) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(Spacing.xl),
-                child: Text(
-                  'Something went wrong.\n$error',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: tasksAsync.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(),
+              ),
+              error: (error, stack) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(Spacing.xl),
+                  child: Text(
+                    'Something went wrong.\n$error',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
                 ),
               ),
-            ),
-            data: (tasks) {
-              if (tasks.isEmpty) {
-                return _ContextEmptyState(contextName: contextName);
-              }
+              data: (tasks) {
+                if (tasks.isEmpty) {
+                  return _ContextEmptyState(contextName: contextName);
+                }
 
-              return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 72),
-                itemCount: tasks.length,
-                itemBuilder: (context, index) {
-                  final task = tasks[index];
-                  return _ContextTaskRow(
-                    task: task,
-                    rowIndex: index,
-                    projectName: task.projectId != null
-                        ? projectNames[task.projectId!]
-                        : null,
-                    ref: ref,
-                  );
-                },
-              );
-            },
+                final shouldAnimate = !_hasAnimated;
+                if (shouldAnimate) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _hasAnimated = true;
+                  });
+                }
+
+                return ListView.builder(
+                  key: ValueKey('context-${widget.contextId}'),
+                  padding: const EdgeInsets.only(bottom: 72),
+                  itemCount: tasks.length,
+                  itemBuilder: (context, index) {
+                    final task = tasks[index];
+                    final row = _ContextTaskRow(
+                      task: task,
+                      rowIndex: index,
+                      projectName: task.projectId != null
+                          ? projectNames[task.projectId!]
+                          : null,
+                      ref: ref,
+                    );
+
+                    if (shouldAnimate && index < 10) {
+                      return row
+                          .animate()
+                          .fadeIn(
+                            duration: 250.ms,
+                            curve: Curves.easeOut,
+                            delay: (index * 55).ms,
+                          )
+                          .slideY(
+                            begin: 0.15,
+                            end: 0,
+                            duration: 250.ms,
+                            curve: Curves.easeOut,
+                            delay: (index * 55).ms,
+                          );
+                    }
+                    return row;
+                  },
+                );
+              },
+            ),
           ),
         ),
       ],

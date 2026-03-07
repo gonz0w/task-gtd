@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
@@ -6,7 +7,6 @@ import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
-import 'package:task_gtd/features/tasks/presentation/widgets/task_creation_form.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 
 /// Task list page that displays tasks for a given GTD [section].
@@ -19,7 +19,7 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 /// the list. Sort order is persisted via [TaskRepository.reorderTasks].
 ///
 /// Tapping a task opens the TaskDetailPanel via [selectedTaskIdProvider].
-class TaskListPage extends ConsumerWidget {
+class TaskListPage extends ConsumerStatefulWidget {
   const TaskListPage({
     required this.section,
     this.projectId,
@@ -37,9 +37,27 @@ class TaskListPage extends ConsumerWidget {
   final String? areaId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TaskListPage> createState() => _TaskListPageState();
+}
+
+class _TaskListPageState extends ConsumerState<TaskListPage> {
+  /// Tracks whether the stagger entrance animation has played.
+  /// Set to true after first data build to avoid replaying on stream updates.
+  bool _hasAnimated = false;
+
+  @override
+  void didUpdateWidget(TaskListPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reset animation flag when navigating to a different section
+    if (oldWidget.section != widget.section) {
+      _hasAnimated = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final taskListAsync = ref.watch(
-      taskListProvider(section: section.toLowerCase()),
+      taskListProvider(section: widget.section.toLowerCase()),
     );
 
     return Stack(
@@ -57,7 +75,7 @@ class TaskListPage extends ConsumerWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  section,
+                  widget.section,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         color: AppColors.isDark(context)
                             ? AppColors.darkTextPrimary
@@ -86,7 +104,15 @@ class TaskListPage extends ConsumerWidget {
                 ),
                 data: (tasks) {
                   if (tasks.isEmpty) {
-                    return _EmptyState(section: section);
+                    return _EmptyState(section: widget.section);
+                  }
+
+                  // Mark stagger as played after first data build
+                  final shouldAnimate = !_hasAnimated;
+                  if (shouldAnimate) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _hasAnimated = true;
+                    });
                   }
 
                   return ReorderableListView.builder(
@@ -130,7 +156,7 @@ class TaskListPage extends ConsumerWidget {
                     },
                     itemBuilder: (context, index) {
                       final task = tasks[index];
-                      return TaskRow(
+                      final row = TaskRow(
                         key: ValueKey(task.id),
                         task: task,
                         dragIndex: index,
@@ -156,6 +182,29 @@ class TaskListPage extends ConsumerWidget {
                               .select(task.id);
                         },
                       );
+
+                      // Apply stagger entrance animation only on first build,
+                      // capped at 10 items to avoid frame drops.
+                      if (shouldAnimate && index < 10) {
+                        return KeyedSubtree(
+                          key: ValueKey(task.id),
+                          child: row
+                              .animate()
+                              .fadeIn(
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              )
+                              .slideY(
+                                begin: 0.15,
+                                end: 0,
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              ),
+                        );
+                      }
+                      return row;
                     },
                   );
                 },
