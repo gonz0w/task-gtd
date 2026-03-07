@@ -1,6 +1,7 @@
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/material.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/warmth_theme_extension.dart';
 
 /// Warm Wunderlist-inspired Material 3 themes for TaskGTD.
 ///
@@ -32,7 +33,7 @@ abstract final class AppTheme {
       scaffoldBackground: AppColors.background,
       surface: AppColors.surface,
       subThemesData: const FlexSubThemesData(
-        defaultRadius: 8,
+        defaultRadius: 10,
         fabUseShape: true,
         fabSchemeColor: SchemeColor.primary,
         elevatedButtonSchemeColor: SchemeColor.primary,
@@ -40,27 +41,47 @@ abstract final class AppTheme {
     );
 
     return base.copyWith(
+      // ── WarmthTheme Extension ──────────────────────────────
+      extensions: <ThemeExtension<dynamic>>[WarmthTheme.light()],
+
       // ── Typography ─────────────────────────────────────────
       textTheme: base.textTheme.copyWith(
-        bodyLarge: base.textTheme.bodyLarge?.copyWith(
-          color: AppColors.textPrimary,
-        ),
-        bodyMedium: base.textTheme.bodyMedium?.copyWith(
-          color: AppColors.textPrimary,
-        ),
-        bodySmall: base.textTheme.bodySmall?.copyWith(
-          color: AppColors.textSecondary,
-        ),
         titleLarge: base.textTheme.titleLarge?.copyWith(
           color: AppColors.textPrimary,
           fontWeight: FontWeight.w600,
+          height: 1.2,
         ),
         titleMedium: base.textTheme.titleMedium?.copyWith(
           color: AppColors.textPrimary,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
+          height: 1.2,
+        ),
+        bodyLarge: base.textTheme.bodyLarge?.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w400,
+          height: 1.4,
+        ),
+        bodyMedium: base.textTheme.bodyMedium?.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w400,
+          height: 1.4,
+        ),
+        bodySmall: base.textTheme.bodySmall?.copyWith(
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w400,
+          height: 1.4,
         ),
         labelSmall: base.textTheme.labelSmall?.copyWith(
           color: AppColors.textHint,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.1,
+          height: 1.3,
+        ),
+        labelMedium: base.textTheme.labelMedium?.copyWith(
+          color: AppColors.textSecondary,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.1,
+          height: 1.3,
         ),
       ),
 
@@ -82,7 +103,7 @@ abstract final class AppTheme {
         elevation: 1,
         shadowColor: AppColors.divider.withValues(alpha: 0.5),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
 
@@ -200,7 +221,7 @@ abstract final class AppTheme {
       scaffoldBackground: AppColors.darkBackground,
       surface: AppColors.darkSurface,
       subThemesData: const FlexSubThemesData(
-        defaultRadius: 8,
+        defaultRadius: 10,
         fabUseShape: true,
         fabSchemeColor: SchemeColor.primary,
         elevatedButtonSchemeColor: SchemeColor.primary,
@@ -208,27 +229,47 @@ abstract final class AppTheme {
     );
 
     return base.copyWith(
+      // ── WarmthTheme Extension ──────────────────────────────
+      extensions: <ThemeExtension<dynamic>>[WarmthTheme.dark()],
+
       // ── Typography ─────────────────────────────────────────
       textTheme: base.textTheme.copyWith(
-        bodyLarge: base.textTheme.bodyLarge?.copyWith(
-          color: AppColors.darkTextPrimary,
-        ),
-        bodyMedium: base.textTheme.bodyMedium?.copyWith(
-          color: AppColors.darkTextPrimary,
-        ),
-        bodySmall: base.textTheme.bodySmall?.copyWith(
-          color: AppColors.darkTextSecondary,
-        ),
         titleLarge: base.textTheme.titleLarge?.copyWith(
           color: AppColors.darkTextPrimary,
           fontWeight: FontWeight.w600,
+          height: 1.2,
         ),
         titleMedium: base.textTheme.titleMedium?.copyWith(
           color: AppColors.darkTextPrimary,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w600,
+          height: 1.2,
+        ),
+        bodyLarge: base.textTheme.bodyLarge?.copyWith(
+          color: AppColors.darkTextPrimary,
+          fontWeight: FontWeight.w400,
+          height: 1.4,
+        ),
+        bodyMedium: base.textTheme.bodyMedium?.copyWith(
+          color: AppColors.darkTextPrimary,
+          fontWeight: FontWeight.w400,
+          height: 1.4,
+        ),
+        bodySmall: base.textTheme.bodySmall?.copyWith(
+          color: AppColors.darkTextSecondary,
+          fontWeight: FontWeight.w400,
+          height: 1.4,
         ),
         labelSmall: base.textTheme.labelSmall?.copyWith(
           color: AppColors.darkTextHint,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.1,
+          height: 1.3,
+        ),
+        labelMedium: base.textTheme.labelMedium?.copyWith(
+          color: AppColors.darkTextSecondary,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.1,
+          height: 1.3,
         ),
       ),
 
@@ -250,7 +291,7 @@ abstract final class AppTheme {
         elevation: 1,
         shadowColor: Colors.black26,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
 
