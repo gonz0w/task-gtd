@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 
 /// Detailed task creation form dialog.
@@ -75,11 +76,11 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 520),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(Spacing.xl),
           child: Form(
             key: _formKey,
             child: Column(
@@ -93,7 +94,9 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
                       'New Task',
                       style:
                           Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: AppColors.textPrimary,
+                                color: AppColors.isDark(context)
+                                    ? AppColors.darkTextPrimary
+                                    : AppColors.textPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
                     ),
@@ -101,11 +104,13 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
                     IconButton(
                       icon: const Icon(Icons.close, size: 20),
                       onPressed: () => Navigator.of(context).pop(),
-                      color: AppColors.textHint,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextHint
+                          : AppColors.textHint,
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: Spacing.lg),
 
                 // ── Title Field ────────────────────────────────
                 TextFormField(
@@ -123,7 +128,7 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: Spacing.lg),
 
                 // ── Date Pickers Row ───────────────────────────
                 Row(
@@ -141,7 +146,7 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
                         onClear: () => setState(() => _dueDate = null),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: Spacing.md),
 
                     // Defer date picker
                     Expanded(
@@ -158,7 +163,7 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: Spacing.lg),
 
                 // ── Notes Field ────────────────────────────────
                 TextFormField(
@@ -171,7 +176,7 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
                     alignLabelWithHint: true,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: Spacing.xl),
 
                 // ── Action Buttons ─────────────────────────────
                 Row(
@@ -181,7 +186,7 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
                       onPressed: () => Navigator.of(context).pop(),
                       child: const Text('Cancel'),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Spacing.sm),
                     FilledButton(
                       onPressed: _isSubmitting ? null : _submit,
                       child: _isSubmitting
@@ -190,7 +195,7 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.surface,
                               ),
                             )
                           : const Text('Create Task'),
@@ -224,7 +229,7 @@ class _DatePickerField extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(Spacing.sm),
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
@@ -240,8 +245,12 @@ class _DatePickerField extends StatelessWidget {
           value != null ? _formatDate(value!) : 'Not set',
           style: TextStyle(
             color: value != null
-                ? AppColors.textPrimary
-                : AppColors.textHint,
+                ? (AppColors.isDark(context)
+                    ? AppColors.darkTextPrimary
+                    : AppColors.textPrimary)
+                : (AppColors.isDark(context)
+                    ? AppColors.darkTextHint
+                    : AppColors.textHint),
             fontSize: 14,
           ),
         ),

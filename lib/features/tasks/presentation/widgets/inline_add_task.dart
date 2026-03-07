@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/inline_token_detector.dart';
 
 /// Inline quick-add row at the bottom of the task list.
@@ -59,20 +60,26 @@ class _InlineAddTaskState extends ConsumerState<InlineAddTask> {
         isDark ? AppColors.darkTextHint : AppColors.textHint;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      margin: const EdgeInsets.symmetric(
+        horizontal: Spacing.lg,
+        vertical: Spacing.sm,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.md,
+        vertical: Spacing.xs,
+      ),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Spacing.md),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: Spacing.md - 2),
             child: Icon(Icons.add_rounded, size: 20, color: hintColor),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: Spacing.sm),
           Expanded(
             child: InlineTokenDetector(
               key: _tokenKey,
@@ -92,7 +99,7 @@ class _InlineAddTaskState extends ConsumerState<InlineAddTask> {
                 filled: false,
                 isDense: true,
                 contentPadding:
-                    const EdgeInsets.symmetric(vertical: 10),
+                    EdgeInsets.symmetric(vertical: Spacing.md - 2),
               ),
               style: TextStyle(
                 fontSize: 14,

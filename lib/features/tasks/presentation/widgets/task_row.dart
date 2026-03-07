@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
@@ -205,15 +206,15 @@ class _TaskRowState extends ConsumerState<TaskRow>
                 delay: const Duration(milliseconds: 300),
                 feedback: Material(
                   elevation: 4,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(Spacing.sm),
                   color: AppColors.surface,
                   child: Opacity(
                     opacity: 0.85,
                     child: Container(
                       width: 250,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
+                        horizontal: Spacing.lg,
+                        vertical: Spacing.md,
                       ),
                       child: Text(
                         widget.task.title,
@@ -264,7 +265,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           : null,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
+        padding: const EdgeInsets.only(right: Spacing.lg + Spacing.xs),
         color: AppColors.overdue.withValues(alpha: 0.15),
         child: const Icon(
           Icons.delete_outline,
@@ -289,8 +290,8 @@ class _TaskRowState extends ConsumerState<TaskRow>
             onTap: widget.onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 8,
+                horizontal: Spacing.sm,
+                vertical: Spacing.sm,
               ),
             child: Row(
               children: [
@@ -301,7 +302,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     child: const MouseRegion(
                       cursor: SystemMouseCursors.grab,
                       child: Padding(
-                        padding: EdgeInsets.only(right: 4),
+                        padding: EdgeInsets.only(right: Spacing.xs),
                         child: Icon(
                           Icons.drag_indicator_rounded,
                           size: 18,
@@ -311,7 +312,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     ),
                   )
                 else
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
 
                 // ── Disclosure arrow ──────────────────────
                 if (_hasSubtasks)
@@ -322,7 +323,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                       });
                     },
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 4),
+                      padding: const EdgeInsets.only(right: Spacing.xs),
                       child: AnimatedRotation(
                         turns: _isExpanded ? 0.25 : 0,
                         duration:
@@ -336,7 +337,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     ),
                   )
                 else
-                  const SizedBox(width: 22),
+                  const SizedBox(width: Spacing.xl - 2),
 
                 // ── Checkbox with scale animation ──────────
                 AnimatedBuilder(
@@ -358,7 +359,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: Spacing.md),
 
                 // ── Title + notes preview ─────────────────
                 Expanded(
@@ -370,7 +371,9 @@ class _TaskRowState extends ConsumerState<TaskRow>
                         widget.task.title,
                         style:
                             theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textPrimary,
+                          color: AppColors.isDark(context)
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                           decoration: hasStrikethrough
                               ? TextDecoration.lineThrough
                               : null,
@@ -385,7 +388,9 @@ class _TaskRowState extends ConsumerState<TaskRow>
                             widget.task.notes,
                             style: theme.textTheme.bodySmall
                                 ?.copyWith(
-                              color: AppColors.textHint,
+                              color: AppColors.isDark(context)
+                                  ? AppColors.darkTextHint
+                                  : AppColors.textHint,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -403,7 +408,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     _EisenhowerInlineIcon(
                       task: widget.task,
                     ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: Spacing.xs + 2),
 
                     // Recurrence indicator
                     if (widget.task.recurrenceRule != null &&
@@ -413,7 +418,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                         size: 14,
                         color: AppColors.textSecondary,
                       ),
-                      const SizedBox(width: 3),
+                      const SizedBox(width: Spacing.xs - 1),
                       Text(
                         RecurrenceDisplay.toHumanReadable(
                           widget.task.recurrenceRule!,
@@ -424,7 +429,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                           fontSize: 11,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Spacing.sm),
                     ],
 
                     // Subtask count badge
@@ -438,7 +443,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                           fontSize: 12,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Spacing.sm),
                     ],
 
                     // Due date badge
@@ -482,7 +487,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.edit_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Edit'),
             ],
           ),
@@ -492,7 +497,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: const Row(
             children: [
               Icon(Icons.drive_file_move_outlined, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Expanded(child: Text('Move to')),
               Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
             ],
@@ -512,7 +517,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Delete', style: TextStyle(color: AppColors.overdue)),
             ],
           ),
@@ -549,7 +554,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Next Action'),
             ],
           ),
@@ -559,7 +564,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
               child: Row(
                 children: [
                   const Icon(Icons.folder_rounded, size: 18, color: AppColors.textSecondary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(
                       project.name,
@@ -575,7 +580,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Someday/Maybe'),
             ],
           ),
@@ -585,7 +590,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.hourglass_empty_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Waiting For'),
             ],
           ),
@@ -596,7 +601,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Trash', style: TextStyle(color: AppColors.overdue)),
             ],
           ),
@@ -663,7 +668,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
               child: Row(
                 children: [
                   const Icon(Icons.place_rounded, size: 18, color: AppColors.textSecondary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
                   Text('@${ctx.name}'),
                 ],
               ),
@@ -762,7 +767,7 @@ class _EisenhowerInlineIcon extends ConsumerWidget {
     return Tooltip(
       message: quadrant.label,
       child: InkWell(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(Spacing.xs),
         onTap: () {
           final next = quadrant.next;
           ref
@@ -796,8 +801,8 @@ class _InlineSubtaskList extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return subtasksAsync.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.only(left: 56, top: 4, bottom: 4),
+      loading: () => Padding(
+        padding: EdgeInsets.only(left: 56, top: Spacing.xs, bottom: Spacing.xs),
         child: SizedBox(
           height: 16,
           width: 16,
@@ -809,12 +814,12 @@ class _InlineSubtaskList extends ConsumerWidget {
         if (subtasks.isEmpty) return const SizedBox.shrink();
 
         return Padding(
-          padding: const EdgeInsets.only(left: 56),
+          padding: EdgeInsets.only(left: Spacing.xxxl + Spacing.sm),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: subtasks.map((subtask) {
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
+                padding: EdgeInsets.symmetric(vertical: 2),
                 child: Row(
                   children: [
                     SizedBox(
@@ -837,13 +842,15 @@ class _InlineSubtaskList extends ConsumerWidget {
                         },
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: Text(
                         subtask.title,
                         style:
                             theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.textPrimary,
+                          color: AppColors.isDark(context)
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                           decoration: subtask.isCompleted
                               ? TextDecoration.lineThrough
                               : null,
@@ -855,8 +862,8 @@ class _InlineSubtaskList extends ConsumerWidget {
                     if (subtask.dueDate != null)
                       Padding(
                         padding: const EdgeInsets.only(
-                          left: 8,
-                          right: 16,
+                          left: Spacing.sm,
+                          right: Spacing.lg,
                         ),
                         child: Text(
                           _formatSubtaskDueDate(

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/theme/warmth_theme_extension.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
@@ -107,6 +109,8 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
 
     final isDark = AppColors.isDark(context);
 
+    final warmth = Theme.of(context).extension<WarmthTheme>()!;
+
     return Container(
       width: 400,
       decoration: BoxDecoration(
@@ -116,6 +120,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
             color: isDark ? AppColors.darkDivider : AppColors.divider,
           ),
         ),
+        boxShadow: warmth.cardShadow,
       ),
       child: taskAsync.when(
         loading: () => const Center(
@@ -148,7 +153,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
               // ── Header with close button ────────────────────
               Padding(
                 padding:
-                    const EdgeInsets.fromLTRB(16, 12, 8, 0),
+                    const EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.sm, 0),
                 child: Row(
                   children: [
                     Expanded(
@@ -184,7 +189,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
               // ── Scrollable content ─────────────────────────
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(Spacing.lg),
                   children: [
                     // ── Title ─────────────────────────────────
                     TextField(
@@ -208,7 +213,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       maxLines: null,
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Spacing.lg),
 
                     // ── Due date ──────────────────────────────
                     _DateSection(
@@ -225,7 +230,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                           .updateDueDate(date),
                     ),
 
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Spacing.sm),
 
                     // ── Defer date ────────────────────────────
                     _DateSection(
@@ -242,7 +247,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                           .updateDeferDate(date),
                     ),
 
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Spacing.sm),
 
                     // ── Repeat ────────────────────────────────
                     _RepeatSection(
@@ -252,7 +257,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       dueDate: task.dueDate,
                     ),
 
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Spacing.sm),
 
                     // ── Priority (Eisenhower) ─────────────────
                     _EisenhowerField(
@@ -262,14 +267,14 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       ),
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: Spacing.lg + Spacing.xs),
                     Divider(
                       color: isDark
                           ? AppColors.darkDivider
                           : AppColors.divider,
                       height: 1,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Spacing.md),
 
                     // ── Notes ─────────────────────────────────
                     Text(
@@ -282,7 +287,7 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: Spacing.sm),
                     NotesEditor(
                       initialMarkdown: task.notes,
                       onSave: (markdown) {
@@ -296,19 +301,19 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       },
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: Spacing.lg + Spacing.xs),
                     Divider(
                       color: isDark
                           ? AppColors.darkDivider
                           : AppColors.divider,
                       height: 1,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Spacing.md),
 
                     // ── Subtasks ──────────────────────────────
                     subtasksAsync.when(
                       loading: () => const Padding(
-                        padding: EdgeInsets.all(8),
+                        padding: EdgeInsets.all(Spacing.sm),
                         child: Center(
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
@@ -328,14 +333,14 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       ),
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: Spacing.xxl),
                     Divider(
                       color: isDark
                           ? AppColors.darkDivider
                           : AppColors.divider,
                       height: 1,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: Spacing.md),
 
                     // ── Delete button ─────────────────────────
                     Align(
@@ -405,7 +410,7 @@ class _RepeatSectionState extends ConsumerState<_RepeatSection> {
           onTap: () => setState(() => _isExpanded = !_isExpanded),
           borderRadius: BorderRadius.circular(6),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: Spacing.xs + 2),
             child: Row(
               children: [
                 Icon(
@@ -417,7 +422,7 @@ class _RepeatSectionState extends ConsumerState<_RepeatSection> {
                           ? AppColors.darkTextSecondary
                           : AppColors.textSecondary),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: Spacing.md - 2),
                 Expanded(
                   child: Text(
                     hasRecurrence ? displayText : 'Add repeat schedule',
@@ -455,7 +460,7 @@ class _RepeatSectionState extends ConsumerState<_RepeatSection> {
           alignment: Alignment.topCenter,
           child: _isExpanded
               ? Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: Spacing.sm),
                   child: RecurrencePicker(
                     initialRrule: widget.rrule,
                     initialType: widget.recurrenceType,
@@ -496,7 +501,7 @@ class _EisenhowerField extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: EdgeInsets.symmetric(vertical: Spacing.xs + 2),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<Eisenhower>(
                 value: quadrant,
@@ -509,7 +514,7 @@ class _EisenhowerField extends ConsumerWidget {
                     child: Row(
                       children: [
                         Icon(q.icon, size: 16, color: q.color),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: Spacing.sm),
                         Text(q.label),
                       ],
                     ),
@@ -573,7 +578,7 @@ class _DateSectionState extends State<_DateSection> {
           onTap: () => setState(() => _isExpanded = !_isExpanded),
           borderRadius: BorderRadius.circular(6),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: Spacing.xs + 2),
             child: Row(
               children: [
                 Icon(
@@ -585,7 +590,7 @@ class _DateSectionState extends State<_DateSection> {
                           ? AppColors.darkTextSecondary
                           : AppColors.textSecondary),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: Spacing.md - 2),
                 Expanded(
                   child: Text(
                     hasDate
@@ -642,7 +647,7 @@ class _DateSectionState extends State<_DateSection> {
           alignment: Alignment.topCenter,
           child: _isExpanded
               ? Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.only(top: Spacing.xs),
                   child: _InlineDatePicker(
                     selectedDate: widget.date,
                     onDateSelected: (date) {
@@ -712,8 +717,8 @@ class _InlineDatePickerState extends State<_InlineDatePicker> {
       children: [
         // ── Quick-pick chips ──────────────────────────────
         Wrap(
-          spacing: 6,
-          runSpacing: 4,
+          spacing: Spacing.xs + 2,
+          runSpacing: Spacing.xs,
           children: [
             _QuickChip(
               label: 'Today',
@@ -752,7 +757,7 @@ class _InlineDatePickerState extends State<_InlineDatePicker> {
           ],
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: Spacing.sm),
 
         // ── Month navigation ─────────────────────────────
         Row(
@@ -804,7 +809,7 @@ class _InlineDatePickerState extends State<_InlineDatePicker> {
           ],
         ),
 
-        const SizedBox(height: 4),
+        const SizedBox(height: Spacing.xs),
 
         // ── Day-of-week headers ──────────────────────────
         Row(
@@ -827,7 +832,7 @@ class _InlineDatePickerState extends State<_InlineDatePicker> {
               .toList(),
         ),
 
-        const SizedBox(height: 2),
+        const SizedBox(height: 2),  // tight spacing for compact calendar
 
         // ── Calendar grid ────────────────────────────────
         _buildCalendarGrid(theme, isDark, today),
@@ -874,7 +879,7 @@ class _InlineDatePickerState extends State<_InlineDatePicker> {
                       width: 1,
                     )
                   : null,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(Spacing.xs + 2),
             ),
             child: Text(
               '$day',
@@ -953,14 +958,17 @@ class _QuickChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: EdgeInsets.symmetric(
+          horizontal: Spacing.md - 2,
+          vertical: Spacing.xs + 1,
+        ),
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.primary.withValues(alpha: 0.15)
               : (isDark
                   ? AppColors.darkSurface
                   : AppColors.sidebarBackground),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(Spacing.sm),
           border: isSelected
               ? Border.all(
                   color: AppColors.primary.withValues(alpha: 0.4),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -47,7 +48,12 @@ class TaskListPage extends ConsumerWidget {
           children: [
             // ── Section Header ──────────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.xl,
+                Spacing.xl,
+                Spacing.xl,
+                Spacing.sm,
+              ),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -70,7 +76,7 @@ class TaskListPage extends ConsumerWidget {
                 ),
                 error: (error, stack) => Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(Spacing.xl),
                     child: Text(
                       'Something went wrong.\n$error',
                       textAlign: TextAlign.center,
@@ -84,7 +90,7 @@ class TaskListPage extends ConsumerWidget {
                   }
 
                   return ReorderableListView.builder(
-                    padding: const EdgeInsets.only(bottom: 72),
+                    padding: EdgeInsets.only(bottom: Spacing.xxxl + Spacing.xl),
                     itemCount: tasks.length,
                     buildDefaultDragHandles: false,
                     onReorder: (oldIndex, newIndex) {
@@ -115,7 +121,7 @@ class TaskListPage extends ConsumerWidget {
                             color: AppColors.isDark(context)
                                 ? AppColors.darkSurface
                                 : AppColors.surface,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(Spacing.sm),
                             child: child,
                           );
                         },
@@ -201,18 +207,22 @@ class _EmptyState extends StatelessWidget {
             size: 48,
             color: AppColors.textHint.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.lg),
           Text(
             'No tasks yet',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: AppColors.isDark(context)
+                      ? AppColors.darkTextSecondary
+                      : AppColors.textSecondary,
                 ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: Spacing.xs),
           Text(
             'Add a task below to get started',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
+                  color: AppColors.isDark(context)
+                      ? AppColors.darkTextHint
+                      : AppColors.textHint,
                 ),
           ),
         ],
