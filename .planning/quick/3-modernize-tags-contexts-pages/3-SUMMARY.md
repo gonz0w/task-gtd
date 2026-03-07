@@ -34,9 +34,9 @@ key-files:
     - lib/features/contexts/presentation/pages/context_management_page.dart
 
 key-decisions:
-  - "Color palette moved above input — pick color first, then type name (more natural flow)"
+  - "Color palette hidden behind palette icon toggle — clean by default, expand on demand"
   - "AnimatedContainer scale (24->28px) + glow shadow for selected color swatch"
-  - "Palette icon shown in swatch indicator when no color selected (visual hint)"
+  - "Palette icon: bordered circle when no color, fills with selected color when picked"
   - "@ prefix uses primary blue at 0.6 opacity for subtle warmth"
   - "InkWell+borderRadius:8 on tiles for hover/splash feedback matching sidebar_item pattern"
   - "ListView.separated with SizedBox(height:2) for tight but breathable spacing"
@@ -58,15 +58,15 @@ completed: 2026-03-07
 
 ## Performance
 
-- **Duration:** 5 min
-- **Tasks:** 2
+- **Duration:** 7 min
+- **Tasks:** 3
 - **Files modified:** 2
 
 ## Accomplishments
 - All hardcoded light-mode colors replaced with isDark() ternary pattern — fully readable in dark mode
 - Add input areas redesigned with modern rounded container (surfaceContainerLow background, 12px borderRadius) matching InlineAddTask
-- Tag color palette refined: AnimatedContainer scale on selection, glow shadow effect, extracted to _ColorPaletteRow widget
-- Palette moved above input field for better flow (pick color first, then type)
+- Tag color palette hidden behind palette icon toggle — AnimatedSize slide-in on tap
+- Palette icon shows bordered circle when no color, fills with selected color when picked
 - Both pages now use custom InkWell+Row tiles instead of plain ListTile — consistent hover/splash, borderRadius:8
 - Swipe-to-delete background uses rounded corners matching tile shape
 - ListView.separated replaces ListView.builder for consistent spacing
@@ -79,9 +79,10 @@ Each task was committed atomically:
 
 1. **Task 1: Modernize TagManagementPage** - `9d70f2c` (fix)
 2. **Task 2: Modernize ContextManagementPage** - `45a8b5e` (fix)
+3. **Task 3: Hide color palette behind toggle** - `aac63bc` (fix)
 
 ## Files Created/Modified
-- `lib/features/tags/presentation/pages/tag_management_page.dart` - Full redesign: dark mode, rounded input, AnimatedContainer palette, InkWell tiles
+- `lib/features/tags/presentation/pages/tag_management_page.dart` - Full redesign: dark mode, rounded input, palette toggle, InkWell tiles
 - `lib/features/contexts/presentation/pages/context_management_page.dart` - Full redesign: dark mode, rounded input, InkWell tiles, subtle @ prefix
 
 ## Decisions Made

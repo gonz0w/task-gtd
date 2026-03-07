@@ -161,7 +161,7 @@ None yet.
 |---|-------------|------|--------|-----------|
 | 1 | Fix dark mode dropdown readability, input field backspace and styling, sidebar counts accuracy | 2026-03-07 | adf29bf | .planning/quick/1-fix-dark-mode-dropdown-readability-input |
 | 2 | Remove FAB, fix snackbar (compact/3s/positioned), inline date picker panels | 2026-03-07 | 0d50460 | .planning/quick/2-remove-fab-fix-snackbar-inline-datepicker |
-| 3 | Modernize Tags & Contexts pages — dark mode, modern inputs, refined tiles | 2026-03-07 | 45a8b5e | .planning/quick/3-modernize-tags-contexts-pages |
+| 3 | Modernize Tags & Contexts pages — dark mode, modern inputs, palette toggle, refined tiles | 2026-03-07 | aac63bc | .planning/quick/3-modernize-tags-contexts-pages |
 
 ## Session Continuity
 
