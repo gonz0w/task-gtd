@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/features/areas/presentation/pages/area_dashboard_page.dart';
 import 'package:task_gtd/features/clarify/presentation/pages/clarify_page.dart';
 import 'package:task_gtd/features/contexts/presentation/pages/context_management_page.dart';
+import 'package:task_gtd/features/engage/presentation/pages/context_view_page.dart';
 import 'package:task_gtd/features/projects/presentation/pages/project_detail_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tags/presentation/pages/tag_management_page.dart';
@@ -113,6 +114,16 @@ GoRouter appRouter(Ref ref) {
                 path: '/contexts',
                 builder: (context, state) =>
                     const ContextManagementPage(),
+                routes: [
+                  GoRoute(
+                    path: ':contextId',
+                    builder: (context, state) {
+                      final contextId =
+                          state.pathParameters['contextId']!;
+                      return ContextViewPage(contextId: contextId);
+                    },
+                  ),
+                ],
               ),
             ],
           ),
