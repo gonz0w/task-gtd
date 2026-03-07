@@ -1,513 +1,352 @@
 # Pitfalls Research
 
-**Domain:** GTD Desktop Task Manager with AI (Flutter, local-first sync, LLM integration)
-**Researched:** 2026-03-06
-**Confidence:** MEDIUM-HIGH (strong evidence for Flutter desktop, iCloud sync, GTD UX, and LLM integration pitfalls; MEDIUM for VectorDB-in-desktop which is a newer pattern)
+**Domain:** Adding Weekly Review + Visual Polish to Existing Flutter GTD App
+**Researched:** 2026-03-07
+**Confidence:** HIGH (based on deep codebase analysis of 34 files with hardcoded AppColors, 23 files with isDark branching, 28 animation call sites, existing CRDT sync across 7 tables, and extensive GTD methodology research)
 
 <pitfalls_compact>
-**Top pitfalls by severity:**
-1. **iCloud file sync is fundamentally unreliable** — an academic paper ("Why iCloud Fails", arxiv 2602.19433) documents it as a category mistake in distributed computing; Obsidian, Logseq, Joplin all have open issues with data loss via iCloud sync. Build CRDT-based conflict resolution from day one, not as an afterthought.
-2. **Flutter Linux desktop is the least mature platform** — segfaults in libflutter_linux_gtk.so, X11 freezes on startup, blank windows, app freezes on bleeding-edge Ubuntu. Budget 30%+ extra QA time for Linux.
-3. **GTD apps fail when they expose methodology instead of workflow** — over-complicating contexts, vague next actions ("work on X"), skipping weekly review, zombie someday/maybe lists. The #1 GTD killer is eroded trust in the system.
-4. **AI task breakdown will hallucinate subtasks** — LLMs produce plausible but incorrect decompositions. Users who trust AI-generated subtasks without review will end up doing wrong work. Must be "suggest, not commit."
-5. **SQLite + VectorDB bloat** — sqlite-vec doesn't shrink on VACUUM after deletions (open issue #220); a user's DB grew to 3.7GB with only 80K rows of 1024-dim vectors. Segfaults reported on insert (issue #245). This extension is not yet production-hardened.
-6. **Eisenhower + GTD hybrid creates cognitive overload** — users must understand contexts AND quadrants. If the UI doesn't hide this complexity, it becomes a "methodology tax" that drives users to simpler apps.
-7. **LLM API latency blocks UI** — cloud API round-trips of 300ms-2s will freeze Flutter UI if not handled in background isolates. Ollama local models need 8GB+ VRAM for usable response times.
+**Top pitfalls:**
+1. **Theme change cascade breaks existing widgets** — Use golden tests as baseline before ANY color/spacing changes; modify AppTheme, not individual widgets (Phase: Visual Polish)
+2. **Weekly Review reads stale provider data across 5 GTD lists** — Build review-specific aggregate providers, not reuse page-level ones; test with concurrent sync (Phase: Weekly Review)
+3. **Visual polish "one more tweak" syndrome** — Define done-criteria per widget BEFORE starting; time-box polish to prevent scope creep into rewrite (Phase: Visual Polish)
+4. **Animation performance diverges Linux vs macOS** — Linux uses Skia (not Impeller); test animations on BOTH platforms; avoid GPU-heavy effects (Phase: Visual Polish)
+5. **Weekly Review wizard state lost on navigation/sync** — Use dedicated Riverpod notifier with persistence, not ephemeral widget state; undo stack must not clear during review (Phase: Weekly Review)
+
+**Tech debt traps:**
+- 74 hardcoded AppColors references in task_detail_panel.dart alone — don't "fix" all of them at once
+- isDark() ternary pattern repeated 63+ times across 23 files — refactoring this mid-polish creates merge hell
+- TaskRow has SingleTickerProviderStateMixin already; adding more animations requires TickerProviderStateMixin upgrade
+
+**"Looks done but isn't" checks:**
+- Weekly Review: verify it works when inbox has 0 items AND when it has 200
+- Weekly Review: verify CRDT sync mid-review doesn't crash the wizard
+- Page transitions: verify keyboard shortcuts still work during/after transitions
+- Theme changes: verify dark mode AND light mode after every change
+- Animation polish: verify on Linux (Skia) not just macOS (Impeller)
+- Completion effects: verify existing task_row completion animation still works after polish
 </pitfalls_compact>
 
 ---
 
 ## Critical Pitfalls
 
-### CP-1: iCloud File Sync Is Architecturally Broken for App Data
+### Pitfall 1: Theme Change Cascade — Touching AppColors Breaks Everything
 
-**What goes wrong:** iCloud Drive presents a filesystem interface but implements cloud sync semantics that violate POSIX assumptions. Files can be evicted (removed locally without notice on iOS/macOS), writes can be silently dropped during conflicts, and there is no transactional guarantee across multiple files.
+**What goes wrong:** Modifying colors, spacing, or component themes in `AppTheme` or `AppColors` causes unintended visual regressions across 34 files and hundreds of widgets. A "simple" border radius change to cards ripples through task rows, detail panels, sidebar items, search results, capture dialogs, and the clarify workflow. The developer thinks they changed one thing; they actually changed 30.
 
-**Why it happens:** iCloud is designed for documents (photos, Pages files), not structured application data that spans multiple files with referential integrity. An academic paper (Borrill, "Why iCloud Fails", arxiv 2602.19433v2, Feb 2026) formally documents this as a "Category Mistake" — applying file-sync semantics to what requires database-level consistency.
+**Why it happens:** The app has two parallel theming paths that fight each other:
+1. **FlexColorScheme** generates full `ThemeData` in `app_theme.dart` (371 lines of theme overrides)
+2. **Direct `AppColors` references** hardcoded in 34 widget files (490+ individual references)
+3. **`AppColors.isDark(context)` ternary branches** in 23 files (63+ branch points)
+
+When you change the FlexColorScheme config, it updates the `ThemeData` — but widgets using `AppColors.textPrimary` directly bypass the theme entirely. When you change `AppColors.textPrimary`, you change it in all 34 files simultaneously. There's no way to scope a change.
+
+**How to avoid:**
+1. **Capture golden test baselines** for every existing page/widget BEFORE any theme work. Run goldens on both light and dark mode, both macOS and Linux.
+2. **Never change `AppColors` values directly** — they are the canonical palette. Instead, add new semantic tokens via `ThemeExtension<T>` if you need new colors.
+3. **Work top-down from AppTheme**, not bottom-up from widgets. Change the `FlexSubThemesData` config (border radius, elevation, etc.) and let Flutter propagate. Only touch individual widgets for truly custom styling.
+4. **Do one component category at a time** (all buttons, then all cards, then all inputs) — never mix categories in a single commit.
+5. **Test dark mode after EVERY change** — the `isDark` branching means a fix in light mode can break dark mode silently.
+
+**Warning signs:** "It looks fine on my machine" (tested one theme mode on one platform), QA finding color inconsistencies in screenshots.
+
+**Phase to address:** Visual Polish — must be the FIRST step (capture baselines before changing anything)
+
+---
+
+### Pitfall 2: Weekly Review Reads Stale Data During Multi-Step Wizard
+
+**What goes wrong:** The weekly review wizard walks through 5 GTD lists (Inbox → Next Actions → Projects → Someday/Maybe → Waiting For). If the user takes 30+ minutes to complete the review, the underlying data changes — tasks sync from another device, due dates arrive, deferred tasks become available. The wizard shows stale data, and actions taken during the review conflict with the real state.
+
+**Why it happens:** The existing pages (SomedayPage, WaitingForPage, etc.) each have their own Riverpod providers (`somedayTasksProvider`, `waitingForTasksProvider`). If the review wizard creates its own providers or snapshots data at review-start, those snapshots go stale. If it reuses the page providers, the wizard state can shift under the user as sync events arrive.
+
+**Evidence from codebase:**
+- `SyncOrchestrator` runs periodic import every 30 seconds (line 293)
+- `ChangesetEngine.mergeChangeset()` runs in a single DB transaction — it can insert/update/skip rows that the review wizard is currently displaying
+- The 7 synced tables include tasks, projects, areas — all entities the review touches
+
+**How to avoid:**
+1. **Use live Riverpod providers, not snapshots** — the review should show current state, not frozen state. If a task gets completed on another device during review, the wizard step count should update.
+2. **Build review-specific aggregate providers** that combine all 5 lists with review metadata (reviewed/not-reviewed flags). Don't try to reuse `somedayTasksProvider` directly in the wizard — wrap it.
+3. **Handle the "list changed mid-step" case explicitly** — if the user is reviewing Someday items and sync adds 3 more, show them with a "New since review started" indicator, don't silently append.
+4. **Never batch-write review progress** — persist each "reviewed" decision immediately. If the app crashes at step 3 of 5, steps 1-2 should be saved.
+5. **Test with sync running** — simulate a sync event arriving during each wizard step.
+
+**Warning signs:** Review wizard showing different counts than the sidebar badges, user reviewing an item that was already completed on another device.
+
+**Phase to address:** Weekly Review
+
+---
+
+### Pitfall 3: Animation Performance Diverges Between Linux (Skia) and macOS (Impeller)
+
+**What goes wrong:** Animations that run smoothly on macOS (Impeller rendering engine) stutter or jank on Linux (Skia rendering engine). The developer builds and tests on macOS, ships, and Linux users report "laggy" animations. This is especially problematic for page transitions and list animations that involve many simultaneous widgets.
+
+**Why it happens:**
+- **macOS uses Impeller** (pre-compiled shaders, no runtime shader compilation jank)
+- **Linux uses Skia** (still the default in 2026 per State of Flutter report; Impeller thread merge landed on macOS/Windows with Linux coming later)
+- Skia compiles shaders at runtime on first use, causing "first-run jank" for new animation types
+- The Great Thread Merge (Flutter 3.29+) reduced latency on macOS but isn't available on Linux yet
+- The app already has 28 animation call sites — adding page transitions and list animations could push Skia past its budget on Linux
 
 **Evidence:**
-- Obsidian users report iCloud sync losing entries on non-iOS platforms (logseq/logseq#10499)
-- Obsidian LiveSync documents corruption during sync that breaks plugin files locally AND in remote DB (vrtmrz/obsidian-livesync#553)
-- Joplin sync fails on desktop with conflict errors in sync_time metadata (laurent22/joplin#12777)
-- Developer Carlo Zottmann's deep dive (Sep 2025) concludes his one-word answer for "Can I use iCloud sync?" is "Don't"
-- MoldStud research: 61% of iCloud sync conflict reports trace to incorrect timestamp handling from clock drift; 30% of connection drops come from aggressive retry loops
+- State of Flutter 2026: "Impeller is default on iOS and Android API 29+. Skia remains on Linux (and web)."
+- Flutter 3.35 merges threads on macOS and Windows, "with Linux coming at a later date"
+- Existing `task_row.dart` has a 1200ms multi-phase animation (checkbox scale → flash → slide out) with `SingleTickerProviderStateMixin` — adding page transitions means multiple concurrent AnimationControllers
 
-**Consequences:**
-- User data loss (tasks disappear between devices)
-- Corrupted database files requiring manual recovery
-- Silent data divergence (different task states on different machines, no error shown)
+**How to avoid:**
+1. **Test every animation on Linux first, macOS second** — Skia is the harder target. If it's smooth on Skia, Impeller will be fine.
+2. **Use implicit animations** (`AnimatedContainer`, `AnimatedOpacity`, `AnimatedSize`) over explicit ones where possible — they're simpler and have fewer jank vectors.
+3. **Keep page transitions under 300ms** — longer transitions are more likely to drop frames.
+4. **Avoid opacity-based animations on large subtrees** — `Opacity` widget forces offscreen compositing on Skia. Use `FadeTransition` (which is already used in the codebase) or `AnimatedOpacity`.
+5. **Profile with `flutter run --profile`** on Linux — DevTools Timeline view shows frame budget violations.
+6. **Don't animate during list rebuilds** — if a task list is rebuilding from a Riverpod provider change, don't also run a page transition. Sequence them.
+7. **Batch list item animations** — when showing staggered entry animations for list items, limit to 5-10 visible items, not the entire list.
 
-**Prevention:**
-1. **Never store a single SQLite file via iCloud** — atomic multi-file writes are not guaranteed
-2. **Use CRDT-based data format** from the start — each task/project as a separate CRDT document that can merge independently
-3. **Design for the "split-brain" scenario** — two devices editing the same task offline must always converge to a valid state
-4. **Implement conflict detection UI** — when conflicts can't auto-merge, show them to the user immediately, don't silently pick a winner
-5. **Treat iCloud as one sync backend, not the architecture** — the sync layer must be backend-agnostic (iCloud, Syncthing, manual folder sync)
+**Warning signs:** Animation DevTools showing frames >16ms on Linux, "first-run" stutter that disappears after shader warm-up.
 
-**Detection (warning signs):**
-- Tasks appearing/disappearing intermittently
-- "Last modified" timestamps jumping backwards
-- Database size growing unexpectedly (duplicate records from failed merges)
-
-**Confidence:** HIGH — documented extensively across multiple apps and academic research
+**Phase to address:** Visual Polish — must be validated on Linux throughout, not just at the end
 
 ---
 
-### CP-2: Flutter Linux Desktop Stability
+### Pitfall 4: Weekly Review Wizard State Management — Ephemeral State Gets Lost
 
-**What goes wrong:** Flutter Linux apps crash, freeze, or render blank windows. Issues are disproportionately concentrated on Linux compared to macOS or Windows.
+**What goes wrong:** The wizard (multi-step review flow) stores progress as widget-level `State` — current step index, which items have been reviewed, notes added during review. When the user navigates away (to check a project detail, handle a capture notification, or the app resizes), the wizard state resets. User loses 20 minutes of review progress.
 
-**Why it happens:** Flutter desktop entered "stable" but Linux has the most display server fragmentation (X11, Wayland, XWayland). The Impeller rendering engine is mature on iOS/Android but Linux GPU driver compatibility varies wildly. The flutter/flutter issue tracker has multiple P2/P3 open issues for Linux crashes.
+**Why it happens:** Multi-step flows in Flutter are notoriously fragile. The codebase uses `StatefulShellRoute.indexedStack` which preserves navigation state per branch, but the review wizard would be a new branch/overlay. Common mistakes:
+1. Using `StatefulWidget` for wizard state instead of a state management solution
+2. Using `AutoDisposeAsyncNotifier` which disposes when all listeners are removed (navigating away = disposed)
+3. Not persisting in-progress review state to the database
 
-**Evidence:**
-- flutter/flutter#169470: App freezes/crashes on startup running on X11
-- flutter/flutter#170937: Linux desktop window is blank
-- flutter/flutter#178977: Segfault in libflutter_linux_gtk.so on Ubuntu 24.04 (stack memory exhaustion), labeled P2
-- flutter/flutter#180729: Frequent app freezes on bleeding-edge Ubuntu 25.10, labeled P2
-- flutter/flutter#180614: Build failures when Flutter is installed via snap on Fedora/non-Ubuntu distros
-- State of Flutter 2026 report: Impeller is default on iOS and Android API 29+, but **Skia remains on Linux** (and web)
+**Evidence from codebase:**
+- `ShellPage` uses `StatefulShellRoute.indexedStack` (13 branches) — adding a review branch works but switching away disposes state unless using `indexedStack`
+- UndoService uses a `Queue<UndoAction>` in memory — review actions pushed to undo must survive navigation
+- Quick capture dialog is an overlay that appears over any page — if user captures during review, the review must survive underneath
 
-**Consequences:**
-- Users on certain Linux distros/GPU combos can't launch the app at all
-- Random crashes lose unsaved work
-- Snap-based distribution creates additional compatibility issues on non-Ubuntu distros
+**How to avoid:**
+1. **Use a non-auto-dispose Riverpod `Notifier`** for review state — `@Riverpod(keepAlive: true)` ensures the notifier survives navigation.
+2. **Persist review progress to the database** — a `review_sessions` table or a settings key. If the app crashes at step 4/5, restart from step 4.
+3. **Add the review as a new StatefulShellBranch** in the router, not as a dialog or overlay — `indexedStack` will preserve its state when switching to other branches.
+4. **Guard the undo stack** — review mutations (marking items reviewed, moving tasks) should be undoable, but clearing the undo stack during review would lose pre-review undo history.
+5. **Test the interrupt scenario** — open review, switch to Inbox, capture a task, switch back. Review state must be intact.
 
-**Prevention:**
-1. **Test on at least 3 Linux distros** (Ubuntu LTS, Fedora, Arch) with both X11 and Wayland from the first build
-2. **Don't distribute via Snap alone** — offer AppImage or Flatpak as alternatives for non-Ubuntu users
-3. **Pin Flutter version carefully** — some releases introduce regressions on Linux; don't chase latest
-4. **Implement crash recovery** — auto-save state on every meaningful change so crashes don't lose work
-5. **Add startup diagnostics** — detect display server, GPU driver, and log for support
+**Warning signs:** "My review progress disappeared" bug reports, review widget rebuilding from step 1 when returning to it.
 
-**Detection:**
-- Crash reports from Linux-only users
-- "Blank screen on launch" reports
-- Segfaults in libflutter_linux_gtk.so in crash logs
-
-**Confidence:** HIGH — well-documented in Flutter issue tracker with P2 priority labels
+**Phase to address:** Weekly Review
 
 ---
 
-### CP-3: GTD Apps Fail When Users Stop Trusting the System
+### Pitfall 5: Visual Polish Scope Creep — "One More Tweak" Syndrome
 
-**What goes wrong:** Users set up GTD with enthusiasm, experience clarity for 1-2 weeks, then slowly abandon the system as lists become stale and overwhelming. The app gets blamed, but the real failure is that the app didn't make GTD maintenance frictionless.
+**What goes wrong:** Visual polish is unbounded work. Every widget "could look a little better." The team starts with "add page transitions" and ends up rewriting the sidebar, redesigning the task row, overhauling the detail panel, and refactoring the color system. The milestone takes 3x longer than planned because "polish" has no natural stopping point.
 
-**Why it happens:** Five predictable GTD killers (per community research and the GTD methodology community):
-1. **Leaky Capture** — if capture isn't instant and universal, items slip through and trust erodes
-2. **Fake Next Actions** — "Work on API integration" isn't a next action. If the app accepts vague tasks without nudging toward specificity, the list becomes unusable
-3. **Over-Complicated Organization** — too many contexts, tags, and folders create decision paralysis during the Organize phase
-4. **Zombie Someday/Maybe** — items accumulate and never get reviewed, creating a guilt-inducing graveyard
-5. **Skipped Weekly Reviews** — 78% of people who do weekly reviews consider themselves successful GTD practitioners vs only 12% who skip them (survey of 127 GTD users)
+**Why it happens:** Unlike feature work (which has a clear "it works or it doesn't" finish line), visual work is subjective. Each improvement reveals adjacent imperfections. The Wunderlist-inspired aesthetic goal is aspirational but not measurable — when is the app "warm enough"?
 
-**Evidence:**
-- "Why GTD Fails" (smartremotegigs.com, Jan 2026): "Each mistake erodes trust. Once you stop trusting the system, you stop using it."
-- r/gtd post (Mar 2025, 24 upvotes): Argues most GTD apps fail by not organizing by Area of Focus, causing context-switching overhead
-- GTD Episode #321 (gettingthingsdone.com, Jul 2025): Eric Mack's 5 principles of productivity software design emphasize the app must reduce friction, not add methodology tax
-- "Why All-in-One Productivity Apps Keep Failing" (journalit.app, Feb 2026): "The app wasn't built to hold what you're describing" — the gap between methodology theory and app UX
-- Asian Efficiency: The #1 mistake new GTD users make is treating it as a rigid system rather than adapting it
+**Evidence from codebase:**
+- `task_detail_panel.dart` is 639+ lines with 74 AppColors references — "polishing" this one file could take days
+- The sidebar (`sidebar.dart`) has 605+ lines with 27 AppColors references and 3 AnimatedContainers — any spacing change cascades
+- 23 files have isDark ternary branching — "fixing the pattern" is a refactor, not polish
 
-**Consequences:**
-- Users churn within weeks/months
-- App gets negative reviews ("too complicated", "I gave up on it")
-- The GTD methodology gets blamed instead of the implementation
+**How to avoid:**
+1. **Write explicit done-criteria BEFORE starting each polish task** — "Page transitions: Hero transition on sidebar nav, 200ms FadeTransition between pages, done when 3 page switches animate smoothly in both themes."
+2. **Time-box each widget's polish** — 2 hours max per widget. If it needs more, it's a refactor, not polish.
+3. **Create a reference screenshot grid** — screenshot every page in both themes before and after. If it looks better in both, ship it. Don't iterate forever.
+4. **Don't refactor the color system during polish** — the AppColors direct-reference pattern is tech debt, but fixing it is not polish. Document it as future work.
+5. **Ship polish in small PRs, each independently revertable** — don't batch all visual changes into one massive commit.
 
-**Prevention:**
-1. **Make capture zero-friction** — global hotkey, always-visible quick-add, paste-and-parse. If capture takes more than 2 seconds, it won't happen
-2. **Nudge toward actionable next actions** — AI can help: "This looks like a project, not a task. What's the first physical step?"
-3. **Limit initial contexts** — start with 3-5 default contexts (e.g., @computer, @phone, @errands, @home, @office), let power users add more
-4. **Build the Weekly Review into the app** — guided, time-boxed (45 min), with automated staleness detection
-5. **AI review assistant is critical, not optional** — flag stale tasks, suggest archival, detect items that haven't moved
+**Warning signs:** PR descriptions that say "also cleaned up..." or "while I was there I...", polish taking longer than the weekly review feature.
 
-**Detection:**
-- Inbox items older than 48 hours (capture is broken)
-- Tasks without a clear next action verb
-- Weekly review hasn't happened in 2+ weeks
-- Someday/Maybe list growing but never shrinking
-
-**Confidence:** HIGH — extensive community documentation, methodology literature, and real-world app failures
+**Phase to address:** Visual Polish — define scope constraints before starting
 
 ---
 
-### CP-4: AI-Generated Task Breakdowns Will Hallucinate
+## Moderate Pitfalls
 
-**What goes wrong:** When an LLM decomposes "Build website" into subtasks, it generates plausible but potentially incorrect, irrelevant, or impossible subtasks. Users who blindly accept AI suggestions end up with task lists that don't match reality.
+### Pitfall 6: Keyboard Shortcuts Break During/After Page Transitions
 
-**Why it happens:** LLMs don't have context about the user's skills, available tools, project constraints, or organizational reality. They generate "generic best practice" breakdowns that may be wrong for the specific situation. Hallucination rates in 2025 benchmarks (SimpleQA) still show 5-30% incorrect factual outputs depending on the model and domain.
+**What goes wrong:** The existing keyboard shortcuts (`Ctrl+N`, `Ctrl+K`, `1-6` navigation, `D` complete, `M` move, `Backspace` delete) stop working intermittently after page transitions are added. Some shortcuts fire on the wrong page, or don't fire at all during an animation.
 
-**Evidence:**
-- HalluLens benchmark (Meta, Apr 2025): Formally categorizes hallucination types — extrinsic hallucinations (content not in training data) are especially relevant for task decomposition
-- "The reality of AI-Assisted software engineering productivity" (Addy Osmani, Aug 2025): 66% of developers cite AI's "almost correct" solutions as their biggest time sink
-- Hallucination Rates in 2025 (Brinsa, Jan 2026): "Hallucinations are not a single measurable property — they are a family of failure modes"
+**Why it happens:** The `ShellPage` registers shortcuts via `CallbackShortcuts` + `Focus.onKeyEvent` (shell_page.dart). Page transitions introduce intermediate widget states where focus is lost or trapped. The `_isEditingText()` guard may fail to detect text fields in transitioning pages, allowing bare-key shortcuts to fire during text input.
 
-**Consequences:**
-- Users do work that doesn't need doing (hallucinated subtasks)
-- Users miss critical steps the LLM omitted
-- Trust in the AI assistant erodes, users stop using it entirely
-- Incorrect time/effort estimates cascade through project planning
+**How to avoid:**
+1. **Test every keyboard shortcut after every page transition change** — create a manual test checklist or automated integration test.
+2. **Ensure focus returns to the correct widget after transitions complete** — use `FocusScope` callbacks.
+3. **Don't animate focus-receiving widgets** — if a text field is being animated, focus events can be swallowed.
+4. **Keep the existing `Focus.onKeyEvent` handler at the shell level** — don't move it into animated page wrappers.
 
-**Prevention:**
-1. **AI suggests, user confirms** — never auto-create subtasks. Present as "Suggested breakdown" with explicit accept/edit/reject
-2. **Ground decomposition in user context** — use VectorDB to include similar past tasks/projects in the LLM prompt (RAG for task breakdown)
-3. **Allow partial acceptance** — user can accept some subtasks and reject others
-4. **Show confidence/reasoning** — "I suggested this because..." gives users basis for evaluation
-5. **Track acceptance rates** — if users reject >50% of suggestions, the prompt or model needs tuning
-6. **Validate against project constraints** — cross-check generated tasks against known contexts, skills, and dependencies
+**Warning signs:** Shortcuts working on first visit but not on second, `Ctrl+N` not working after switching tabs.
 
-**Detection:**
-- Low acceptance rate of AI suggestions
-- Users frequently editing AI-generated subtasks immediately after acceptance
-- Subtasks that never get completed (were irrelevant)
-- User feedback: "The AI doesn't understand my project"
-
-**Confidence:** HIGH — LLM hallucination is extensively documented; application to task decomposition is a logical extension
+**Phase to address:** Visual Polish — page transitions
 
 ---
 
-## Technical Debt Patterns
+### Pitfall 7: Weekly Review Touches Too Many Entities — Blast Radius Problem
 
-### TD-1: Single SQLite File for Everything
+**What goes wrong:** The weekly review needs to read and potentially modify items across ALL data entities: tasks (multiple statuses), projects (check next actions, check completion), areas (review scope), someday/maybe (reactivate or archive), waiting for (follow up or drop). A bug in the review's mutation logic can corrupt data across the entire app.
 
-**The trap:** Starting with one SQLite database for tasks, projects, settings, AI memory, and vector embeddings because "it's simpler."
+**Why it happens:** The review is the only feature that crosses all entity boundaries. Every other page in the app is scoped to one entity type or one status. The review's aggregate queries touch the same repositories used by all other pages — shared mutable state.
 
-**Why it's debt:** As the DB grows, you can't sync individual pieces, can't vacuum the vector store without locking everything, and a corruption in the vector index takes down the whole app.
+**Evidence from codebase:**
+- 7 tables synced by CRDT: areas → projects → contexts → tags → tasks → subtasks → task_tags
+- Each review step queries different providers: `somedayTasksProvider`, `waitingForTasksProvider`, `projectListProvider`, inbox via `taskListProvider`
+- Mutation calls go through `taskMutationsProvider`, `clarifyMutationsProvider` — same notifiers used by the main app
 
-**Prevention:** Separate databases from the start:
-- `tasks.db` — core task/project data (small, frequently synced)
-- `vectors.db` — embedding storage (large, infrequently synced, rebuildable)
-- `settings.db` — user preferences (tiny, rarely changes)
-- `ai_memory.db` — AI context/history (medium, append-only)
+**How to avoid:**
+1. **Review should READ from existing providers but WRITE through a dedicated review mutations notifier** — this creates an audit trail and allows review-specific undo.
+2. **Each review action should be individually undoable** — don't batch all review actions into one mega-undo.
+3. **Write integration tests for the review that verify data integrity across all 7 tables** after a complete review cycle.
+4. **Add defensive queries** — if the review tries to modify a task that was deleted by sync, handle the "row not found" case gracefully.
 
-### TD-2: Tight Coupling Between GTD Workflow and UI
+**Warning signs:** Tasks changing status unexpectedly after a review, undo after review restoring wrong state.
 
-**The trap:** Building the GTD pipeline (Capture → Clarify → Organize → Engage) directly into the widget tree instead of as a separate state machine.
-
-**Why it's debt:** When you want to add the Eisenhower layer, change the clarify flow, or add AI-assisted processing, you're rewriting UI code instead of business logic. GTD is a state machine — model it as one.
-
-**Prevention:** Domain layer with explicit states (InboxItem → ClarifiedItem → OrganizedTask → EngagedTask). UI renders state, doesn't manage it.
-
-### TD-3: Embedding Model Lock-in
-
-**The trap:** Choosing one embedding model (e.g., all-MiniLM-L6-v2, 384 dimensions) and storing vectors without recording which model generated them.
-
-**Why it's debt:** When you switch to a better model (e.g., nomic-embed-text-v1.5, 768 dimensions), all existing embeddings are incompatible. You need to re-embed everything, but you can't if you don't know which vectors are from which model.
-
-**Prevention:** Store model ID and version alongside every embedding. Build a re-embedding migration pipeline from the start. Design vector dimensions as configurable, not hardcoded.
-
-### TD-4: No Offline-First Testing
-
-**The trap:** Developing and testing with always-on internet connectivity, never testing the offline → online transition.
-
-**Why it's debt:** The app claims "local-first" but breaks subtly when going offline (pending LLM requests hang, sync queues overflow, embeddings can't be generated).
-
-**Prevention:** CI pipeline must include "airplane mode" test runs. All LLM calls need timeout + graceful degradation. Embedding generation must queue and retry.
+**Phase to address:** Weekly Review
 
 ---
 
-## Integration Gotchas
+### Pitfall 8: CRDT Sync During Weekly Review Creates Race Conditions
 
-### IG-1: Ollama Availability Is Not Guaranteed
+**What goes wrong:** The user is doing a weekly review on Device A. Device B makes changes (completing tasks, adding projects). SyncOrchestrator imports changes every 30 seconds. The review wizard's displayed data becomes inconsistent — a task the user just marked "reviewed" gets updated by sync, the project list shifts, counts change mid-step.
 
-**What breaks:** The app assumes Ollama is running at `localhost:11434` for local LLM fallback. But Ollama might not be installed, might be running a different model than expected, or might be serving another application.
+**Why it happens:** The `SyncOrchestrator.importChanges()` method modifies the underlying database, which triggers Drift's reactive streams, which updates Riverpod providers, which rebuilds widgets — including the review wizard's views.
 
-**Prevention:**
-- Health-check Ollama on app startup, cache result
-- Show clear "local AI unavailable" state (not an error — a mode)
-- Let user configure Ollama URL (it might be on another machine)
-- List available models from Ollama API, don't assume model availability
-- Queue requests when Ollama is temporarily busy (it's single-threaded by default)
+**How to avoid:**
+1. **Don't pause sync during review** — users should see current data, not stale snapshots.
+2. **Track review progress by entity ID, not by list position** — if sync inserts items, the review marks them as "not yet reviewed" and the count adjusts.
+3. **Show a subtle indicator when sync changes affect the current review step** — "3 new items added since review started."
+4. **Test with simulated sync events during each wizard step** — specifically test: task deleted by sync, project added by sync, task status changed by sync.
 
-### IG-2: BYO API Key UX Is Terrible By Default
+**Warning signs:** Review step counts don't match sidebar badge counts, reviewed items reappearing as unreviewed.
 
-**What breaks:** Users must obtain, paste, and manage API keys for OpenAI/Anthropic. Keys get invalidated, rate-limited, or exhausted. The app must handle all these states gracefully.
-
-**Prevention:**
-- **Guided setup wizard** with direct links to API key pages
-- **Key validation on entry** — make a cheap API call to verify the key works before saving
-- **Cost estimation** — show approximate cost per AI operation ("This breakdown will use ~500 tokens, ~$0.002")
-- **Rate limit detection** — exponential backoff with user-visible status ("Waiting for API availability...")
-- **Key rotation support** — don't assume one key forever
-- Store keys in platform secure storage (macOS Keychain, Linux libsecret via `flutter_secure_storage`)
-
-### IG-3: Flutter Desktop Plugin Ecosystem Gaps
-
-**What breaks:** Many Flutter plugins are mobile-first. Platform channels that work on iOS/Android may not have Linux/macOS implementations. You discover this late when a critical feature (e.g., system tray, file picker, notifications) doesn't work on one platform.
-
-**Common gaps on desktop:**
-- System tray integration (inconsistent across Linux DEs)
-- Native notifications (Linux requires D-Bus/libnotify)
-- File drag-and-drop (works differently on Wayland vs X11)
-- Keyboard shortcut handling (modifier keys differ macOS vs Linux)
-- Window management (multi-window support is newer)
-
-**Prevention:**
-- Audit every planned plugin for Linux AND macOS support before committing to it
-- Budget for writing platform-specific code via MethodChannels for gaps
-- Test all platform integrations in the first milestone, not later
-
-### IG-4: sqlite-vec Extension Loading on Multiple Platforms
-
-**What breaks:** sqlite-vec is a C extension that must be compiled and loaded per-platform. Loading native extensions in Flutter desktop requires platform-specific build configuration. The extension may not load on all Linux distros due to glibc version differences.
-
-**Prevention:**
-- Bundle pre-compiled sqlite-vec binaries for each target platform (linux-x64, macos-arm64, macos-x64)
-- Test extension loading on oldest supported OS versions
-- Have a pure-Dart fallback for basic vector operations (brute-force KNN) when extension fails to load
-- Monitor sqlite-vec issue tracker — segfaults on insert (issue #245) and VACUUM not shrinking (issue #220) are still open
+**Phase to address:** Weekly Review
 
 ---
 
-## Performance Traps
+### Pitfall 9: Adding Animations to TaskRow Conflicts with Existing AnimationController
 
-### PT-1: SQLite Locking Blocks Flutter UI
+**What goes wrong:** `TaskRow` already has a `SingleTickerProviderStateMixin` with a complex 1200ms completion animation (checkbox scale → background flash → slide out). Adding new animations (hover effects, entry animations, polish effects) to TaskRow requires upgrading to `TickerProviderStateMixin` (multiple tickers), which can introduce performance issues with hundreds of rows in a list.
 
-**What goes wrong:** SQLite operations on the main isolate block the UI thread. A complex query or batch insert causes frame drops (>16ms per frame budget at 60fps, >8ms at 120fps). Users see "jank" — stuttering animations, unresponsive buttons.
+**Why it happens:** `SingleTickerProviderStateMixin` only supports one `AnimationController`. The existing completion animation uses it. Any additional animation needs its own controller, requiring the `TickerProviderStateMixin` upgrade. But with 50+ task rows on screen, having multiple active tickers per row multiplies the render cost.
 
-**Evidence:** Drift documentation explicitly warns: "Since SQLite is a C library, it executes SQL statements synchronously. The thread issuing a statement is blocked during I/O operations."
+**How to avoid:**
+1. **Don't add per-row animation controllers for list animations** — use the list's parent widget for staggered entry animations, not individual row widgets.
+2. **If TaskRow needs a second animation**, upgrade to `TickerProviderStateMixin` but ensure idle rows have no active controllers (create controllers lazily).
+3. **Use implicit animations** for hover effects — `AnimatedContainer` for background color changes, not `AnimationController`.
+4. **Profile list scrolling** after changes — 50+ rows with active tickers can drop below 60fps on Linux/Skia.
 
-**Prevention:**
-- **Always use `NativeDatabase.createInBackground`** — Drift's background isolate factory
-- **Enable WAL mode** — Write-Ahead Logging allows concurrent reads and writes
-- **Use read pools** — Drift supports `readPool: 4` for parallel read isolates, preventing long reads from blocking others
-- **Batch writes in transactions** — single transaction for multiple inserts, not individual INSERT per task
-- **Paginate queries** — never load all tasks into memory. Use `LIMIT`/`OFFSET` or cursor-based pagination
+**Warning signs:** Scroll jank in task lists after adding animations, memory usage growing with list length.
 
-### PT-2: Embedding Generation Blocks Everything
-
-**What goes wrong:** Generating embeddings for semantic search is CPU/GPU-intensive. Running an embedding model (even small ones like all-MiniLM at 80MB) on the main thread freezes the UI. Embedding 1000 tasks on first launch could take minutes.
-
-**Model sizes to budget for:**
-- all-MiniLM-L6-v2: ~80MB model, 384 dimensions, fast but lower quality
-- nomic-embed-text-v1.5: ~270MB model, 768 dimensions, better quality, slower
-- OpenAI text-embedding-3-small: cloud-only, 1536 dimensions, API cost per call
-
-**Prevention:**
-- Run embedding generation in a separate Dart isolate or native process
-- Embed incrementally: on task creation/edit, not batch
-- Queue and throttle: max N embeddings per second to avoid CPU saturation
-- Show progress for bulk operations ("Indexing tasks for semantic search... 47/230")
-- Make semantic search a progressive enhancement — app works without embeddings, they just make search better
-
-### PT-3: VectorDB Storage Bloat
-
-**What goes wrong:** sqlite-vec doesn't properly reclaim space on deletion. A database with frequent inserts and deletes grows unboundedly. One user reported a 3.7GB database with only 80K rows of 1024-dim vectors (sqlite-vec issue #220).
-
-**Prevention:**
-- Use smaller embedding dimensions (384 with MiniLM vs 1536 with OpenAI)
-- Implement periodic "rebuild" — copy vectors to new table, drop old, VACUUM
-- Set maximum vector count (e.g., 50K tasks before archival)
-- Monitor DB file size and warn users proactively
-- Consider binary quantization for storage reduction (nomic-embed supports this)
-
-### PT-4: Startup Time with Large Datasets
-
-**What goes wrong:** App loads all task metadata, initializes sync state, checks Ollama availability, and builds UI in `main()`. With 10K+ tasks, startup takes 5+ seconds. Users perceive the app as slow and switch to something else.
-
-**Prevention:**
-- **Lazy loading** — show UI shell immediately, load data in background
-- **Prioritize visible data** — load only the current view's tasks first
-- **Defer AI initialization** — don't health-check Ollama or validate API keys until first AI action
-- **Cache last-known state** — restore the previous view from a lightweight cache, then sync with DB
-- **Measure and budget** — set a startup time budget (< 2 seconds to interactive) and track it in CI
+**Phase to address:** Visual Polish — list animations
 
 ---
 
-## Security Mistakes
+### Pitfall 10: Hardcoded Light-Mode Colors in Existing Widgets
 
-### SM-1: API Keys Stored in Plain Text
+**What goes wrong:** Several widgets use hardcoded light-mode colors without the `isDark` check. During visual polish, fixing these in some files but not others creates a patchwork where some widgets respect dark mode properly and others don't — worse than the current consistent (but sometimes wrong) state.
 
-**What goes wrong:** API keys for OpenAI/Anthropic stored in a config file, SQLite database, or shared preferences. Anyone with file access (or malware) reads the keys and runs up the user's API bill.
+**Evidence from codebase:**
+- `SomedayPage` header uses `AppColors.textPrimary` without `isDark` check (line 37) — works in light mode, wrong in dark mode
+- `_SomedayInlineAdd` uses `AppColors.textPrimary` and `AppColors.textHint` hardcoded (lines 268, 275)
+- Similar patterns in `LogbookPage`, `WaitingForPage`, and several other widgets
+- These widgets likely "look okay" in dark mode because `textPrimary` (0xFF2C2C2C) is close enough to `darkTextPrimary` (0xFFF0EBE5) that it's only noticeable on careful inspection
 
-**Prevention:**
-- Use `flutter_secure_storage` (v10.0.0, Dec 2025) — uses macOS Keychain, Linux libsecret (via D-Bus secret service)
-- **Verify libsecret is available on Linux** — some minimal distros don't have it; provide fallback with encrypted file + master password
-- Never log API keys, even in debug mode
-- Implement key scoping — if the API provider supports it, use keys with minimal permissions
+**How to avoid:**
+1. **Don't partially fix the isDark pattern** — either fix all instances in a file or none. Partial fixes are worse than the status quo.
+2. **Consider using `Theme.of(context).textTheme.bodyMedium?.color` instead of `AppColors` direct references** — this automatically respects the current theme mode.
+3. **If you do fix isDark patterns, do it as a dedicated "dark mode audit" step** with before/after screenshots of every page in dark mode.
+4. **Don't combine dark-mode fixes with other visual changes** — isolate the variable.
 
-### SM-2: Local Task Data Unencrypted
+**Warning signs:** Dark mode screenshots showing mixed warm-white and dark-gray text on the same page.
 
-**What goes wrong:** All tasks, projects, notes stored as plaintext SQLite. If the device is stolen or compromised, private task data is readable.
-
-**Prevention:**
-- SQLCipher for encrypted SQLite (Drift supports it via `encrypted_drift`)
-- Encrypt at-rest by default with a key derived from system credentials
-- On macOS: leverage FileVault (most users have it on)
-- On Linux: document that full-disk encryption is recommended
-- Don't encrypt sync files differently than local — same encryption, same keys
-
-### SM-3: LLM Prompts Leak Private Data
-
-**What goes wrong:** Task content sent to cloud LLMs for breakdown/analysis contains private information (client names, project codenames, financial details). This data is now on OpenAI/Anthropic's servers.
-
-**Prevention:**
-- **Warn users before first cloud LLM call** — "Your task content will be sent to [provider]. Use local model for private data."
-- **Allow per-task AI opt-out** — mark sensitive tasks as "don't send to cloud"
-- **Implement local-only mode** — all AI features work with Ollama, cloud is an upgrade not a requirement
-- **Strip context** — when possible, anonymize task content before sending to cloud (replace names with placeholders)
-- **Show what's being sent** — "The following will be sent to OpenAI: [preview]" before API calls
+**Phase to address:** Visual Polish — as a dedicated dark mode audit, not mixed with other polish
 
 ---
 
 ## UX Pitfalls
 
-### UX-1: Eisenhower + GTD Hybrid Creates Cognitive Overload
-
-**What goes wrong:** Users must understand both GTD concepts (inbox, next actions, contexts, someday/maybe, waiting for) AND Eisenhower concepts (urgent/important quadrants). The UI shows both systems simultaneously, overwhelming new users.
-
-**Evidence:** The Eisenhower Matrix is already criticized as "misleading" for standalone use (stephan-voigt.com, Mar 2025). Combining it with GTD's own complexity doubles the cognitive load.
-
-**Prevention:**
-- **Progressive disclosure** — start with GTD only. Eisenhower quadrants are a "lens" users can activate, not a default view
-- **Context narrows, Eisenhower ranks** — this is the project's core design. Make the UI reinforce this: first pick your context (what CAN you do), then see tasks ranked by Eisenhower (what SHOULD you do)
-- **Don't show the 2x2 matrix** — rank tasks as a priority-sorted list within context. The Eisenhower logic drives sort order, but users see a simple prioritized list
-- **Default priorities** — new tasks auto-classify as "Important, Not Urgent" (quadrant 2). Only require explicit classification when user engages
-
-### UX-2: Inbox Anxiety
-
-**What goes wrong:** The inbox grows faster than users can process it. The inbox count becomes a source of stress rather than relief. Users avoid opening the app because seeing "47 inbox items" feels overwhelming.
-
-**Prevention:**
-- **Don't show inbox count prominently** — or show it as "items to clarify" not "overdue items"
-- **AI-assisted bulk clarification** — "Process 5 items" mode where AI suggests organize/action for each
-- **Time-boxed processing** — "Spend 5 minutes processing inbox" with a timer
-- **Auto-archive old inbox items** — items older than 30 days auto-move to someday/maybe with a notification
-- **Zero-inbox celebration** — positive reinforcement when inbox is empty
-
-### UX-3: Context Explosion
-
-**What goes wrong:** Power users create 20+ contexts (@computer-work, @computer-home, @computer-laptop, @phone-iphone, @phone-android...). The context picker becomes unusable. Finding the right context takes longer than doing the task.
-
-**Prevention:**
-- **Start with 5 default contexts**, gently discourage proliferation
-- **Context suggestions** — AI suggests merging similar contexts
-- **Context usage stats** — show which contexts are actually used; suggest archiving unused ones
-- **Hierarchical contexts** — @computer with sub-contexts, collapsed by default
-- **"Anywhere" context** — for tasks that don't need a specific context (most tasks)
-
-### UX-4: The "Clarify" Step Is Invisible in Most GTD Apps
-
-**What goes wrong:** Most GTD apps jump from Inbox to Organize. The Clarify step ("Is this actionable? If yes, what's the next action? If no, trash/reference/someday?") is the most important part of GTD but is rarely modeled explicitly in software.
-
-**Prevention:**
-- Build Clarify as an explicit UI step between Inbox and Lists
-- AI-assisted clarification: "This looks like a project with multiple steps. Want me to break it down?"
-- Decision tree UI: "Is this actionable?" → Yes/No → branches
-- Don't allow items to leave inbox without being clarified (enforce the workflow)
+| Pitfall | User Impact | Better Approach |
+|---------|-------------|----------------|
+| Weekly Review takes too long (30+ min) | Users skip it, system decays | Time-box each step (5 min default), show progress bar, allow "skip step" |
+| Review wizard feels like a chore | Users dread it, avoid the feature | Make it satisfying — show stats ("You completed 12 tasks this week!"), celebration on completion |
+| "Get Clear" step is confusing | Users don't understand inbox processing vs. review processing | Label as "Empty your inboxes" with explicit count, not abstract GTD jargon |
+| Dashboard mode shows too much data | Information overload, users don't know where to start | Progressive disclosure — summary cards first, expandable detail on tap |
+| Review forces sequential steps | Power users feel constrained | Allow step skipping and reordering while tracking what's been reviewed |
+| Someday/Maybe review is boring | Users rubber-stamp everything | Show how long items have been on the list, suggest archival for old items |
+| Visual polish makes app feel "different" | Existing users disoriented by changed familiar UI | Polish incrementally, keep spatial layout identical, only change aesthetics |
+| Page transitions feel slow | Desktop users expect instant navigation | Keep transitions ≤200ms, allow keyboard nav to bypass transitions |
+| Completion celebration too intrusive | Power users annoyed by delay | Make celebration duration configurable, respect "reduced motion" system preference |
 
 ---
 
 ## "Looks Done But Isn't" Checklist
 
-These features appear complete after initial implementation but will fail in production:
-
-| Feature | Looks Done When... | Actually Done When... |
-|---------|-------------------|----------------------|
-| Sync | Two devices see the same tasks | Two devices edit the same task offline, go online, and both changes are preserved or conflicts are shown |
-| AI Task Breakdown | LLM returns subtasks | User can accept/reject individual subtasks, AI learns from acceptance patterns, hallucinated tasks are caught |
-| Semantic Search | Vector similarity returns results | Results are ranked meaningfully, synonyms work, performance is <200ms for 10K+ tasks, index rebuilds gracefully |
-| GTD Pipeline | Tasks move through Inbox → Lists | The Clarify step has an explicit UI, next actions are validated as actionable, contexts filter correctly |
-| Offline Mode | App opens without internet | App captures, clarifies, organizes, and completes tasks offline, then syncs cleanly when back online |
-| Eisenhower Priority | Tasks have priority labels | Priority affects sort order within context-filtered views, not globally; default priorities are sensible |
-| API Key Management | User can paste a key | Key is validated, stored securely, rate limits are handled, key expiry is detected, cost is estimated |
-| Linux Support | App launches on Ubuntu | App launches on Fedora, Arch, Ubuntu (X11 and Wayland), handles missing system dependencies gracefully |
-| VectorDB | Embeddings are stored and queried | DB size is bounded, VACUUM works, model migration is possible, extension loads on all platforms |
-
----
-
-## Recovery Strategies
-
-### RS-1: Data Corruption Recovery
-
-**When:** Sync corrupts the database, sqlite-vec segfaults mid-write, iCloud drops a file.
-
-**Strategy:**
-1. Keep rolling backups (last 5 DB states, rotated)
-2. Implement WAL checkpoint recovery
-3. Embeddings are always rebuildable — if vectors.db corrupts, regenerate from tasks.db
-4. Store task data in a format that's human-readable as fallback (JSON export always available)
-5. Never delete the previous sync state until new state is confirmed written
-
-### RS-2: AI Service Outage
-
-**When:** Cloud LLM provider is down, Ollama crashes, API key is revoked.
-
-**Strategy:**
-1. All AI features must be non-blocking — the app works 100% without AI
-2. Cache recent AI responses for similar requests
-3. Graceful degradation chain: Cloud LLM → Ollama → Cached responses → Manual mode
-4. Show status clearly: "AI features temporarily unavailable" (not an error modal)
-
-### RS-3: Performance Degradation
-
-**When:** App gets slow as data grows past 5K, 10K, 50K tasks.
-
-**Strategy:**
-1. Implement task archival — completed tasks older than N months move to archive DB
-2. Lazy-load everything — virtual scrolling for long lists
-3. Background maintenance — VACUUM, re-index, embedding cleanup during idle time
-4. Performance budgets in CI — fail the build if startup time exceeds threshold
+- [ ] **Weekly Review wizard**: verify it survives app minimize + restore (Linux window manager edge case)
+- [ ] **Weekly Review wizard**: verify it works when a GTD list is empty (0 Someday items = step auto-skips or shows "all clear")
+- [ ] **Weekly Review wizard**: verify it works with 200+ inbox items (doesn't load all into memory, paginates)
+- [ ] **Weekly Review dashboard**: verify counts match sidebar badge counts exactly (shared providers, not duplicate queries)
+- [ ] **Weekly Review**: verify Ctrl+Z undo works for actions taken DURING the review
+- [ ] **Weekly Review**: verify CRDT sync mid-review doesn't crash or lose review progress
+- [ ] **Page transitions**: verify Ctrl+N quick capture still works during a page transition animation
+- [ ] **Page transitions**: verify pressing 1-6 navigation shortcuts rapidly doesn't queue/overlap transitions
+- [ ] **Page transitions**: verify transitions work with indexedStack (each branch preserved, not rebuilt)
+- [ ] **Theme changes**: verify in BOTH light and dark mode after every single change
+- [ ] **Theme changes**: verify high-contrast text remains readable (WCAG AA) in both themes
+- [ ] **List animations**: verify scrolling 100+ tasks stays ≥60fps on Linux (Skia renderer)
+- [ ] **Completion effects**: verify existing TaskRow completion animation (1200ms, checkbox → flash → slide) still works unchanged
+- [ ] **Sidebar polish**: verify collapsible sidebar still animates correctly after visual changes
+- [ ] **Dark mode audit**: verify every page in dark mode — look for warm-white text on warm-white background (same-on-same)
+- [ ] **Spacing consistency**: verify detail panel AnimatedSize sections still expand/collapse smoothly after spacing changes
 
 ---
 
 ## Pitfall-to-Phase Mapping
 
-| Phase Topic | Likely Pitfall | Severity | Mitigation |
-|-------------|---------------|----------|------------|
-| Core data model & SQLite setup | TD-1: Single DB file, PT-1: Main-thread SQLite | Critical | Separate DBs from start, background isolates, WAL mode |
-| GTD Pipeline (Capture/Clarify/Organize) | CP-3: Trust erosion, UX-4: Invisible Clarify | Critical | Explicit Clarify UI, zero-friction capture, actionable next-action validation |
-| Eisenhower integration | UX-1: Cognitive overload | High | Progressive disclosure, Eisenhower as sort-order not as visible matrix |
-| Sync infrastructure | CP-1: iCloud data loss, IG-4: Extension loading | Critical | CRDT-based data format, file-per-entity, conflict UI |
-| AI task breakdown | CP-4: Hallucination, IG-1: Ollama availability | High | Suggest-not-commit UI, graceful degradation chain |
-| VectorDB / semantic search | PT-3: Storage bloat, TD-3: Model lock-in | Medium | Separate vectors.db, model versioning, periodic rebuild |
-| API key management | SM-1: Plaintext keys, IG-2: Key UX | High | flutter_secure_storage, validation wizard, cost estimation |
-| Linux packaging & distribution | CP-2: Linux stability | High | Multi-distro CI testing, AppImage distribution, crash recovery |
-| Performance at scale | PT-2: Embedding blocks UI, PT-4: Slow startup | Medium | Background isolates, lazy loading, startup budget |
-| Offline → Online transition | TD-4: No offline testing | Medium | CI airplane-mode tests, queue-and-retry for all network ops |
+| Pitfall | Prevention Phase | Verification |
+|---------|-----------------|-------------|
+| P1: Theme cascade breaks widgets | Visual Polish (first step) | Golden test baselines captured before any changes; goldens pass after each component category |
+| P2: Weekly Review stale data | Weekly Review | Integration test: start review, trigger sync, verify data updates |
+| P3: Animation Linux vs macOS | Visual Polish (throughout) | Every animation tested on Linux + macOS; DevTools frame budget check |
+| P4: Wizard state lost on navigation | Weekly Review | Test: open review → switch to inbox → capture task → return to review → state intact |
+| P5: Visual polish scope creep | Visual Polish (planning) | Written done-criteria per widget; time-box enforced; no "also cleaned up" PRs |
+| P6: Keyboard shortcuts break | Visual Polish (page transitions) | Full shortcut matrix test after each transition change |
+| P7: Review blast radius | Weekly Review | Integration test: complete full review, verify all 7 tables have consistent data |
+| P8: CRDT sync race during review | Weekly Review | Test: simulated sync during each wizard step; counts remain accurate |
+| P9: TaskRow animation conflict | Visual Polish (list animations) | Scroll performance profile: 100+ rows, 60fps minimum on Linux |
+| P10: isDark patchwork | Visual Polish (dark mode audit) | Before/after dark mode screenshots of every page |
 
 ---
 
 ## Sources
 
-### Context7 / Official Documentation (HIGH confidence)
-- Flutter Desktop Support docs: https://docs.flutter.dev/platform-integration/desktop
-- Flutter macOS deployment: https://docs.flutter.dev/deployment/macos
-- Flutter Linux deployment (snapcraft): https://docs.flutter.dev/deployment/linux
-- Drift documentation on isolates and WAL: https://github.com/simolus3/drift (via Context7)
-- flutter_secure_storage v10.0.0: https://pub.dev/packages/flutter_secure_storage
+### Codebase Analysis (HIGH confidence)
+- `lib/core/theme/app_theme.dart`: 371 lines, FlexColorScheme v8.2.0 configuration with extensive `copyWith` overrides
+- `lib/core/theme/colors.dart`: 122 lines, 40+ static color constants with light/dark variants
+- `lib/features/tasks/presentation/widgets/task_row.dart`: 907 lines, SingleTickerProviderStateMixin, 1200ms completion animation
+- `lib/core/sync/sync_orchestrator.dart`: 341 lines, 30-second periodic sync, FileSystemEvent watcher
+- `lib/core/sync/changeset_engine.dart`: 283 lines, 7-table CRDT merge in dependency order
+- `lib/core/routing/app_router.dart`: 208 lines, 13 StatefulShellBranches
+- 34 files reference AppColors directly; 23 files use isDark() branching; 28 animation call sites
 
-### Academic / Research Papers (HIGH confidence)
-- Borrill, "Why iCloud Fails: The Category Mistake of Cloud Synchronization" (arxiv 2602.19433v2, Feb 2026)
-- Schiefer, Litt, Jackson, "Merge What You Can, Fork What You Can't" (MIT CSAIL, PaPoC 2022) — CRDT integrity constraints
-- Meta "HalluLens: LLM Hallucination Benchmark" (Apr 2025)
+### Flutter Platform Status (HIGH confidence)
+- State of Flutter 2026 (devnewsletter.com): "Impeller is default on iOS and Android API 29+. Skia remains on Linux."
+- Flutter 3.35/3.41: Thread merge on macOS/Windows, "Linux coming at a later date"
+- Flutter 3.29+: Great Thread Merge reduced frame rendering latency by 1-2ms (macOS/Windows only)
 
-### Flutter Issue Tracker (HIGH confidence)
-- flutter/flutter#169470: Linux X11 freezes/crashes on startup
-- flutter/flutter#170937: Linux desktop window is blank
-- flutter/flutter#178977: Segfault in libflutter_linux_gtk.so (Ubuntu 24.04, P2)
-- flutter/flutter#180729: Frequent freezes on Ubuntu 25.10 (P2)
-- flutter/flutter#180614: Build failures with Flutter snap on non-Ubuntu
+### GTD Weekly Review (HIGH confidence)
+- "The GTD Weekly Review" (downloadchaos.com): Survey of 127 GTD users — 78% who do weekly reviews succeed vs 12% who skip
+- "GTD Weekly Review Checklist" (smartremotegigs.com, Jan 2026): Pro review = 45-60 min, defined steps, not guilt-driven
+- GTD Episode #314 (gettingthingsdone.com): David Allen's 11-step weekly review process
+- Super Productivity blog: "Those who abandon GTD typically don't fail at capturing or organizing — they stop reviewing"
 
-### sqlite-vec Issues (MEDIUM confidence — active development)
-- asg017/sqlite-vec#220: VACUUM doesn't shrink after deletions
-- asg017/sqlite-vec#245: Segfault on insert into vec0 table
+### Flutter Animation Performance (MEDIUM confidence — WebSearch verified)
+- "How to Achieve Smooth, High-Performance Animations in Flutter" (digia.tech, Nov 2025): 16.67ms frame budget, rebuild patterns
+- "Flutter Performance Deep Dive" (niwat tongkan, Feb 2026): Widget rebuild fixes, AnimationController memory leaks
+- "Stop Doing These Flutter Performance Mistakes (2026 Edition)" (medium.com, Jan 2026): const constructors, repaint boundaries
 
-### Community / Industry Sources (MEDIUM confidence)
-- State of Flutter 2026 (devnewsletter.com): Impeller status across platforms
-- Carlo Zottmann, "iOS iCloud Drive Synchronization Deep Dive" (Sep 2025)
-- "Why GTD Fails: 5 Mistakes" (smartremotegigs.com, Jan 2026)
-- GTD Episode #321 (gettingthingsdone.com, Jul 2025): App design principles
-- "Why All-in-One Productivity Apps Keep Failing" (journalit.app, Feb 2026)
-- Addy Osmani, "The reality of AI-Assisted software engineering productivity" (Aug 2025)
-- Tonsky, "Local, first, forever" (Jun 2024): Local-first sync patterns
-- Holtwick, "Resilient Sync for Local First" (Jun 2024, updated Feb 2025)
-- "Running Local LLMs in 2026: Ollama, LM Studio, and Jan Compared" (dev.to, Mar 2026)
-- "Failover Strategies for LLM API Dependencies" (grizzlypeaksoftware.com, Feb 2026)
-- Embedding model benchmarks: all-MiniLM vs nomic-embed-text comparison (medium.com, Sep 2025)
-- Open-source embedding model benchmark of 16 models (aimultiple.com, Jan 2026)
-- Obsidian LiveSync corruption: vrtmrz/obsidian-livesync#553
-- Joplin sync failures: laurent22/joplin#12777
-- Logseq iCloud issues: logseq/logseq#10499
-- MoldStud iCloud developer guide (Sep 2025): Timestamp/retry statistics
+### Visual Regression Testing (MEDIUM confidence)
+- "Flutter Golden Tests" (solguruz.com, Nov 2025): Catch visual bugs before users, baseline comparison methodology
+- "Golden Tests with Dynamic Themes and Layouts" (vibe-studio.ai, Oct 2025): Deterministic golden tests for theme/layout variations
+- "Visual Regression Testing: Catch UI Bugs Before Users Do" (medium.com, Feb 2026): Pixel-level comparison in CI
 
-### Web Search Only (LOW confidence — needs validation)
-- "The Eisenhower Matrix is Misleading" (stephan-voigt.com, Mar 2025)
-- Various Flutter performance optimization guides (multiple sources, 2025-2026)
+### Multi-Step Form State in Flutter (MEDIUM confidence)
+- "How I Handle Complex Form State in Flutter" (medium.com, Jan 2026): Multi-step forms lose state on navigation, Riverpod solution
+- "Beyond the Empty Build: Evolving Riverpod Architecture" (shtein.me, Jan 2026): Notifier state management patterns for complex workflows

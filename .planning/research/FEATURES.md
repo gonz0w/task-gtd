@@ -1,337 +1,242 @@
 # Feature Research
 
-**Domain:** GTD Desktop Task Manager
-**Researched:** 2026-03-06
-**Confidence:** HIGH (core features), MEDIUM (AI/vector features — emerging space)
+**Domain:** GTD Weekly Review + Visual Polish
+**Researched:** 2026-03-07
+**Confidence:** HIGH (weekly review patterns well-documented), MEDIUM (visual polish — subjective/design-dependent)
 
 <features_compact>
-GTD task managers live or die by inbox-to-action friction. Table stakes: quick capture, inbox processing, projects, contexts/tags, due dates, recurring tasks, search, keyboard shortcuts, and cross-platform sync. The competitive landscape splits into GTD-purist (OmniFocus, Nirvana, Everdo) and GTD-adjacent (Todoist, Things 3, TickTick). No competitor combines GTD pipeline + Eisenhower matrix + AI task breakdown + semantic search. The AI-powered GTD category is essentially unoccupied in desktop-first apps. Key anti-features to avoid: collaboration/team features, time tracking, calendar views, habit tracking, and deep customization that delays "getting started." The context+Eisenhower hybrid is the core innovation — GTD contexts filter availability, Eisenhower ranks within. This is genuinely novel.
+**Table stakes (must have):**
+- Guided weekly review wizard — step-by-step flow through GTD's Reflect stage (inbox zero → review next actions → review projects → review waiting for → review someday/maybe)
+- Review progress indicator — shows which steps completed, how many remain
+- Dashboard/overview mode — non-wizard view showing system health at a glance (stale projects count, inbox count, orphaned tasks)
+- Page transitions — smooth animated navigation between views (fade/slide, not jarring cuts)
+- Task completion animation — satisfying visual feedback when checking off tasks (the "most important micro-interaction")
+- Consistent spacing/typography — unified padding, margins, font scale across all views
+
+**Differentiators:**
+- Review streak tracking — "12 consecutive reviews" gamification that encourages the habit
+- Customizable review checklist — user adds personal steps to standard GTD review flow (FacileThings-inspired)
+- Warm component styling — rounded corners, subtle shadows, organic colors, Wunderlist-inspired approachability vs Material sterility
+- Staggered list animations — items animate in sequentially when switching views (Things 3-inspired delight)
+- Completion celebration effects — confetti/particle burst for clearing inbox to zero or finishing review (Not Boring-inspired)
+
+**Defer (v2+):** AI review assistant, calendar integration in review, energy-level tagging, review analytics/trends, sound design, haptic feedback (desktop-irrelevant), natural project planning wizard
+
+**Key dependencies:** Weekly review depends on existing Inbox, Projects, Next Actions, Waiting For, Someday/Maybe views (all built). Visual polish is cross-cutting — touches every existing view.
 </features_compact>
 
 ## Feature Landscape
 
-### Table Stakes
+### Table Stakes — Weekly Review
 
-Features users expect from any serious task manager. Missing any = product feels broken or incomplete.
+Features users expect from a GTD Reflect implementation. OmniFocus is the gold standard; FacileThings is the most guided.
 
-| Feature | Why Expected | Complexity | Competitor Coverage | Notes |
-|---------|-------------|------------|-------------------|-------|
-| **Quick capture / Quick Add** | Users must add tasks in <3 seconds or they won't use the inbox. Todoist's natural language Quick Add is the gold standard. | Medium | All competitors | Global hotkey essential for desktop. Natural language date parsing ("tomorrow 3pm") is expected. |
-| **Inbox** | The GTD entry point. Every item starts here before processing. All GTD apps have this. | Low | OmniFocus, Nirvana, Everdo, Todoist (via Inbox project) | Must be zero-friction. Items in inbox = unprocessed. |
-| **Projects** | Grouping related tasks. Universal in task managers. Things 3, Todoist, OmniFocus all treat projects as first-class. | Medium | All competitors | Projects contain tasks, have completion states, show progress. |
-| **Due dates** | Hard deadlines. Every task manager supports this. Users need to know "what's overdue." | Low | All competitors | Display overdue items prominently. Don't confuse with "planned" dates. |
-| **Recurring tasks** | Bills, reviews, maintenance. "Every Monday," "first of month." Users expect flexible recurrence. | Medium | All competitors (varying quality) | Natural language recurrence ("every 2 weeks on Monday"). OmniFocus has the most sophisticated repeat rules. |
-| **Tags / Labels** | Flexible categorization. Todoist calls them "labels," OmniFocus calls them "tags," Things 3 uses "tags." | Low | All competitors | In GTD, these serve as contexts (@home, @computer, @errands). Must support multiple tags per task. |
-| **Search** | Find tasks by keyword. Basic expectation. | Low | All competitors | Full-text search across task titles and notes. Instant results. |
-| **Keyboard shortcuts** | Power users demand keyboard-driven workflows. Desktop apps without shortcuts feel broken. | Medium | Todoist, OmniFocus, Things 3, Everdo, Nirvana | Comprehensive shortcuts for navigation, task creation, completion, and inbox processing. |
-| **Task notes / descriptions** | Attach context to tasks — URLs, details, reference info. | Low | All competitors | Rich text or markdown. Things 3 uses a clean checklist-within-task approach. |
-| **Subtasks** | Break tasks into smaller steps. Essential for GTD "next action" clarity. | Medium | All competitors | At minimum one level of nesting. OmniFocus supports infinite depth (which is arguably an anti-feature). |
-| **Task completion / archival** | Mark done, see completion history. Sense of progress. | Low | All competitors | Completed tasks should be archived, not deleted. "Logbook" (Things 3) or archive view. |
-| **Undo** | Accidental completion/deletion recovery. Users panic without it. | Low | Most competitors | Undo last action with Ctrl+Z. Todoist has multi-level undo. |
-| **Drag and drop** | Reorder tasks, move between projects/lists. Tactile organization. | Medium | All competitors | Essential for manual prioritization within lists. |
-| **Dark mode / Theming** | Visual preference. Expected in 2025+ desktop apps. | Low | Most competitors | Wunderlist-inspired warm design implies custom theming beyond just dark/light. |
-| **Data export** | Users must be able to leave. Lock-in anxiety kills adoption. | Low | Most competitors | JSON/CSV export minimum. Ideally human-readable file format. |
-| **Notifications / Reminders** | Time-based alerts for due tasks. Desktop notifications. | Medium | Todoist, TickTick, OmniFocus | OS-native notifications. Don't over-notify — respect user attention. |
-| **Cross-platform sync** | Data available on all user devices. | High | Todoist, TickTick (cloud); Things 3 (iCloud); Everdo (self-hosted) | File-level sync (iCloud/Syncthing) per project spec. This is a differentiator in the privacy-first approach. |
+| Feature | Why Expected | Complexity | Notes |
+|---------|--------------|------------|-------|
+| **Guided review wizard** | David Allen calls weekly review "the critical success factor." GTD users who stop reviewing stop using GTD. A step-by-step wizard lowers the activation energy. FacileThings has a 10-step guided flow. OmniFocus has a dedicated Review perspective. | High | 5-8 sequential steps. Each step surfaces the relevant list (inbox, next actions, projects, waiting for, someday/maybe) with review-specific actions. FacileThings is the most guided (10 steps with keyboard shortcuts). Our 5-step matches Allen's canonical structure. |
+| **Inbox zero check** | Step 1 of every GTD review. If inbox isn't empty, system isn't trusted. All GTD apps surface this. | Low | Show inbox count, link to clarify view. Gate: "Inbox must be at zero to mark this step complete" or allow skip with warning. |
+| **Next Actions review** | Step 2. Mark completed items, remove stale ones, ensure actions are concrete. | Medium | Surface Next Actions list with batch-action capabilities (complete, defer, reassign to waiting-for). Highlight items not touched in >2 weeks. |
+| **Projects review** | Step 3. OmniFocus's signature feature — per-project review with "Mark Reviewed" button. Every active project must have at least one next action. | High | OmniFocus shows one project at a time with Previous/Next navigation. Each project has "Review every" interval (default: weekly). "Mark Reviewed" advances to next project and stamps review date. Our version should show project health: has next action? stalled? recently active? |
+| **Waiting For review** | Step 4. Check delegated items, send follow-ups. Without this, delegated work falls through cracks. | Low | Surface Waiting For list. Highlight items older than 1 week. Allow quick-capture of follow-up actions. |
+| **Someday/Maybe review** | Step 5. Promote items whose time has come, delete dead dreams. Without review, this list becomes a guilt graveyard. | Low | Surface Someday/Maybe list. Allow quick promote-to-project or delete. Consider filtering out "cold storage" items (books to read, etc.) per FacileThings pattern. |
+| **Review progress indicator** | Users need to know where they are in the flow. Wizard without progress feels endless. | Low | Step indicator bar (1/5, 2/5, etc.) or progress dots. Show estimated time remaining. |
+| **Mark step complete** | Each review step needs explicit completion. OmniFocus has "Mark Reviewed" per project. FacileThings uses page-down navigation. | Low | Button or keyboard shortcut to advance to next step. Allow skipping with visual indicator of skipped steps. |
+| **Review scheduling** | Users need reminders. OmniFocus auto-schedules project reviews. Todoist offers a recurring "Weekly Review" task template. | Low | Create a recurring task or show badge when review is due. Configurable day/time (default: Friday afternoon per Allen's recommendation). |
+| **Dashboard overview mode** | Not everyone wants a wizard every time. Power users want a single-screen health check. OmniFocus Review perspective doubles as a dashboard showing all projects due for review. | Medium | Single view showing: inbox count, stale projects (no next action), overdue items, waiting-for items older than threshold, review streak. Like a "system health" dashboard. |
 
-### GTD-Specific Table Stakes
+### Table Stakes — Visual Polish
 
-Features required for a credible GTD implementation. Missing these = "not really GTD."
+Features that make a desktop task app feel finished and professional. Things 3 is the benchmark for polish.
 
-| Feature | GTD Role | Complexity | Who Has It | Notes |
-|---------|---------|------------|-----------|-------|
-| **Inbox processing workflow** | Clarify stage: "Is it actionable? What's the next action? What project does it belong to?" guided flow | Medium | OmniFocus (best), Nirvana, Everdo | Process one item at a time. Guide user through the GTD decision tree. Most apps let you just drag from inbox — a guided clarify step is the upgrade. |
-| **Contexts** | Filter tasks by where/how you can do them: @computer, @phone, @errands, @home, @office | Low | OmniFocus (native), Nirvana (native), Everdo (native), Todoist (via labels) | GTD purists want dedicated context system, not just generic tags. TaskGTD should treat contexts as first-class. |
-| **Next Actions** | The one next physical step for each project. GTD's core engagement mechanism. | Medium | OmniFocus (native), Nirvana (Next list), Everdo (Next list) | Auto-surface the first incomplete task in each project, or let user explicitly mark "next." |
-| **Someday/Maybe list** | Parking lot for ideas not committed to now. Reviewed periodically. | Low | OmniFocus, Nirvana, Everdo | Separate from active projects. Reviewed during weekly review. Items can be "activated" to projects. |
-| **Waiting For list** | Delegated items. Tracking what you're waiting on from others. | Low | OmniFocus (tags), Nirvana (native), Everdo (native) | Track who and when delegated. Reminder to follow up. |
-| **Reference material** | Non-actionable info to keep. GTD "reference" bucket. | Low | Nirvana (Reference list), OmniFocus (notes) | Can be simple — notes attached to projects. Don't build a whole notes app. |
-| **Areas of Responsibility** | High-level life categories: Work, Health, Finance, Family. Container for projects. | Medium | Things 3 (Areas), OmniFocus (folders), Nirvana (Areas) | Organizational layer above projects. Stable over time (unlike projects which complete). |
-| **Start/Defer dates** | "Don't show me this until April." Hides tasks until relevant. | Medium | OmniFocus (Defer dates), Things 3 (When), Todoist (no native support) | Critical for GTD — prevents list overwhelm. Tasks appear only when actionable. OmniFocus 4.7 now has separate Planned vs Defer vs Due dates. |
-| **Review cycle support** | GTD Reflect stage. Weekly review: check all projects, process inbox, update next actions. | High | OmniFocus (Review perspective), Nirvana (partial) | PROJECT.md says "not in v1" — but a basic "show all projects for review" view is low-cost and valuable. |
+| Feature | Why Expected | Complexity | Notes |
+|---------|--------------|------------|-------|
+| **Page transitions** | Jarring cuts between views feel unfinished. Every polished app (Things 3, Superlist) has smooth view-to-view transitions. Users expect this in 2026. | Medium | Flutter's `Hero` widgets for shared elements, `PageRouteBuilder` for custom transitions. Shared Z-axis for drill-down, fade-through for lateral navigation. 200-350ms duration, `Curves.easeOutCubic`. |
+| **Task completion animation** | The single most important micro-interaction in a task app. Not Boring won Apple Design Award for their checkbox alone. Wunderlist had a satisfying "ding" + strikethrough. Things 3 has a subtle check-and-fade. | Medium | Checkbox fill animation (scale from center, 150ms), strikethrough text sweep (left-to-right, 200ms), row fade-and-collapse (300ms with delay). Sound optional but impactful. Desktop doesn't have haptics, so visual weight carries all the "feel." |
+| **List item animations** | Items appearing/disappearing without animation feels like a database dump. AnimatedList/AnimatedSwitcher are expected. | Medium | Use Flutter's `AnimatedList` for insert/remove. Stagger timing for batch operations. Slide + fade for insertions, scale + fade for deletions. |
+| **Consistent spacing** | Inconsistent margins/padding is the #1 tell of an unpolished app. Material's 8px grid is standard but must be applied rigorously. | Low | Define spacing scale (4, 8, 12, 16, 24, 32, 48). Apply consistently across all views. Audit every view for spacing consistency. |
+| **Consistent typography** | Font size jumps, weight inconsistencies, and poor hierarchy make apps feel amateur. | Low | Define type scale (caption, body, subtitle, title, headline). Maximum 3-4 weights. Consistent line heights. |
+| **Smooth scrolling** | Scroll physics should feel native. Flutter desktop scroll can feel "off" without tuning. | Low | Use `BouncingScrollPhysics` on macOS, `ClampingScrollPhysics` on Linux. Consider `ScrollController` for scroll position persistence between view switches. |
+| **Loading states** | Empty views without explanation feel broken. Skeleton screens or empty states with illustration are expected. | Low | Empty state illustrations per view ("No tasks in inbox — you're all caught up!"). Skeleton screens for initial data load. |
+| **Focus indicators** | Desktop apps need keyboard-navigable focus rings. Accessibility and power-user requirement. | Low | Visible focus rings on all interactive elements. Custom focus styling that matches warm aesthetic. |
+
+### Table Stakes — Component Warmth
+
+Features that make a task app feel warm and approachable rather than sterile. Wunderlist and Things 3 are the benchmarks.
+
+| Feature | Why Expected | Complexity | Notes |
+|---------|--------------|------------|-------|
+| **Rounded corners (generous)** | Material default 4px feels sharp and clinical. Wunderlist used 8-12px. Things 3 uses generous rounding on cards and inputs. Apple's "Liquid Glass" in OS 26 pushed this even further. | Low | Cards: 12-16px radius. Buttons: 8-12px. Input fields: 8px. Dialogs: 16-20px. Consistent radius scale across all components. |
+| **Subtle shadows / elevation** | Flat Material feels like a spreadsheet. Wunderlist had soft, warm shadows that gave depth without heaviness. | Low | Use low-opacity, large-blur shadows (`BoxShadow(color: Colors.black12, blurRadius: 16, offset: Offset(0, 4))`). Layer 2-3 shadows for more realistic depth. Avoid Material's harsh elevation system. |
+| **Warm color palette** | Pure whites (#FFFFFF) and pure blacks (#000000) feel cold. Wunderlist used warm grays and soft backgrounds. Things 3 uses off-white. | Low | Background: warm off-white (e.g., #FAFAF8 or #F5F5F0). Surface: slightly warmer. Avoid pure grays — tint toward warm (slight yellow/orange bias). Dark mode: warm dark grays, not pure black. |
+| **Custom button styling** | Default Material buttons (ElevatedButton, TextButton) feel generic. Wunderlist had distinctive, friendly buttons. | Low | Rounded, slightly larger than Material default. Subtle gradient or soft shadow on primary buttons. Hover states with color shift rather than Material ripple. |
+| **Input field styling** | Material outlined inputs look like forms, not like a creative tool. Things 3's inline editing feels natural. | Low | Borderless or subtly bordered. Background-fill style rather than outlined. Smooth transition on focus (expand, darken background slightly). |
+| **Card / list item styling** | Default ListTile is functional but cold. Wunderlist's task rows had generous padding, warm backgrounds, and clear hierarchy. | Low | More vertical padding than Material default (12-16px vs 8px). Subtle hover background. Clear visual hierarchy: title > due date > tags. |
 
 ### Differentiators
 
-Features that make TaskGTD unique. These don't exist (or exist poorly) in competitors.
+Features that would set TaskGTD apart. Not expected, but valued by GTD practitioners.
 
-| Feature | Value Proposition | Complexity | Competitor Status | Notes |
-|---------|------------------|------------|------------------|-------|
-| **Context + Eisenhower hybrid view** | GTD contexts filter *availability* (what CAN you do), Eisenhower quadrants rank *priority* within that filtered set (what SHOULD you do). No competitor does this. | High | TickTick has Eisenhower Matrix view but no GTD context filtering. OmniFocus has contexts but no Eisenhower. Nobody combines both. | **Core UX innovation.** The filtered-then-ranked workflow is genuinely novel. Eisenhower quadrants: Urgent+Important, Important not Urgent, Urgent not Important, Neither. Applied WITHIN a context view like @computer. |
-| **AI task breakdown** | "Build website" → subtasks with estimates, dependencies, and context assignments. No manual decomposition needed. | High | No GTD app does this. ClickUp, Asana have team-oriented AI features. Motion does AI scheduling. No desktop-first GTD app has AI decomposition. | Killer feature for solo users. LLM generates GTD-compliant task breakdowns (each subtask is a concrete next action). BYO API key model means no hosting costs. |
-| **AI smart capture** | Paste messy text (meeting notes, email, brain dump) → extract actionable tasks with contexts, projects, and priorities auto-assigned. | High | Todoist has basic natural language parsing for dates. No competitor does semantic extraction from unstructured text. | Transforms the capture step. Instead of carefully typing each task, dump raw text and let AI parse it. Dramatically lowers inbox friction. |
-| **AI review assistant** | Flag stale tasks (no activity in 2+ weeks), suggest re-prioritization, detect blocked items, identify tasks that should be Someday/Maybe. | High | No competitor has this. OmniFocus has manual review perspectives. | Makes the GTD Reflect stage less tedious. AI surfaces problems instead of user scanning hundreds of tasks. |
-| **AI project planning** | Given a project goal, AI suggests phases, milestones, task structure, risks, and dependencies. | High | No GTD competitor. Some team PM tools (Monday, Wrike) have rudimentary AI planning. | Particularly valuable for personal project management — solo users don't have a PM to structure work. |
-| **VectorDB semantic search** | Find tasks by meaning, not just keywords. "that thing about the API" finds "Implement REST endpoint authentication." | High | No competitor has this. All use keyword search only. | Genuine differentiator. Also enables dedup detection — "You already have a similar task in Project X." |
-| **Semantic deduplication** | AI detects when a new task is semantically similar to existing tasks across projects. | High | No competitor. | Prevents the common problem of duplicate tasks scattered across contexts/projects. Alert user: "This looks similar to [existing task]." |
-| **AI memory / context** | VectorDB stores past decisions, patterns, and user preferences. AI suggestions improve over time. | Very High | No competitor. | Long-term play. "Last time you broke down a 'build X' task, you included testing and documentation phases." |
-| **Local-first with file sync** | No cloud account required. Data on user's device. iCloud/Syncthing for sync. | High | Everdo (local-first, optional self-hosted sync). Things 3 (iCloud only). Others require cloud accounts. | Privacy differentiator. Resonates with Linux users especially. |
-| **MCP architecture** | AI agents can interact with task data via Model Context Protocol. External tools can read/write tasks. | High | No task manager competitor has this. MCP is emerging (2025-2026). | Forward-looking. Enables agentic workflows — coding assistants can add tasks, AI agents can query project status. |
-| **BYO API key + local model fallback** | User brings their own OpenAI/Anthropic key. Ollama for offline. No subscription for AI features. | Medium | No competitor. AI task managers all use their own hosted inference. | Cost and privacy advantage. User controls their AI provider. Offline via Ollama when no internet. |
-| **Wunderlist-inspired warm design** | Friendly, approachable, themeable. Counter to OmniFocus's clinical look and Todoist's corporate feel. | Medium | Things 3 is the design benchmark but Apple-only. Wunderlist is dead. | Emotional differentiator. People loved Wunderlist's personality. This design philosophy is unoccupied in GTD-specific apps. |
+| Feature | Value Proposition | Complexity | Notes |
+|---------|-------------------|------------|-------|
+| **Review streak tracking** | "Don't break the chain" motivation. GTD's #1 failure mode is stopping reviews. Showing "12 consecutive weekly reviews" creates positive pressure. No competitor does this well. | Low | Track last_reviewed timestamps. Calculate streak. Display prominently on dashboard. Show streak break risk ("Review due in 2 days"). Super Productivity blog explicitly recommends this. |
+| **Customizable review checklist** | FacileThings lets users add personal notes/steps to each review stage ("check company Slack," "review OKRs"). Makes the review personal and comprehensive. No other GTD app does this. | Medium | Per-step customizable checklist items. User adds their own items to standard GTD steps. Persisted per-user. Shown before each standard step. |
+| **Review-time quick capture** | During review, thoughts arise. FacileThings has Ctrl+1 to capture during any review step. OmniFocus lets you edit during review. Capture without leaving the review flow is essential. | Low | Quick capture overlay/modal during review. Items go to inbox for later clarification (don't interrupt review flow with full clarify). Keyboard shortcut (Ctrl+N or similar). |
+| **Project health indicators** | OmniFocus shows individual project review status but not aggregate health. A dashboard showing "3 projects have no next action, 2 projects stalled >2 weeks" surfaces problems before they become crises. | Medium | Compute per-project health: has next action? Last action completed? Age of oldest action? Show traffic-light indicators (green/yellow/red) on dashboard and in project list. |
+| **Staggered list animations** | Things 3's lists feel alive — items don't just appear, they cascade in with slight delays. This "stagger" effect creates a sense of craft and intentionality. | Medium | Flutter `AnimationController` with `Interval` offsets per item. 50ms stagger between items. Slide-in from right + fade. Only on view transitions, not on every rebuild. Performance-critical: use `RepaintBoundary` and `AnimatedBuilder`. |
+| **Completion celebration** | Not Boring's checkbox won an Apple Design Award. A small burst/confetti when clearing inbox to zero or completing a review creates positive reinforcement. | Medium | Lightweight particle effect or Lottie animation. Triggered on specific milestones: inbox zero, review complete, all projects have next actions. Subtle — not Candy Crush, more like Things 3's gentle satisfaction. |
+| **Weekly review summary** | After completing review, show what changed: "You processed 12 inbox items, marked 3 projects complete, promoted 2 someday items." Creates a sense of accomplishment. | Low | Track actions taken during review session. Display summary screen at end. Optional: persist summaries for trend viewing (defer detailed trends to v2+). |
+| **Keyboard-driven review flow** | FacileThings uses PgDown/PgUp to navigate review steps. Power users want to fly through review without touching mouse. Desktop advantage over mobile apps. | Low | Arrow keys or PgUp/PgDown between steps. Enter to mark step complete. Tab to cycle through items within a step. Keyboard shortcut reference card in review view. |
 
 ### Anti-Features
 
-Features commonly requested but actively harmful. Build these = lose focus or damage UX.
+Features that seem logical but should be avoided. Either out of scope, counterproductive, or better deferred.
 
-| Anti-Feature | Why Avoid | What to Do Instead | Who Has It (and suffers) |
-|-------------|-----------|-------------------|------------------------|
-| **Kanban / Board views** | Per PROJECT.md, lists only. Board views add complexity, split the UI paradigm, and dilute list-based GTD workflow. | Excellent list views with grouping, sorting, and filtering. | Todoist (boards added but rarely used), TickTick (board view). Things 3 wisely avoids boards. |
-| **Collaboration / Team features** | Sharing tasks, assigning to others, comments threads. This is a personal GTD tool. Collaboration features distort the solo workflow and massively increase complexity (permissions, notifications, conflict resolution). | "Waiting For" list tracks delegated items without needing multi-user. For team needs, export/integrate with team tools. | Todoist (big focus), Asana, ClickUp. OmniFocus wisely avoids this. |
-| **Time tracking / Pomodoro** | Built-in timers add UI clutter and compete for attention. Pomodoro is a separate methodology from GTD. | Integrate with external time tracking tools via API/MCP. Focus on task completion, not time measurement. | TickTick (built-in Pomodoro), various apps. Clutters the core experience. |
-| **Habit tracking** | Recurring habits (drink water, exercise) are not GTD tasks. Mixing them confuses the inbox and action lists. | Keep recurring tasks for GTD-style recurrence (weekly review, pay bills). Don't add streak tracking or habit-specific UX. | TickTick (habit tracker), Habitica. These are different tools. |
-| **Calendar view** | Full calendar with time-blocking is a different paradigm. GTD is about contexts and next actions, not scheduling every hour. | Show due dates in a "upcoming" view. Calendar integration (read-only) to see tasks alongside calendar events is fine. Full calendar is not. | TickTick (calendar), Todoist (calendar view, paid). Things 3 has no calendar — works well without it. |
-| **Infinite task nesting** | Deep hierarchies (5+ levels) make navigation nightmarish and hide tasks. Maxim Dorofeev's critique: "custom task hierarchies" are one of the most harmful features in todo apps. | Maximum 2 levels: Project → Task → Subtask. This matches GTD (Project → Next Actions). Deeper nesting = the project isn't decomposed properly. | OmniFocus (infinite nesting — power users love it, most get lost). |
-| **Custom fields / Properties** | Adding custom metadata fields (priority numbers, effort estimates, custom dropdowns) bloats the data model and creates analysis paralysis. | Predefined, opinionated fields: title, notes, context, due date, Eisenhower quadrant, energy level, time estimate. Tags for everything else. | Notion (infinite customization), Asana (custom fields). Too much flexibility = no system. |
-| **Gantt charts / Timeline views** | Project management visualization overkill for personal GTD. Adds massive UI complexity. | Simple dependency indicators ("blocked by X"). Show project progress as a completion percentage. | Team tools (Monday, Asana, Wrike). Not appropriate for personal task management. |
-| **Web version** | Per PROJECT.md, desktop-only. Web apps compromise offline capability, native feel, and performance. | Excellent native desktop app. File-level sync means data is accessible without a web app. | Todoist (web-first), Nirvana (web-only). |
-| **Gamification / Points / Streaks** | Productivity scores and karma points shift focus from doing work to gaming the system. Todoist's karma system is widely criticized as distracting. | Simple completion statistics if desired. No streaks, no scores, no leaderboards. | Todoist (karma/productivity scores), Habitica (full gamification). |
-| **Email integration / "Email to task"** | Building email parsing is a rabbit hole. Every email client is different. Maintenance nightmare. | AI smart capture handles pasted text from any source including email. Users paste, AI extracts. No email integration needed. | Todoist (email forwarding), OmniFocus (Mail Drop). |
+| Feature | Why Requested | Why Problematic | Alternative |
+|---------|---------------|-----------------|-------------|
+| **AI review assistant** | "AI could suggest what to defer/promote/delete." Sounds powerful. | Out of scope (v2.0 per PROJECT.md). AI features are load-bearing and deserve their own milestone. Bolting AI onto review before the base review UX is solid will create confusion about what's AI-suggested vs user-controlled. | Build manual review first. AI assistant in v2.0 can layer on top of the same wizard steps. |
+| **Calendar integration in review** | David Allen's full 11-step review includes "review past calendar" and "review upcoming calendar." FacileThings includes this. | No calendar integration in v1.x. Adding calendar just for review creates a partial feature that's hard to maintain. Desktop calendar integration (iCal, Google) is a significant scope expansion. | Include a manual step "Review your calendar" with a prompt to check their external calendar app. Don't try to embed calendar data. |
+| **Review analytics / trends** | "Show me how my system health changed over time." Interesting for power users. | Significant UI/data work for a feature used monthly at best. Trends need several months of data to be meaningful — users won't see value immediately. | Track review completion data from v1.1 (timestamps, actions taken). Build analytics UI in a future milestone when data has accumulated. |
+| **Gamification beyond streaks** | Points, badges, levels, leaderboards. | GTD is serious methodology. Over-gamification undermines trust. Wunderlist avoided gamification entirely. Things 3 avoids it. The streak is enough. | Streak tracking only. Subtle celebration on milestones (10 reviews, 25 reviews). No points/badges/levels. |
+| **Sound effects on desktop** | Not Boring's checkbox sound is iconic. Wunderlist had a completion "ding." | Desktop sound is culturally fraught — most desktop users work in shared spaces or wear headphones. Sound on desktop apps is controversial and often immediately disabled. Linux audio stack is also unreliable across distros. | Skip sound for v1.1. Focus on visual feedback which is universally reliable. Sound could be an opt-in setting in a future polish pass. |
+| **Per-project review intervals** | OmniFocus lets you set "review every 2 weeks" per project. Powerful but complex. | Adds complexity to project inspector, review scheduling logic, and review queue management. Most GTD users review everything weekly anyway. | All projects reviewed on the same weekly cadence. Single configurable "review day." Per-project intervals can be added later if users request it. |
+| **Horizontal timeline / Gantt view** | Some project review approaches show project timelines. | Out of scope (list-only UI per PROJECT.md). Gantt/timeline is a fundamentally different view paradigm. | Project health indicators (has next action, stalled duration) give similar at-a-glance status without a new view type. |
+| **Habit tracking** | TickTick has habit tracking. Weekly review could track "habits." | Out of scope. Habit tracking is a separate product category. GTD reviews are about system maintenance, not behavior tracking. | Recurring tasks already serve the "regular activity" use case. |
 
 ## Feature Dependencies
 
-Critical ordering — what must exist before other features work.
-
 ```
-Core Data Model (tasks, projects, tags)
-├── Quick Capture / Inbox
-│   └── Inbox Processing Workflow (clarify)
-│       └── Context assignment
-│       └── Eisenhower quadrant assignment
-│       └── Project assignment
-│       └── Someday/Maybe routing
-├── Task CRUD (create, read, update, delete)
-│   ├── Due dates + Recurring tasks
-│   ├── Subtasks
-│   ├── Notes/descriptions
-│   └── Task completion + Logbook
-├── Projects
-│   ├── Next Action surfacing (per project)
-│   ├── Project progress tracking
-│   └── Areas of Responsibility (project grouping)
-├── Contexts (as first-class entity)
-│   └── Context-filtered views
-│       └── Eisenhower ranking within context view ← CORE INNOVATION
-├── Search (keyword)
-│   └── VectorDB semantic search (requires embedding pipeline)
-│       └── Semantic deduplication
-├── File-level sync
-│   └── Conflict resolution
-├── VectorDB infrastructure
-│   ├── Semantic search
-│   ├── Dedup detection
-│   └── AI memory/context
-└── LLM integration (BYO API key + Ollama)
-    ├── AI smart capture (paste → tasks)
-    ├── AI task breakdown (project → subtasks)
-    ├── AI review assistant (stale detection, re-prioritization)
-    ├── AI project planning
-    └── MCP server (external agent access)
+Weekly Review Wizard
+├── Step 1: Empty Inbox → depends on: Inbox view, Clarify flow (BUILT)
+├── Step 2: Review Next Actions → depends on: Next Actions view (BUILT)
+├── Step 3: Review Projects → depends on: Projects view (BUILT)
+│   └── Project health indicators → depends on: task-project relationships (BUILT)
+├── Step 4: Review Waiting For → depends on: Waiting For view (BUILT)
+├── Step 5: Review Someday/Maybe → depends on: Someday/Maybe view (BUILT)
+├── Review quick capture → depends on: Quick capture (BUILT)
+├── Review streak tracking → depends on: review completion data (NEW)
+├── Review summary → depends on: review session tracking (NEW)
+└── Dashboard overview → depends on: all list views + computed health data
+
+Visual Polish (cross-cutting)
+├── Page transitions → depends on: navigation system (BUILT, needs wrapper)
+├── Task completion animation → depends on: task completion handler (BUILT)
+├── List animations → depends on: list views (BUILT, needs AnimatedList migration)
+├── Staggered animations → depends on: list animations
+├── Completion celebrations → depends on: task completion + inbox zero detection
+├── Component warmth → depends on: theme system (BUILT, needs customization)
+│   ├── Rounded corners → theme modification
+│   ├── Shadow system → theme modification
+│   ├── Color palette warmth → theme modification
+│   ├── Button restyling → theme modification
+│   └── Input restyling → theme modification
+└── Spacing consistency → depends on: spacing constants (needs audit + enforcement)
 ```
-
-**Key dependency insight:** The core GTD pipeline (capture → clarify → organize → engage) must work perfectly WITHOUT AI. AI enhances each step but is not required for any step. This means the GTD foundation ships first, AI layers on top.
-
-## MVP Definition
-
-### Launch With (v1) — "GTD That Works"
-
-The minimum product that a GTD practitioner would switch to. Every feature below is table stakes for the target audience.
-
-1. **Inbox + Quick Capture** — Global hotkey, natural language date parsing, instant task creation
-2. **Inbox Processing Workflow** — Guided clarify step: actionable? → next action / project / someday-maybe / reference / trash
-3. **Projects** — Create, list, nest tasks within, track completion
-4. **Contexts** (first-class) — @computer, @home, @errands, @phone, etc. Filter all views by context
-5. **Eisenhower quadrant assignment** — Each task gets urgent/important flags. Context views rank by quadrant
-6. **Context + Eisenhower hybrid view** — THE differentiating feature. Ship from day one or it's just another task app
-7. **Due dates + Start/Defer dates** — Tasks hidden until defer date arrives
-8. **Recurring tasks** — Natural language: "every Monday," "first of month," "every 2 weeks"
-9. **Subtasks** — One level below tasks. Checklists within tasks
-10. **Tags** — Flexible secondary categorization beyond contexts
-11. **Notes/descriptions** — Markdown support for task details
-12. **Next Action surfacing** — Auto-identify or mark next action per project
-13. **Someday/Maybe list** — Dedicated parking lot, separate from active work
-14. **Waiting For list** — Track delegated items with who/when
-15. **Areas of Responsibility** — Top-level grouping for projects (Work, Home, Health, etc.)
-16. **Search** — Full-text keyword search across all tasks and notes
-17. **Keyboard shortcuts** — Comprehensive, covering all core actions
-18. **Drag and drop** — Reorder and reorganize tasks
-19. **Dark mode + Warm theme** — Wunderlist-inspired design from launch
-20. **Data export** — JSON export of all user data
-21. **File-level sync** — iCloud (macOS) and Syncthing (Linux) support
-22. **Undo** — Multi-level undo for all destructive actions
-23. **Notifications** — OS-native reminders for due tasks
-24. **Logbook / Completed archive** — View completed tasks, sense of progress
-
-### Add After Validation (v1.x) — "AI-Powered GTD"
-
-Ship after core GTD loop is proven solid. Each feature builds on the foundation.
-
-1. **VectorDB integration** — Embedding pipeline for tasks/projects
-2. **Semantic search** — Find by meaning, replace keyword search as primary
-3. **Semantic dedup detection** — "You already have a similar task" warnings
-4. **AI smart capture** — Paste unstructured text → extracted tasks with metadata
-5. **AI task breakdown** — Select a vague task → generate GTD-compliant subtasks
-6. **AI review assistant** — Flag stale tasks, suggest re-prioritization, find blocked items
-7. **Basic review view** — Show all projects for weekly review walkthrough
-8. **Conflict resolution UI** — For sync conflicts (file-level sync edge cases)
-9. **Energy level tags** — High/Medium/Low energy per task (GTD engagement criteria)
-10. **Time estimate** — Quick estimate per task for "I have 15 minutes, what can I do?"
-
-### Future Consideration (v2+) — "AI-Native Productivity"
-
-Features that are ambitious, valuable, but not critical for initial adoption.
-
-1. **AI project planning** — Goal → structured project with phases, milestones, risks
-2. **AI memory / persistent context** — VectorDB-stored patterns improve suggestions over time
-3. **MCP server** — External AI agents can read/write task data
-4. **Graph DB relationships** — Visualize dependencies, cross-project connections
-5. **Advanced review workflow** — Guided weekly review with AI prompts per project
-6. **Template projects** — Save project structures as reusable templates
-7. **Focus mode** — Filter to one context + Eisenhower Q2 (important not urgent) for deep work
-8. **Custom filters / Smart lists** — Saved filter combinations (like OmniFocus perspectives)
-9. **Natural language task editing** — "Move this to @home and set due Friday" via text command
-10. **Plugin / Extension system** — Community extensions for niche workflows
-11. **Import from Todoist/OmniFocus** — Migration tools to reduce switching cost
-
-## Feature Prioritization Matrix
-
-| Feature | User Impact | Build Effort | Strategic Value | Priority |
-|---------|-----------|-------------|----------------|----------|
-| Inbox + Quick Capture | Critical | Low | Foundation | P0 |
-| Inbox Processing (Clarify) | Critical | Medium | GTD differentiator | P0 |
-| Projects + Tasks CRUD | Critical | Medium | Foundation | P0 |
-| Contexts (first-class) | Critical | Low | GTD differentiator | P0 |
-| Context + Eisenhower view | High | High | Core innovation | P0 |
-| Due dates / Defer dates | Critical | Medium | Table stakes | P0 |
-| Recurring tasks | High | Medium | Table stakes | P0 |
-| Keyboard shortcuts | High | Medium | Power user retention | P0 |
-| Search (keyword) | High | Low | Table stakes | P0 |
-| Dark mode / Theming | Medium | Low | Visual identity | P0 |
-| File-level sync | High | High | Privacy differentiator | P0 |
-| Subtasks | High | Low | Table stakes | P1 |
-| Tags | Medium | Low | Flexibility | P1 |
-| Someday/Maybe list | High | Low | GTD essential | P1 |
-| Waiting For list | Medium | Low | GTD essential | P1 |
-| Next Action surfacing | High | Medium | GTD core mechanic | P1 |
-| Areas of Responsibility | Medium | Low | Organization | P1 |
-| Notes/descriptions | Medium | Low | Table stakes | P1 |
-| Drag and drop | Medium | Medium | Usability | P1 |
-| Undo | High | Medium | Safety net | P1 |
-| Logbook | Low | Low | Satisfaction | P1 |
-| Notifications | Medium | Medium | Reminders | P1 |
-| Data export | Medium | Low | Trust/freedom | P1 |
-| VectorDB + Semantic search | High | High | Differentiator | P2 |
-| AI smart capture | High | High | Differentiator | P2 |
-| AI task breakdown | High | High | Differentiator | P2 |
-| AI review assistant | Medium | High | Differentiator | P2 |
-| Semantic dedup | Medium | High | Differentiator | P2 |
-| Review workflow | Medium | Medium | GTD completeness | P2 |
-| AI project planning | Medium | Very High | Aspirational | P3 |
-| MCP server | Medium | High | Ecosystem play | P3 |
-| AI memory / context | Low | Very High | Long-term | P3 |
-| Graph DB relationships | Low | Very High | Experimental | P3 |
 
 ## Competitor Feature Analysis
 
-### Feature Matrix
+### Weekly Review Implementations
 
-| Feature | OmniFocus 4 | Things 3 | Todoist | TickTick | Nirvana | Everdo | GTG |
-|---------|------------|---------|--------|---------|---------|-------|-----|
-| **Platform** | Apple only | Apple only | All platforms | All platforms | Web + mobile | All desktop + mobile | Linux (GNOME) |
-| **GTD Inbox** | Native | Inbox view | Inbox project | Inbox | Native | Native | Basic |
-| **Contexts** | Tags (contexts) | Tags | Labels | Tags | Contexts (native) | Contexts (native) | Tags |
-| **Next Actions** | Perspective-based | Implicit (first task) | Manual | Manual | Next list (native) | Next list (native) | Workview |
-| **Someday/Maybe** | Custom perspective | Someday list | Manual project | Manual | Someday list (native) | Someday list (native) | Not explicit |
-| **Waiting For** | Tag-based | Tag-based | Label-based | Tag-based | Native list | Native list | Not explicit |
-| **Defer/Start dates** | Defer + Planned + Due | When + Deadline | Due date only | Start + Due | Scheduled + Due | Start + Due | Due date only |
-| **Review support** | Review perspective | No | No | No | Partial | No | No |
-| **Areas** | Folders | Areas (native) | Not native | Folders | Areas (native) | Areas (native) | Not native |
-| **Recurring tasks** | Sophisticated | Good | Excellent (NLP) | Good | Basic | Good | Basic |
-| **Subtasks** | Infinite nesting | Headings + checklists | 1 level | Multi-level | 1 level + checklists | Multi-level | Subtasks |
-| **Natural language** | No | Basic | Excellent | Good | No | No | No |
-| **Eisenhower Matrix** | No | No | No (priority 1-4) | Yes (dedicated view) | No | No | No |
-| **AI features** | No | No | Basic (AI assistant) | No | No | No | No |
-| **Semantic search** | No | No | No | No | No | No | No |
-| **Offline** | Full | Full | Limited | Full | No (web) | Full | Full |
-| **Privacy/Local-first** | iCloud sync | iCloud sync | Cloud required | Cloud required | Cloud required | Local-first (optional sync) | Local |
-| **Price model** | $10/mo or $150 one-time | $80 one-time (Mac+iOS+iPad) | Free tier / $5/mo | Free tier / $3/mo | Free tier / $5/mo | Free / $30 one-time Pro | Free (open source) |
-| **Linux support** | No | No | Yes (Electron) | Yes | Web only | Yes (Electron) | Yes (native GTK) |
+| Feature | OmniFocus 4 | Things 3 | Todoist | FacileThings | Nirvana | Our Approach |
+|---------|-------------|----------|--------|-------------|---------|--------------|
+| **Built-in review** | Yes — dedicated Review perspective. The gold standard. | No built-in review. Users create a recurring task with a checklist. | No built-in review. Offers a "Weekly Review" project template with checklist tasks. | Yes — 10-step guided wizard. Most structured implementation. | Yes — "Focus" feature for review-like filtering. "Reviewing Your Lists" section in GTD guide. | Guided wizard (FacileThings-inspired) + dashboard (OmniFocus-inspired). Best of both worlds. |
+| **Per-project review** | Yes — each project has "Review every" interval and "Next review date." Shows one project at a time. "Mark Reviewed" button. Sidebar lists all projects due for review. | No — projects don't have review metadata. | No — no review metadata. | Yes — projects reviewed as a step in the wizard flow. | Partial — Focus feature can surface projects needing attention. | Yes — project review step shows one project at a time with health indicators. Weekly cadence (no per-project intervals in v1.1). |
+| **Review scheduling** | Automatic — projects accumulate review dates based on intervals. Review perspective shows what's due. | Manual — user creates recurring task. | Manual — recurring task in template. | Automatic — weekly review appears in Engage view when due. | Manual. | Automatic — configurable review day. Badge/notification when due. |
+| **Progress tracking** | Shows "X projects to review" count. | N/A | N/A | Step indicator (Step 3 of 10). | N/A | Step progress bar (Step 2 of 5) with estimated time. |
+| **Review during review** | Full editing — can add/edit/delete actions during project review. | N/A | N/A | Quick capture (Ctrl+1) during any step. Can't do full editing in-flow. | N/A | Quick capture during review. Full editing available but "stay in flow" encouraged. |
+| **Post-review summary** | No explicit summary. | N/A | N/A | No summary. | N/A | **Differentiator** — show summary of actions taken during review. |
 
-### Competitor Deep Dives
+### Visual Polish Implementations
 
-**OmniFocus 4** — The GTD gold standard. Most powerful perspectives system, deepest GTD compliance. But Apple-only, complex UI, steep learning curve, expensive. Recent 4.7 update added Planned dates (separate from Defer and Due — 3 date types). Mutually exclusive tags are new. No AI, no semantic search, no Linux. Key takeaway: *steal the GTD rigor, avoid the complexity.*
+| Feature | Things 3 | Wunderlist | Superlist | Material Default | Our Approach |
+|---------|----------|-----------|-----------|-----------------|--------------|
+| **Page transitions** | Smooth slide transitions. Feels like native iOS/macOS. Very subtle — you barely notice them but you'd notice their absence. | Subtle cross-fade between views. | Path-based line animations between views (unique signature effect). | Harsh cuts or basic fade. | Shared Z-axis for drill-down (list → detail), fade-through for lateral (sidebar navigation). 250-300ms. |
+| **Completion animation** | Subtle — checkbox fills, slight delay, task fades. No fireworks. Elegant restraint. | Satisfying "ding" + check mark + strikethrough. The sound was iconic. | Quick checkmark with line-through. Clean. | Instant state change. No animation. | Checkbox scale-fill (150ms) + text strikethrough sweep (200ms) + row fade-collapse (300ms). No sound in v1.1. |
+| **List feel** | Generous spacing, clean typography, warm white background. Items feel like they have room to breathe. | Warm colors, generous padding, linen-texture backgrounds (early versions). Items felt crafted. | Modern, clean, generous whitespace. Playful micro-interactions on hover. | Dense, functional, clinical. | Generous padding (12-16px vertical per item). Warm off-white backgrounds. Subtle hover state. Clear hierarchy. |
+| **Visual warmth** | Off-white backgrounds. Blue accent color. Rounded elements. Everything feels considered. Won multiple Apple Design Awards. | Warm grays, soft shadows, nature-inspired backgrounds. Felt like a physical notebook. | Clean white with colorful accents. Playful but modern. | Pure white/black. Gray. Functional. | Warm off-white (#FAFAF8). Warm gray text (#333 not #000). Soft shadows. Rounded corners (12px cards). |
+| **Empty states** | Helpful messages with clean design. | Illustrated empty states — friendly and encouraging. | Illustrated empty states with character. | Generic "No items" text. | Illustrated or icon-based empty states with encouraging copy ("All clear! Time for focused work."). |
+| **Hover effects** | Subtle background change on macOS. | Background highlight. | Playful — elements respond dynamically. | Material ripple (can feel clinical on desktop). | Subtle background warmth shift on hover. No Material ripple — use color transition instead. |
 
-**Things 3** — Design benchmark. Beautiful, fast, focused. Areas + Projects + Headings structure is elegant. But Apple-only, no collaboration, no advanced filtering, no GTD contexts (just tags), no AI. Hasn't had a major update in years. Key takeaway: *steal the design sensibility and "calm" UX. Their restraint is instructive — they ship less, better.*
+### What Made Wunderlist Feel Warm (Design Principles to Adopt)
 
-**Todoist** — Best cross-platform reach, excellent natural language input, strongest integrations ecosystem (80+). But not truly GTD — no contexts, no next actions, no someday/maybe. Priority system is just P1-P4 numbers, not Eisenhower. Recent AI assistant is basic. Key takeaway: *steal the natural language parsing quality and the "capture anywhere" friction level.*
+Based on research into Wunderlist's design philosophy (Vishnu Dileesh analysis, Christian Reber interviews, Superlist successor patterns):
 
-**TickTick** — Most feature-complete all-in-one: tasks + calendar + Pomodoro + habits + Eisenhower Matrix. Eisenhower view is a proper 4-quadrant grid. But GTD support is weak — no inbox processing, no contexts, no next actions, no defer dates. Feature bloat is a risk for users who want focus. Key takeaway: *TickTick proves Eisenhower Matrix UI works. Study their 4-quadrant view. Avoid their kitchen-sink approach.*
+1. **Approachability over power** — Wunderlist never showed you everything at once. Progressive disclosure. Simple by default, powerful when needed.
+2. **Organic materials** — Early versions used textures (linen, paper). Later versions dropped textures but kept the warmth through color temperature and spacing.
+3. **Sound as reward** — The completion sound was a tiny moment of celebration. It made checking off a task feel meaningful.
+4. **Generous whitespace** — Tasks weren't crammed. Each item had room to breathe. This communicated "you have time, you're in control."
+5. **Personal backgrounds** — Users could customize backgrounds. Made the app feel like "theirs" rather than a corporate tool.
+6. **Human copy** — Error messages, empty states, and prompts were written in a conversational tone.
 
-**Nirvana** — Purest GTD implementation besides OmniFocus. Native Next/Waiting/Scheduled/Someday lists, Areas, Contexts. Filter by context + time + energy. But web-only, no desktop app, no AI, dated UI, slow development. Key takeaway: *Nirvana's GTD model is the closest to what TaskGTD should build. Study their data model carefully (Next, Later, Scheduled, Someday as first-class states).*
+### What Makes Things 3 Feel Premium (Design Principles to Adopt)
 
-**Everdo** — Best Linux-native GTD option currently. Local-first, privacy-focused, good GTD compliance (projects, next actions, contexts, areas, someday/maybe, waiting for). Electron-based. But no AI, no semantic search, basic search, small community. Key takeaway: *Everdo is the direct competitor on Linux. TaskGTD must exceed it in every dimension — AI, design, and search are the levers.*
+Based on MacStories review, Wired review, Cultured Code blog:
 
-**Getting Things GNOME (GTG)** — Open-source, GTK-native, flexible tagging, subtasks. But very basic, no GTD-specific workflow, no contexts, no Someday/Maybe, minimal development activity. CalDAV sync added in 0.6. Key takeaway: *not a real competitor. GTG is a basic task list, not a GTD system. It validates that Linux users want task management but shows the gap.*
+1. **Restraint** — Things 3 never uses animation for animation's sake. Every motion has a purpose.
+2. **Native feel** — Deep platform integration. Things 3 on macOS feels like an Apple app.
+3. **Typography as UI** — Large, clear type. Headers communicate hierarchy without heavy visual chrome.
+4. **Magic Plus button** — Their "plus" button for task creation is the hero interaction. It's positioned, animated, and designed to be the first thing you reach for.
+5. **Blue as accent** — A single, distinctive accent color used sparingly. Makes the app instantly recognizable.
+6. **Keyboard-first** — Extensive keyboard shortcuts. Things 3 can be used entirely without a mouse.
 
-### Competitive Positioning Summary
+### Not Boring's "World's Most Satisfying Checkbox" (Lessons for Task Completion)
 
-```
-                    More GTD-Pure
-                         │
-              OmniFocus ─┤
-                Nirvana ─┤
-                 Everdo ─┤
-                         │
-    ┌────────────────────┼────────────────────┐
-    │ Simpler            │          Feature-rich│
-    │                    │                     │
-    │        Things 3 ───┤── Todoist           │
-    │                    │                     │
-    │             GTG ───┤── TickTick          │
-    │                    │                     │
-    └────────────────────┼────────────────────┘
-                         │
-                    Less GTD-Pure
+Based on detailed analysis of Not Boring's Apple Design Award-winning approach:
 
-TaskGTD target position: Top-right quadrant — GTD-pure AND feature-rich (via AI),
-with the warm design sensibility of Things 3.
-```
+1. **Game feel (juice)** — Borrow from video game design. The mundane, repeated interactions need the most attention, not the rare celebrations.
+2. **Redundancy is good** — In game feel, you layer animation + sound + haptics + particles for one action. Each alone is subtle; together they're powerful. On desktop (no haptics), we need to compensate with richer visual feedback.
+3. **Build-up and release** — Anticipation before the payoff. A slight delay or build animation before the completion burst creates satisfaction.
+4. **The everyday interaction matters most** — Checking a task off is the thing users do most. It deserves the most design attention, not onboarding or settings.
+5. **Desktop adaptation** — No haptics on desktop. No touch. Sound is risky (shared spaces). Visual weight must carry the entire "feel." This means our checkbox animation needs to be visually stronger than a mobile app's would be.
 
-**The gap TaskGTD fills:**
-- No GTD app has AI task decomposition or semantic search
-- No GTD app combines contexts with Eisenhower ranking
-- No GTD desktop app targets Linux with a polished, warm design
-- No privacy-first GTD app has AI capabilities (BYO key makes this possible)
-- Everdo is the only real Linux GTD competitor, and it has no AI, basic search, and a utilitarian design
+## Implementation Complexity Summary
+
+| Category | Feature Count | Avg Complexity | Notes |
+|----------|--------------|----------------|-------|
+| Weekly Review — Core Wizard | 9 features | Medium | 5-step wizard is the main deliverable. Each step wraps an existing view. |
+| Weekly Review — Differentiators | 4 features | Low-Medium | Streak, checklist, summary are low-cost high-impact additions. |
+| Visual Polish — Transitions | 3 features | Medium | Page transitions, list animations, staggered effects. Flutter has good tooling. |
+| Visual Polish — Completion | 2 features | Medium | Checkbox animation + celebration effects. Most design-intensive work. |
+| Component Warmth | 6 features | Low | Theme modifications. Can be done systematically via ThemeData customization. |
+| Spacing/Typography | 2 features | Low | Audit + enforce. Define constants and apply across all views. |
+
+## MVP Recommendation
+
+**Build in this order:**
+
+1. **Component warmth + spacing consistency** (2-3 days) — Biggest visual impact for least effort. Change ThemeData: border radius, colors, shadows, padding. Audit all views for spacing. Every subsequent feature benefits from the warmer foundation.
+
+2. **Task completion animation** (1-2 days) — The single most important micro-interaction. Users will notice and appreciate this immediately. Checkbox fill + strikethrough + fade.
+
+3. **Page transitions** (1-2 days) — Wrap route changes in consistent `PageRouteBuilder`. Shared Z-axis for drill-down, fade-through for lateral navigation.
+
+4. **Weekly review wizard (5 core steps)** (3-5 days) — The milestone's flagship feature. Wizard with progress indicator. Each step surfaces the relevant existing view. "Mark complete" per step. Quick capture overlay.
+
+5. **Dashboard overview** (1-2 days) — Single-screen system health view. Inbox count, stale projects, overdue items. Alternative to wizard for experienced reviewers.
+
+6. **List animations + stagger** (2-3 days) — Migrate to AnimatedList where not already used. Add staggered entry animations on view transitions.
+
+7. **Review streak + summary** (1 day) — Track review completion. Show streak. Display summary at end of review.
+
+8. **Completion celebration** (1 day) — Lightweight particle/Lottie effect for inbox zero and review completion.
+
+**Defer:** Customizable review checklist (nice but not essential for v1.1 launch), per-project review intervals, sound effects, review analytics.
 
 ## Sources
 
-### HIGH Confidence (Context7 / Official Documentation)
-- OmniFocus 4 Reference Manual: https://support.omnigroup.com/documentation/omnifocus/universal/4.8.5/en/welcome/ — Comprehensive feature reference
-- OmniFocus 4.7 release notes (Planned Dates, Mutually Exclusive Tags): https://learnomnifocus.com/omnifocus-4-7-planned-dates-mutually-exclusive-tags-repeat-limits/
-- Todoist Features page: https://www.todoist.com/features — Official feature listing
-- Todoist 2025 Changelog: https://www.todoist.com/help/articles/changelog-entries-from-2025-SsEIOCtjK
-- TickTick Features: https://ticktick.com/?language=en_US — Official feature listing
-- Nirvana Quick Guide: https://help.nirvanahq.com/category/quick-guide/ — Official GTD workflow
-- Nirvana Next Actions: https://help.nirvanahq.com/category/getting-more-from-nirvana/find-your-next-action/
-- Everdo Snap / Documentation: https://snapcraft.io/everdo, https://everdo.net/docs/getting-started/
-- Getting Things GNOME features: https://snapcraft.io/install/getting-things-gnome/debian
-
-### MEDIUM Confidence (Reviews, verified by multiple sources)
-- Asian Efficiency Best GTD Apps 2026: https://www.asianefficiency.com/technology/best-gtd-apps/ — Updated Feb 2026
-- ToolFinder Best GTD Apps 2026: https://toolfinder.co/best/gtd-task-management-apps — Updated Feb 2026
-- PCMag Things 3 Review: https://au.pcmag.com/productivity/95231/things-3 — Updated May 2025
-- PCMag Todoist Review: https://me.pcmag.com/en/productivity-products/3513/todoist — Updated Feb 2025
-- OmniFocus Review 2026 (Merazoo): https://merazoo.com/omnifocus-review-2026/
-- Things 3 Review (Digital PM): https://thedigitalprojectmanager.com/tools/things-3-review/
-- TickTick Review (Digital PM): https://thedigitalprojectmanager.com/tools/ticktick-review/
-
-### LOW Confidence (single source, unverified)
-- Task manager abandonment rates (73% within 30 days): https://taskfire.io/ — Single source claim
-- Maxim Dorofeev on anti-features in todo apps: https://medium.com/@maxim.dorofeev/ — Opinion piece but well-reasoned
-- Todoist GTD methodology guide: https://www.todoist.com/productivity-methods/getting-things-done — Marketing content
-
-### GTD Methodology References
-- GTD Complete Guide 2026 (Productivity Stack): https://productivitystack.io/guides/getting-things-done-guide/
-- GTD Next Actions guide (Super Productivity): https://super-productivity.com/blog/gtd-next-actions-guide/
-- Someday/Maybe management (FacileThings): https://facilethings.com/blog/en/someday-maybe-under-control
-- MyLifeOrganized GTD Guide: https://www.mylifeorganized.net/articles/getting-things-done.shtml
+- OmniFocus 4 Review Perspective — Official documentation (support.omnigroup.com/documentation/omnifocus/universal/4.8.5/) [HIGH confidence]
+- FacileThings Weekly Review Tutorial — facilethings.com/learning/en/tutorial/the-weekly-review [HIGH confidence]
+- David Allen's 11 Steps of the Weekly Review — gettingthingsdone.com/2025/01/11-steps-of-the-weekly-review/ [HIGH confidence]
+- Super Productivity GTD Weekly Review Guide — super-productivity.com/blog/gtd-weekly-review-guide/ (Jan 2026) [HIGH confidence]
+- Asian Efficiency GTD Weekly Review Guide — asianefficiency.com/productivity/gtd-weekly-review/ (Feb 2026) [HIGH confidence]
+- Todoist GTD Weekly Review Template — todoist.com/templates/gtd-weekly-review [HIGH confidence]
+- Nirvana GTD Setup Guide — gettingthingsdone.com (official David Allen Company guide for Nirvana) [HIGH confidence]
+- Things 3 MacStories Review — macstories.net/reviews/things-3/ [HIGH confidence]
+- Things 3 Wired Review — wired.com/2017/05/things-might-prettiest-list-app-ever/ [HIGH confidence]
+- Things for OS 26 Blog — culturedcode.com/things/blog/2025/09/ (Sep 2025) [HIGH confidence]
+- Not Boring "World's Most Satisfying Checkbox" — notboring.software/words/the-most-satisfying-checkbox [HIGH confidence]
+- Wunderlist Design Analysis — Vishnu Dileesh, Medium (Sep 2025) [MEDIUM confidence]
+- Superlist Launch — The Verge (Feb 2024) — Wunderlist successor design philosophy [MEDIUM confidence]
+- Flutter Animation Documentation — flutter.dev official docs, Context7-verified [HIGH confidence]
+- Micro-Interactions UX Patterns 2025 — Multiple sources (Medium, bricxlabs.com, eleken.co) [MEDIUM confidence]
+- OmniFocus Community Forums — reddit.com/r/omnifocus, forum.gettingthingsdone.com [MEDIUM confidence]
+- TickTick GTD Setup Patterns — Multiple community sources [MEDIUM confidence]

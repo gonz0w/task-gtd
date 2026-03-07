@@ -1,235 +1,215 @@
 # Project Research Summary
 
-**Project:** TaskGTD
-**Domain:** GTD Desktop Task Manager with AI
-**Researched:** 2026-03-06
-**Confidence:** HIGH (core GTD + Flutter + SQLite), MEDIUM (AI/vector/sync integration)
+**Project:** TaskGTD v1.1 — Weekly Review + Visual Polish
+**Domain:** GTD Weekly Review + Visual Polish (Flutter Desktop)
+**Researched:** 2026-03-07
+**Confidence:** HIGH
 
 <compact_summary>
-TaskGTD is a local-first GTD desktop app (Linux + macOS) with AI-powered task breakdown, semantic search, and file-level sync. The core innovation is Context + Eisenhower hybrid: GTD contexts filter availability, Eisenhower ranks priority within. No competitor occupies this niche.
+**Summary:** TaskGTD v1.1 adds GTD's missing Reflect stage via a guided 5-step weekly review wizard with dashboard overview, and elevates the entire app's visual quality with warm component styling, page transitions, list animations, and completion effects. All required foundation views (Inbox, Next Actions, Projects, Waiting For, Someday/Maybe) are already built — the review wraps them, and visual polish cross-cuts them.
 
-**Stack:** Flutter 3.38+ / Dart 3.10+ / Riverpod 3.x / Drift 2.x + SQLite / sqlite_vector 0.9.x / llm_dart 0.10.x / mcp_dart 2.0 / drift_crdt 2.2.x. Skip graph DB entirely — SQLite recursive CTEs handle all hierarchy/dependency needs.
+**Recommended stack additions:** flutter_animate ^4.5.2, animations ^2.1.1, fl_chart ^1.1.1, confetti ^0.8.0, percent_indicator ^4.2.5, gap ^3.0.1
 
-**Architecture:** Feature-first Clean Architecture (inbox/clarify/organize/engage). GTD pipeline as finite state machine. MCP dual-role (client for LLM calls, server for agent access). Single SQLite engine for relational + vector, but separate DB files (tasks.db, vectors.db). CRDT operation-log sync over iCloud/Syncthing.
+**Architecture:** New `lib/features/review/` module with Riverpod state machine + Drift persistence; cross-cutting `lib/core/animations/` and `lib/core/theme/` extensions for visual polish — no structural changes to existing architecture.
 
-**Top pitfalls:** (1) iCloud sync is architecturally broken for app data — must design CRDT from Phase 1 or face rewrite. (2) Flutter Linux is least stable platform — budget 30%+ extra QA. (3) GTD apps die when users lose trust — zero-friction capture and explicit Clarify step are non-negotiable. (4) AI will hallucinate subtasks — suggest-not-commit pattern mandatory. (5) sqlite_vector is very new (Feb 2026) — have fallback plan. (6) Eisenhower+GTD cognitive overload — use progressive disclosure, Eisenhower as sort order not visible matrix.
+**Top pitfalls:**
+1. **Theme change cascade breaks 34 files** — Capture golden test baselines before ANY changes; modify AppTheme top-down, not individual widgets
+2. **Weekly Review reads stale data across 5 GTD lists** — Build review-specific aggregate providers with live Riverpod streams; persist each step immediately
+3. **Animation performance diverges Linux (Skia) vs macOS (Impeller)** — Test on Linux first; keep transitions ≤300ms; batch list stagger to ≤10 items
 
-**Suggested phases:** (1) Foundation — data model, database, CRDT schema, project scaffold. (2) GTD Pipeline — capture, clarify, organize, engage without AI. (3) Context+Eisenhower — the differentiating hybrid view. (4) Sync — CRDT operation log, iCloud/Syncthing, conflict resolution. (5) AI Integration — LLM providers, task breakdown, smart capture, review assistant. (6) Vector/Semantic — embedding pipeline, semantic search, dedup. (7) Polish — theming, keyboard shortcuts, notifications, export, Linux QA.
+**Suggested phases:**
+1. Phase 6: Component Warmth + Spacing Foundation
+2. Phase 7: Animated Transitions + Completion Effects
+3. Phase 8: Weekly Review Core (Wizard + Dashboard)
+4. Phase 9: Review Enhancements + Final Polish
 
-**Confidence gaps:** sqlite_vector stability (MEDIUM — very new, 0 likes, segfault reports on sqlite-vec), drift_crdt maturity (MEDIUM — 16 likes, migration limitations), iCloud sync reliability (LOW — academic paper documents fundamental flaws), llm_dart stability (LOW-MEDIUM — pre-v1, unverified publisher).
+**Confidence:** HIGH | **Gaps:** Customizable review checklist deferred; exact wizard step UX needs design iteration during build
 </compact_summary>
 
 ## Executive Summary
 
-TaskGTD targets an unoccupied niche: a GTD-pure desktop app with AI capabilities, local-first architecture, and a warm Wunderlist-inspired design. Research confirms no competitor combines GTD pipeline + Eisenhower ranking + AI task breakdown + semantic search. The closest competitors are OmniFocus (Apple-only, no AI), Everdo (Linux but basic), and Nirvana (web-only, dated). The Context + Eisenhower hybrid — where GTD contexts filter *what you can do* and Eisenhower quadrants rank *what you should do* — is a genuinely novel UX pattern that should ship from day one.
+TaskGTD v1.1 delivers two tightly coupled capabilities: GTD's Reflect stage (the weekly review) and a visual polish pass that elevates the app from functional to delightful. Research confirms these are the right next step — David Allen calls the weekly review "the critical success factor" for GTD, and 78% of GTD users who do weekly reviews succeed versus 12% who skip them. The visual polish is equally strategic: the app's existing Material aesthetic feels clinical compared to benchmarks like Things 3 and Wunderlist, and the review wizard is the highest-visibility new feature to showcase improved visual quality.
 
-The recommended stack centers on Flutter desktop with Riverpod state management and Drift/SQLite for persistence. All four research streams (stack, features, architecture, pitfalls) agree: skip a separate graph database entirely — SQLite recursive CTEs handle task hierarchies and dependency graphs at personal-task-manager scale. The unified SQLite approach (relational + vector in one engine) simplifies sync dramatically. The most critical architectural decision is designing CRDT-based sync from Phase 1: the pitfalls research documents extensive evidence (academic papers, Obsidian/Joplin/Logseq bug reports) that iCloud file sync is fundamentally unreliable for structured data, and retrofitting CRDTs onto an existing schema is effectively a rewrite.
+The technical approach is low-risk. All five GTD lists the review needs (Inbox, Next Actions, Projects, Waiting For, Someday/Maybe) are already built as functional views. The review wizard wraps them with a Riverpod state machine and Drift persistence. Visual polish leverages Flutter's existing animation system augmented by 6 well-maintained packages (flutter_animate, animations, fl_chart, confetti, percent_indicator, gap) adding ~270KB total. No structural architecture changes are needed — just a new feature module and cross-cutting theme/animation extensions.
 
-The AI layer (LLM task breakdown, smart capture, review assistant, MCP server) is strategically important but must be additive, not foundational. The core GTD pipeline — capture, clarify, organize, engage — must work flawlessly without any AI. AI enhances each step but users must never be blocked by AI unavailability. The BYO API key + Ollama fallback model ensures zero hosting costs while maintaining offline capability.
+The primary risks are: (1) theme changes cascading across 34 files with hardcoded AppColors references, mitigated by golden test baselines and top-down ThemeData changes; (2) stale data during the multi-step review wizard when CRDT sync runs every 30 seconds, mitigated by live Riverpod providers with review-specific wrappers; and (3) animation performance diverging between macOS (Impeller) and Linux (Skia), mitigated by testing on Linux first and keeping transitions under 300ms.
 
 ## Key Findings
 
-### Recommended Stack
+### Recommended Stack Additions
 
-| Technology | Purpose | Confidence | Risk |
-|------------|---------|------------|------|
-| **Flutter 3.38+ / Dart 3.10+** | Desktop UI framework (Linux + macOS) | HIGH | Linux stability (CP-2) |
-| **Riverpod 3.x** | State management | HIGH | None significant |
-| **Drift 2.x + SQLite** | Primary database, reactive streams | HIGH | None significant |
-| **sqlite_vector 0.9.x** | Vector search in SQLite | MEDIUM | Very new (Feb 2026), low adoption, potential segfaults |
-| **llm_dart 0.10.x** | Unified LLM API client | LOW-MEDIUM | Pre-v1, unverified publisher |
-| **mcp_dart 2.0** | MCP protocol (client + server) | HIGH | None significant |
-| **ollama_dart 1.2.x** | Local LLM integration | HIGH | None significant |
-| **drift_crdt 2.2.x** | CRDT conflict resolution | MEDIUM | Small community (16 likes), migration limitations |
-| **window_manager 0.5.x** | Window management | HIGH | Mature (1.1k likes) |
-| **freezed 2.x** | Immutable data classes | HIGH | None significant |
+| Package | Version | Purpose | Impact |
+|---------|---------|---------|--------|
+| **flutter_animate** | ^4.5.2 | Declarative animation effects: list stagger, fade, scale, shimmer | ~50KB, 4.1k likes, gskinner quality |
+| **animations** | ^2.1.1 | Material motion page transitions (SharedAxisTransition, FadeThroughTransition) | ~30KB, official Flutter team |
+| **fl_chart** | ^1.1.1 | Dashboard charts (pie, bar) for weekly review statistics | ~150KB, 7.0k likes |
+| **confetti** | ^0.8.0 | Task/review completion celebration effects | ~20KB, lightweight |
+| **percent_indicator** | ^4.2.5 | Circular/linear progress for review wizard step completion | ~15KB |
+| **gap** | ^3.0.1 | Semantic spacing in Flex layouts, replacing verbose SizedBox patterns | ~5KB |
 
-**Key decision: No graph DB.** All four researchers agree SQLite recursive CTEs handle task dependencies and project hierarchies. Adding a graph DB would double sync complexity for no measurable benefit at personal-task-manager scale (<50K tasks).
+**Already available (no new deps needed):** Flutter built-in Stepper (wizard flow), go_router CustomTransitionPage (route transitions), AnimatedContainer/Switcher/Opacity (implicit animations), flex_color_scheme ThemeExtensions (warmth tokens).
 
-**Fallback plan for sqlite_vector:** If it proves unstable, fall back to sqlite-vec (brute-force, works for <10K tasks) or ObjectBox (mature HNSW, but adds second DB engine).
+**Explicitly avoid:** Lottie/Rive (heavy runtime, overkill for UI polish), simple_animations (overlaps flutter_animate), wizard_stepper/flutter_wizard (immature, wrong state management), motor (unnecessary abstraction).
 
 ### Expected Features
 
-**v1 — "GTD That Works" (24 features):**
-- Full GTD pipeline: Inbox + Quick Capture, Inbox Processing (Clarify), Projects, Contexts (first-class), Next Actions
-- Context + Eisenhower hybrid view (core differentiator — ship from day one)
-- Due dates, defer/start dates, recurring tasks, subtasks, tags, notes
-- Someday/Maybe, Waiting For, Areas of Responsibility, Logbook
-- Search (keyword), keyboard shortcuts, drag-and-drop, undo
-- Dark mode + warm theming, data export, notifications
-- File-level sync (iCloud + Syncthing), CRDT conflict resolution
+**Must-Have (table stakes):**
+- Guided 5-step weekly review wizard (Empty Inbox → Review Next Actions → Review Projects → Review Waiting For → Review Someday/Maybe)
+- Review progress indicator (step X of 5, estimated time)
+- Dashboard/overview mode (system health at a glance: stale projects, inbox count, orphaned tasks)
+- Page transitions (smooth animated navigation, not jarring cuts)
+- Task completion animation (checkbox fill + strikethrough sweep + row fade-collapse)
+- Consistent spacing/typography across all views
+- Warm component styling (rounded corners, soft shadows, warm color palette)
 
-**v1.x — "AI-Powered GTD" (10 features):**
-- VectorDB + semantic search, semantic dedup detection
-- AI smart capture, AI task breakdown, AI review assistant
-- Basic review view, conflict resolution UI
-- Energy level tags, time estimates
+**Should-Have (differentiators):**
+- Review streak tracking ("12 consecutive reviews" — encourages the habit)
+- Review-time quick capture (capture thoughts without leaving review flow)
+- Project health indicators (traffic-light: has next action? stalled?)
+- Staggered list animations (Things 3-inspired cascade entry)
+- Completion celebration (confetti for inbox zero, review complete)
+- Weekly review summary (what changed during review session)
+- Keyboard-driven review flow (PgUp/PgDown between steps)
 
-**v2+ — "AI-Native Productivity":**
-- AI project planning, AI memory, MCP server, advanced review, templates, focus mode, custom filters, NLP editing, plugin system, import tools
-
-**Anti-features (explicitly excluded):** Kanban boards, collaboration, time tracking, habit tracking, calendar view, infinite nesting, custom fields, Gantt charts, web version, gamification, email integration.
+**Defer (v2+):**
+- AI review assistant
+- Calendar integration in review
+- Review analytics/trends over time
+- Sound effects (Linux audio unreliable)
+- Per-project review intervals
+- Customizable review checklist (nice but not essential for v1.1)
+- Gamification beyond streaks
 
 ### Architecture Approach
 
-**Pattern:** Feature-first Clean Architecture (Presentation → Domain → Data) with Riverpod state management.
+**New module:** `lib/features/review/` follows existing feature structure (data → domain → presentation). ReviewRepository for Drift persistence, ReviewWizard Riverpod notifier as state machine, review-specific aggregate providers wrapping existing task/project providers.
 
-**GTD as Finite State Machine:** Task states (inbox → clarified → organized → active → completed) with typed transitions. Invalid transitions are prevented at the domain level.
+**Cross-cutting extensions:**
+- `lib/core/theme/spacing.dart` — centralized spacing constants (4, 8, 12, 16, 24, 32, 48)
+- `lib/core/theme/app_theme_extensions.dart` — ThemeExtension for warmth tokens (border radius, shadows, card padding)
+- `lib/core/animations/page_transitions.dart` — reusable FadeThrough and SharedAxis transition builders
+- `lib/core/animations/list_animations.dart` — flutter_animate stagger helpers
+- `lib/core/widgets/` — warm_card, warm_button, animated_task_list shared components
 
-**Project structure:**
-- `lib/features/` — inbox, clarify, organize, engage, projects, search, settings
-- `lib/core/` — database, sync, AI, vector, theme, routing
-- Each feature has domain/data/presentation layers
-
-**Database strategy:** Separate SQLite files from day one:
-- `tasks.db` — core task/project data (small, frequently synced)
-- `vectors.db` — embeddings (large, rebuildable, infrequently synced)
-- `settings.db` — user preferences
-- `ai_memory.db` — AI context/history
-
-**Sync architecture:** Custom CRDT operation log (Tonsky's file-per-device pattern). Each device writes to its own directory; file sync (iCloud/Syncthing) replicates between devices; merge engine applies CRDT resolution. Never sync the raw SQLite file.
-
-**AI integration:** MCP dual-role — client (calling LLMs for task breakdown/capture) and server (exposing task data to external AI agents). LLM provider abstraction via llm_dart. Graceful degradation: Cloud LLM → Ollama → Cached → Manual.
+**Key architectural decisions:**
+- Review wizard state in `@Riverpod(keepAlive: true)` notifier — survives navigation, persists to Drift
+- Review added as StatefulShellBranch in go_router (indexedStack preserves state)
+- Live providers, not snapshots — review shows current data as CRDT sync updates arrive
+- Theme changes via ThemeData/FlexSubThemesData top-down, not per-widget bottom-up
 
 ### Critical Pitfalls
 
-| ID | Pitfall | Severity | Phase Impact |
-|----|---------|----------|--------------|
-| **CP-1** | iCloud sync is architecturally broken for app data — academic paper documents it, Obsidian/Joplin/Logseq all have data loss issues | CRITICAL | Must design CRDT from Phase 1; retrofitting = rewrite |
-| **CP-2** | Flutter Linux desktop is least stable — segfaults, blank windows, X11 freezes, snap build failures | HIGH | Budget 30%+ extra QA; test 3+ distros from first build |
-| **CP-3** | GTD apps fail when users lose trust — leaky capture, vague next actions, zombie Someday/Maybe | CRITICAL | Zero-friction capture and explicit Clarify step are non-negotiable |
-| **CP-4** | AI task breakdown will hallucinate subtasks — 5-30% incorrect outputs | HIGH | Suggest-not-commit pattern; never auto-create tasks |
-| **UX-1** | Eisenhower + GTD creates cognitive overload | HIGH | Progressive disclosure; Eisenhower as sort order, not visible matrix |
-| **PT-3** | sqlite-vec storage bloat (3.7GB for 80K rows) | MEDIUM | Separate vectors.db; periodic rebuild; 384-dim embeddings |
-| **TD-1** | Single SQLite file for everything becomes unsyncable/unrecoverable | CRITICAL | Separate DB files from start |
-| **SM-1** | API keys stored in plain text | HIGH | flutter_secure_storage from day one |
-| **IG-4** | sqlite_vector extension loading fails per-platform | MEDIUM | Bundle pre-compiled binaries; pure-Dart fallback |
-| **PT-1** | SQLite locking blocks Flutter UI | HIGH | NativeDatabase.createInBackground; WAL mode; read pools |
+| # | Pitfall | Severity | Mitigation |
+|---|---------|----------|------------|
+| 1 | **Theme change cascade** — modifying AppColors/AppTheme ripples across 34 files, 490+ references | HIGH | Golden test baselines before any changes; work top-down from AppTheme; one component category per commit; test dark mode after every change |
+| 2 | **Weekly Review stale data** — 30-second CRDT sync changes data under the wizard | HIGH | Live Riverpod providers (not snapshots); review-specific aggregate providers; persist each step immediately; handle "list changed mid-step" with indicators |
+| 3 | **Linux vs macOS animation divergence** — Skia (Linux) drops frames where Impeller (macOS) is smooth | HIGH | Test on Linux first; keep transitions ≤300ms; batch stagger to ≤10 visible items; profile with `flutter run --profile` |
+| 4 | **Wizard state lost on navigation** — ephemeral State/AutoDispose clears on route change | MEDIUM | `keepAlive: true` Riverpod notifier; Drift persistence; StatefulShellBranch preserves widget tree; guard undo stack |
+| 5 | **Visual polish scope creep** — "one more tweak" syndrome, no natural stopping point | MEDIUM | Written done-criteria per widget before starting; 2-hour time-box per widget; don't refactor AppColors pattern (that's tech debt, not polish) |
+
+**Additional risks:** Keyboard shortcuts breaking during page transitions (test full shortcut matrix after each transition change), TaskRow animation conflict with existing SingleTickerProviderStateMixin (use parent widget for list animations, not per-row controllers), hardcoded isDark patchwork (fix all instances per file or none).
 
 ## Implications for Roadmap
 
-### Suggested Phase Structure
+### Phase 6: Component Warmth + Spacing Foundation
+**Rationale:** Must come first because every subsequent phase benefits from the warmer foundation. Theme changes are the highest-risk visual work (34 files affected) — isolating them lets us capture golden test baselines and validate before layering animations and features on top. This is also the fastest path to visible improvement.
+**Delivers:**
+- Warm color palette (off-white backgrounds, warm grays, no pure black/white)
+- Rounded corners on cards (12-16px), buttons (8-12px), inputs (8px), dialogs (16-20px)
+- Soft shadow system replacing Material's harsh elevation
+- Centralized spacing constants + audit of all views for consistency
+- ThemeExtension infrastructure for warmth tokens
+- Button, card, and input restyling (less Material, more Wunderlist)
+- Typography refinement (consistent type scale, line heights)
+- Empty state improvements with encouraging copy
 
-**Phase 1: Foundation + Data Model**
-*Goal:* A running Flutter desktop app with the database schema, CRDT-ready columns, and project scaffold.
-*Delivers:* App launches on Linux and macOS. SQLite database created with all GTD entity tables (tasks, projects, contexts, tags, areas). CRDT metadata columns (HLC timestamps, device IDs) baked in from the start. Separate DB files for tasks vs vectors vs settings. Basic navigation shell.
-*Addresses:* TD-1 (separate DBs), CP-1 (CRDT schema from day one), PT-1 (background isolates, WAL mode), CP-2 (Linux launch verification).
-*Rationale:* CRDT schema must be present from the very first migration. Adding HLC columns and device IDs later requires migrating all existing data. This phase validates Flutter desktop works on both platforms before investing in features.
+### Phase 7: Animated Transitions + Completion Effects
+**Rationale:** Animations build on the warm foundation. Page transitions must be added before the review wizard (which needs SharedAxisTransition between steps). Task completion animation is the "most important micro-interaction" — it should be polished before the review wizard showcases it during the review flow.
+**Delivers:**
+- Page transitions: FadeThrough for lateral navigation, SharedAxis for drill-down
+- Task completion animation: checkbox scale-fill → text strikethrough sweep → row fade-collapse
+- Staggered list entrance animations (flutter_animate, 80ms interval, 5-10 visible items max)
+- Completion celebration effects (confetti on inbox zero, configurable)
+- Smooth scrolling tuning (platform-specific scroll physics)
+- Hover state warmth (background color transition, not Material ripple)
 
-**Phase 2: GTD Pipeline (No AI)**
-*Goal:* A complete, working GTD workflow — capture through engage — without any AI features.
-*Delivers:* Quick Capture with global hotkey. Explicit Clarify step (the decision tree UI). Organize: assign contexts, projects, Eisenhower quadrant, due/defer dates, tags. Engage: view active tasks filtered by context, sorted by Eisenhower. Someday/Maybe, Waiting For, Logbook. Subtasks, recurring tasks, notes. Keyword search.
-*Addresses:* CP-3 (GTD trust — the pipeline must work perfectly without AI), UX-4 (explicit Clarify step), UX-2 (inbox anxiety).
-*Rationale:* Feature research emphasizes the core GTD pipeline must work without AI before layering AI on top. This is the "GTD That Works" foundation. If this phase isn't solid, nothing else matters.
+### Phase 8: Weekly Review Core (Wizard + Dashboard)
+**Rationale:** The flagship feature of v1.1. Depends on warm components (Phase 6) and animated transitions (Phase 7) to look and feel right. All underlying GTD views are already built — the review wraps them.
+**Delivers:**
+- 5-step guided review wizard (Inbox zero → Next Actions → Projects → Waiting For → Someday/Maybe)
+- Review progress indicator (step X/5 with percent_indicator)
+- Per-step review content with mark-complete and skip capabilities
+- Wizard state machine (Riverpod notifier + Drift persistence, survives navigation)
+- Dashboard overview mode (system health: inbox count, stale projects, overdue items, orphaned tasks)
+- fl_chart dashboard visualizations (completion pie, category breakdown)
+- Review scheduling (configurable review day, badge when due)
+- Review-time quick capture overlay (capture without leaving review flow)
+- Project health indicators (has next action? stalled? traffic-light)
 
-**Phase 3: Context + Eisenhower Hybrid View**
-*Goal:* The core UX differentiator ships and feels intuitive.
-*Delivers:* Context-filtered views where Eisenhower quadrant drives sort order. Progressive disclosure — Eisenhower ranking is implicit (priority-sorted list), not an overwhelming 2×2 matrix. Default priority assignment (Q2: Important, Not Urgent). The "pick your context, see what matters" workflow.
-*Addresses:* UX-1 (cognitive overload — progressive disclosure), the core innovation identified in all research.
-*Rationale:* This is what makes TaskGTD different from every competitor. Must ship early to validate the hypothesis. Could be folded into Phase 2 if scope allows, but keeping separate ensures it gets the UX attention it deserves.
-
-**Phase 4: Sync Infrastructure**
-*Goal:* Two devices can edit tasks independently (including offline) and converge to a consistent state.
-*Delivers:* CRDT operation log (file-per-device pattern). iCloud Drive adapter (macOS). Syncthing adapter (Linux/cross-platform). Conflict detection and auto-resolution. Conflict UI for unresolvable cases. Rolling backups of DB state.
-*Addresses:* CP-1 (iCloud unreliability — CRDT merge, never sync raw SQLite), TD-4 (offline testing).
-*Rationale:* Sync is the hardest technical challenge. The CRDT schema was designed in Phase 1 — this phase builds the sync engine on top. Placed before AI because sync bugs corrupt data; AI bugs just produce bad suggestions.
-
-**Phase 5: AI Integration**
-*Goal:* AI enhances every GTD step without ever blocking it.
-*Delivers:* BYO API key setup wizard with validation and cost estimation. Ollama local model detection and fallback. AI smart capture (paste messy text → extracted tasks). AI task breakdown (suggest-not-commit pattern). AI review assistant (flag stale tasks, suggest re-prioritization). AI-assisted clarification suggestions. Secure API key storage.
-*Addresses:* CP-4 (hallucination — suggest-not-commit), IG-1 (Ollama availability), IG-2 (API key UX), SM-1 (key security), SM-3 (privacy warnings for cloud LLM).
-*Rationale:* AI features build on the working GTD pipeline from Phases 2-3. The graceful degradation chain (Cloud → Ollama → Manual) ensures the app never breaks when AI is unavailable.
-
-**Phase 6: Semantic Search + Vector**
-*Goal:* Users find tasks by meaning, not just keywords, and get warned about duplicates.
-*Delivers:* Embedding pipeline (generate on task create/edit, store in vectors.db). Semantic search replacing keyword search as primary. Duplicate detection ("You already have a similar task"). Model versioning for future embedding model migration. DB size monitoring.
-*Addresses:* PT-3 (vector storage bloat — separate DB, 384-dim, periodic rebuild), TD-3 (embedding model lock-in — store model ID), IG-4 (extension loading — fallback plan), PT-2 (embedding blocks UI — background isolate).
-*Rationale:* Depends on AI integration (Phase 5) for embedding generation. Separated from AI phase because vector search has distinct technical risks (sqlite_vector maturity, storage management) that benefit from focused attention.
-
-**Phase 7: Polish + Platform Hardening**
-*Goal:* The app feels polished, professional, and reliable on both platforms.
-*Delivers:* Wunderlist-inspired warm theming (flex_color_scheme). Comprehensive keyboard shortcuts. Drag-and-drop reordering. Multi-level undo. OS-native notifications. Data export (JSON). System tray integration. Linux multi-distro testing (Ubuntu, Fedora, Arch × X11/Wayland). AppImage/Flatpak distribution. Crash recovery. Startup time optimization.
-*Addresses:* CP-2 (Linux stability — multi-distro QA), PT-4 (startup time), IG-3 (desktop plugin gaps).
-*Rationale:* Polish comes last because it's applied to stable features. Linux QA is in this phase because it requires testing the complete app, not individual features.
+### Phase 9: Review Enhancements + Final Polish
+**Rationale:** Layer differentiating features after the core review is solid. Streak tracking, summary, and keyboard navigation make the review habit-forming. Final cross-platform validation ensures everything works together.
+**Delivers:**
+- Review streak tracking ("12 consecutive reviews", streak break warning)
+- Post-review summary screen (items processed, tasks completed, projects reviewed)
+- Keyboard-driven review flow (PgUp/PgDown, Enter to advance, Tab within step)
+- Dark mode audit (fix isDark patchwork per-file, before/after screenshots)
+- Cross-platform animation QA (Linux Skia + macOS Impeller, 60fps verification)
+- Focus indicators and accessibility polish
+- Final "looks done but isn't" checklist verification
 
 ### Phase Ordering Rationale
 
-```
-Phase 1: Foundation → Phase 2: GTD Pipeline → Phase 3: Eisenhower Hybrid
-                                                        ↓
-Phase 7: Polish ← Phase 6: Vector/Semantic ← Phase 5: AI ← Phase 4: Sync
-```
+The order follows strict dependency chains and risk mitigation:
 
-**Why this order:**
-1. **Foundation before everything** — CRDT schema must exist from the first migration
-2. **GTD Pipeline before AI** — the core workflow must work perfectly without AI (feature research is emphatic on this)
-3. **Eisenhower early** — the core differentiator, validates the product hypothesis before investing in sync/AI
-4. **Sync before AI** — sync bugs corrupt data (catastrophic); AI bugs produce bad suggestions (recoverable)
-5. **AI before Vector** — vector search depends on embedding generation which requires LLM provider infrastructure
-6. **Polish last** — applied to the complete, stable feature set
+1. **Component Warmth first** — Highest-risk visual work (cascading theme changes across 34 files). Must be isolated and validated with golden tests before anything else touches the UI. Every subsequent phase benefits from the warm foundation.
+
+2. **Animations second** — Page transitions and completion effects are infrastructure that the review wizard needs. SharedAxisTransition powers wizard step changes; FadeThroughTransition powers page navigation. Building these as reusable utilities before the review means the review gets them "for free."
+
+3. **Review Core third** — The flagship feature. Depends on both warm components and animated transitions to deliver the intended UX. Building it after visual infrastructure means review pages look polished from first implementation, not retrofitted.
+
+4. **Review Enhancements last** — Streak, summary, and keyboard flow are differentiators that layer on a working review. Polish and cross-platform QA wrap the milestone.
 
 ### Research Flags
 
-| Phase | Flag | Action |
-|-------|------|--------|
-| Phase 1 | drift_crdt migration limitations | Evaluate if custom HLC columns on plain Drift are safer than drift_crdt dependency |
-| Phase 1 | Flutter Linux launch reliability | Smoke-test on 3 distros before proceeding; if launch fails, investigate immediately |
-| Phase 4 | iCloud sync strategy | May need to test file-per-device pattern on actual iCloud before committing to the approach |
-| Phase 5 | llm_dart stability | If pre-v1 API breaks, fall back to separate openai_dart + ollama_dart packages |
-| Phase 6 | sqlite_vector maturity | If extension fails to load or segfaults, fall back to sqlite-vec (brute-force) or defer semantic search |
-| Phase 6 | Vector storage growth | Monitor DB size during development; if bloat is severe, investigate binary quantization early |
-| Phase 7 | Linux Wayland support | Flutter's Wayland support is improving but not guaranteed stable; X11 may be the safe default |
+| Phase | Research Status | Notes |
+|-------|----------------|-------|
+| Phase 6: Component Warmth | **Standard patterns** | FlexColorScheme ThemeExtension is well-documented. Gap package is straightforward. Main risk is cascade scope, not technical unknowns. |
+| Phase 7: Animations | **Standard patterns, Linux flag** | flutter_animate and animations packages have strong docs. **Flag:** Must verify flutter_animate stagger performance on Linux/Skia early — if >10 items causes jank, need fallback strategy. |
+| Phase 8: Review Core | **Standard patterns** | Riverpod state machine, Drift persistence, Stepper widget — all well-documented. **Flag:** Exact UX of per-project review step (one-at-a-time vs list) needs design iteration during build. |
+| Phase 9: Enhancements | **Standard patterns** | Streak tracking is simple date math. Keyboard navigation follows existing ShellPage pattern. Dark mode audit is systematic, not research-dependent. |
 
 ## Confidence Assessment
 
-| Area | Confidence | Rationale |
-|------|-----------|-----------|
-| Flutter desktop (macOS) | HIGH | Stable since Flutter 3.0, used in production apps |
-| Flutter desktop (Linux) | MEDIUM | Stable but documented P2 issues with X11/Wayland, GPU drivers |
-| Riverpod + Drift | HIGH | Community consensus, excellent docs, battle-tested |
-| SQLite for all storage | HIGH | Universal, proven, single-file simplicity |
-| Skip graph DB | HIGH | All 4 research streams agree; recursive CTEs sufficient |
-| GTD pipeline UX | HIGH | Well-documented methodology, clear competitor analysis |
-| Context + Eisenhower hybrid | HIGH (concept), MEDIUM (UX) | Novel — no competitor does this, so no validation data |
-| CRDT sync design | MEDIUM | Proven pattern (Tonsky), but drift_crdt is immature and iCloud is unreliable |
-| sqlite_vector | LOW-MEDIUM | Very new (Feb 2026), 0 likes, segfault reports on related sqlite-vec |
-| llm_dart | LOW-MEDIUM | Pre-v1, unverified publisher, but functional and actively maintained |
-| AI task breakdown quality | MEDIUM | LLMs are capable but hallucination is documented; UX patterns can mitigate |
-| MCP integration | HIGH | mcp_dart 2.0 is solid, official Flutter docs reference MCP server |
-| iCloud sync reliability | LOW | Academic paper + multi-app evidence of fundamental flaws |
-| File-level sync (Syncthing) | HIGH | Proven, reliable, well-understood |
+| Area | Confidence | Notes |
+|------|------------|-------|
+| Stack additions | HIGH | All 6 packages verified on pub.dev with high like counts, active maintenance, desktop support |
+| Weekly review feature set | HIGH | GTD weekly review is extensively documented (David Allen, FacileThings, OmniFocus). Clear feature boundaries. |
+| Architecture approach | HIGH | Extends existing patterns (Riverpod + Drift + go_router). No new architectural concepts. |
+| Visual polish scope | MEDIUM | "Warm enough" is subjective. Mitigated by explicit done-criteria per component and time-boxing. |
+| Animation performance (Linux) | MEDIUM | Skia rendering is the harder target. flutter_animate is well-tested but stagger performance with 100+ items needs real profiling. |
+| Phase estimates | MEDIUM | Standard depth roadmap. Visual polish has unbounded scope risk — the time-box discipline in pitfalls is the mitigation. |
 
-### Gaps to Address
+## Gaps to Address
 
-1. **sqlite_vector vs sqlite-vec real-world testing** — Need to load the extension in a Flutter desktop app on both platforms and run vector operations before committing. The Feb 2026 release date and 0 pub.dev likes are concerning.
-2. **drift_crdt migration story** — drift_crdt warns about migration limitations. Need to evaluate whether custom HLC columns on plain Drift tables are more reliable than the drift_crdt abstraction.
-3. **iCloud file-per-device pattern validation** — The CRDT operation log pattern is proven in theory (Tonsky), but needs testing with actual iCloud Drive behavior (eviction, throttling, conflict handling).
-4. **Eisenhower UX validation** — The Context + Eisenhower hybrid is novel but unproven. Need user testing early (Phase 3) to validate the progressive disclosure approach works.
-5. **Ollama model availability on Linux** — Need to verify which embedding models run well on consumer hardware (8GB RAM minimum). nomic-embed-text at 270MB may be too heavy for some users.
-6. **Flutter Linux distribution strategy** — Snap has issues on non-Ubuntu. AppImage and Flatpak need evaluation as primary Linux distribution channels.
+- **Built-in Stepper adequacy:** Could not fully evaluate whether Flutter's Stepper widget supports the exact UX desired for weekly review without prototyping. Recommendation: time-box Stepper evaluation to 2-4 hours, have custom PageView + indicator fallback ready.
+- **Linux Wayland rendering performance:** Confetti and stagger animations untested on Wayland with software rendering. Flag for QA during Phase 9.
+- **Reduce motion accessibility:** Need to verify how Flutter desktop surfaces OS-level "reduce motion" settings on Linux (macOS is `MediaQuery.disableAnimations`). May need manual setting.
+- **Font warm-up:** Researched rounded sans-serif fonts (Nunito, Quicksand) for Wunderlist warmth but did not evaluate integration with flex_color_scheme. Lower priority — can ship with current font.
+- **Customizable review checklist:** Deferred to v2+ per feature research. Nice but not essential for v1.1 launch.
 
 ## Sources
 
-### Stack Research
-- Context7: Flutter desktop docs, Drift docs, Riverpod 3.x docs, ObjectBox docs
-- pub.dev: sqlite_vector 0.9.85, llm_dart 0.10.6, mcp_dart 2.0.0, ollama_dart 1.2.0, drift_crdt 2.2.2, window_manager 0.5.1
-- Community: "Best Flutter State Management 2026" (foresightmobile.com), "State of Vector Search in SQLite" (Marco Bambini)
+### Primary (HIGH confidence)
+- **Codebase analysis:** 34 files with AppColors refs, 23 with isDark branching, 28 animation call sites, 7 CRDT-synced tables, 907-line TaskRow with 1200ms completion animation
+- **Flutter official:** flutter.dev docs, Context7-verified animation/theme/routing patterns
+- **Package docs:** pub.dev for flutter_animate (4.1k likes), animations (6.8k, flutter.dev publisher), fl_chart (7.0k), confetti (1.5k), percent_indicator (2.7k), gap (995)
+- **GTD methodology:** David Allen's 11-step weekly review (gettingthingsdone.com), Episode #314, Super Productivity blog
+- **Competitor analysis:** OmniFocus 4 Review perspective, FacileThings 10-step wizard, Things 3 design principles (MacStories, Wired, Cultured Code)
+- **go_router:** Context7 /websites/pub_dev_packages_go_router (CustomTransitionPage integration)
 
-### Feature Research
-- Official docs: OmniFocus 4 Reference Manual, Todoist Features, TickTick, Nirvana Quick Guide, Everdo, GTG
-- Reviews: Asian Efficiency Best GTD Apps 2026, PCMag Reviews (Things 3, Todoist), ToolFinder 2026
-- GTD methodology: ProductivityStack GTD Guide, Super Productivity Next Actions Guide
-
-### Architecture Research
-- Flutter Official Architecture Guide (docs.flutter.dev)
-- Context7: Riverpod, BLoC, Drift, mcp_dart (595 snippets), LangChain.dart (1178 snippets)
-- sqlite-vector GitHub (sqliteai/sqlite-vector)
-- Tonsky's CRDT file sync pattern (tonsky.me)
-- codewithandrea.com Flutter project structure
-
-### Pitfalls Research
-- Academic: Borrill "Why iCloud Fails" (arxiv 2602.19433v2, Feb 2026), Meta HalluLens (Apr 2025), MIT CSAIL CRDT integrity (PaPoC 2022)
-- Flutter tracker: #169470, #170937, #178977, #180729, #180614 (all Linux-specific)
-- sqlite-vec issues: #220 (VACUUM bloat), #245 (segfault on insert)
-- Community: Carlo Zottmann iCloud deep dive, "Why GTD Fails" (smartremotegigs.com), Addy Osmani on AI productivity
-- App-specific: Obsidian LiveSync #553, Joplin #12777, Logseq #10499 (all iCloud sync failures)
+### Secondary (MEDIUM confidence)
+- **Design benchmarks:** Wunderlist design analysis (Vishnu Dileesh), Not Boring "World's Most Satisfying Checkbox", Superlist launch coverage (The Verge)
+- **Performance:** State of Flutter 2026 (Impeller/Skia status), Flutter 3.35/3.41 thread merge notes
+- **UX patterns:** Micro-interaction patterns 2025 (Medium, bricxlabs, eleken), multi-step form state management in Flutter
+- **GTD usage data:** 78% success rate for weekly reviewers vs 12% for non-reviewers (downloadchaos.com survey, n=127)
+- **Visual regression testing:** Golden test methodology (solguruz.com, vibe-studio.ai)
