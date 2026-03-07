@@ -96,8 +96,8 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 
 ### Transitions & Motion
 
-- [ ] **MOT-01**: Page navigation uses smooth animated transitions (fade-through for lateral navigation, shared-axis for drill-down) at 250-300ms
-- [ ] **MOT-02**: Task completion shows a satisfying multi-stage animation (checkbox fill, text strikethrough sweep, row fade-collapse)
+- [x] **MOT-01**: Page navigation uses smooth animated transitions (fade-through for lateral navigation, shared-axis for drill-down) at 250-300ms
+- [x] **MOT-02**: Task completion shows a satisfying multi-stage animation (checkbox fill, text strikethrough sweep, row fade-collapse)
 - [ ] **MOT-03**: List items animate on insert and remove with slide+fade effects
 - [ ] **MOT-04**: List items stagger-animate on view transitions with 50-80ms cascading delays
 - [ ] **MOT-05**: Inbox zero and review completion trigger a celebration effect (confetti/particle burst)
@@ -241,8 +241,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REV-06 | Phase 9 | Pending | TBD |
 | REV-07 | Phase 9 | Pending | TBD |
 | REV-08 | Phase 8 | Pending | TBD |
-| MOT-01 | Phase 7 | Pending | TBD |
-| MOT-02 | Phase 7 | Pending | TBD |
+| MOT-01 | Phase 7 | Complete | 07-01 |
+| MOT-02 | Phase 7 | Complete | 07-01 (pre-existing) |
 | MOT-03 | Phase 7 | Pending | TBD |
 | MOT-04 | Phase 7 | Pending | TBD |
 | MOT-05 | Phase 7 | Pending | TBD |
