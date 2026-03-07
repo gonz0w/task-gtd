@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:go_router/go_router.dart' hide NoTransitionPage;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/routing/page_transitions.dart';
+import 'package:task_gtd/core/theme/motion.dart';
 import 'package:task_gtd/features/areas/presentation/pages/area_dashboard_page.dart';
 import 'package:task_gtd/features/clarify/presentation/pages/clarify_page.dart';
 import 'package:task_gtd/features/contexts/presentation/pages/context_management_page.dart';
@@ -17,6 +18,35 @@ import 'package:task_gtd/features/tasks/presentation/pages/task_list_page.dart';
 import 'package:task_gtd/features/tasks/presentation/pages/waiting_for_page.dart';
 
 part 'app_router.g.dart';
+
+/// Returns a [FadeThroughPage] or [NoTransitionPage] depending on the
+/// system reduce-motion accessibility setting.
+///
+/// When reduce-motion is active, all page transitions use instant switch
+/// to respect the user's accessibility preference.
+Page<T> _fadeThroughOrNone<T>({
+  required BuildContext context,
+  required GoRouterState state,
+  required Widget child,
+}) {
+  if (shouldReduceMotion(context)) {
+    return NoTransitionPage<T>(key: state.pageKey, child: child);
+  }
+  return FadeThroughPage<T>(key: state.pageKey, child: child);
+}
+
+/// Returns a [SharedAxisPage] or [NoTransitionPage] depending on the
+/// system reduce-motion accessibility setting.
+Page<T> _sharedAxisOrNone<T>({
+  required BuildContext context,
+  required GoRouterState state,
+  required Widget child,
+}) {
+  if (shouldReduceMotion(context)) {
+    return NoTransitionPage<T>(key: state.pageKey, child: child);
+  }
+  return SharedAxisPage<T>(key: state.pageKey, child: child);
+}
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -47,8 +77,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/inbox',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const TaskListPage(section: 'Inbox'),
                 ),
               ),
@@ -59,8 +90,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/today',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const TaskListPage(section: 'Today'),
                 ),
               ),
@@ -71,8 +103,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/upcoming',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const TaskListPage(section: 'Upcoming'),
                 ),
               ),
@@ -83,8 +116,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/next-actions',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const NextActionsPage(),
                 ),
               ),
@@ -95,8 +129,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/someday',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const SomedayPage(),
                 ),
               ),
@@ -107,8 +142,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/waiting-for',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const WaitingForPage(),
                 ),
               ),
@@ -119,8 +155,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/logbook',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const LogbookPage(),
                 ),
               ),
@@ -133,8 +170,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/contexts',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const ContextManagementPage(),
                 ),
                 routes: [
@@ -143,8 +181,9 @@ GoRouter appRouter(Ref ref) {
                     pageBuilder: (context, state) {
                       final contextId =
                           state.pathParameters['contextId']!;
-                      return SharedAxisPage(
-                        key: state.pageKey,
+                      return _sharedAxisOrNone(
+                        context: context,
+                        state: state,
                         child: ContextViewPage(contextId: contextId),
                       );
                     },
@@ -158,8 +197,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/tags',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const TagManagementPage(),
                 ),
               ),
@@ -172,8 +212,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/clarify',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const ClarifyPage(),
                 ),
               ),
@@ -188,8 +229,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/projects',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const TaskListPage(section: 'Projects'),
                 ),
                 routes: [
@@ -198,8 +240,9 @@ GoRouter appRouter(Ref ref) {
                     pageBuilder: (context, state) {
                       final projectId =
                           state.pathParameters['projectId']!;
-                      return SharedAxisPage(
-                        key: state.pageKey,
+                      return _sharedAxisOrNone(
+                        context: context,
+                        state: state,
                         child: ProjectDetailPage(projectId: projectId),
                       );
                     },
@@ -213,8 +256,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/areas',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const TaskListPage(section: 'Areas'),
                 ),
                 routes: [
@@ -223,8 +267,9 @@ GoRouter appRouter(Ref ref) {
                     pageBuilder: (context, state) {
                       final areaId =
                           state.pathParameters['areaId']!;
-                      return SharedAxisPage(
-                        key: state.pageKey,
+                      return _sharedAxisOrNone(
+                        context: context,
+                        state: state,
                         child: AreaDashboardPage(areaId: areaId),
                       );
                     },
@@ -239,8 +284,9 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/settings',
-                pageBuilder: (context, state) => FadeThroughPage(
-                  key: state.pageKey,
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
                   child: const SettingsPage(),
                 ),
               ),

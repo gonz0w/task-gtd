@@ -51,6 +51,9 @@ abstract final class AppTheme {
       highlightColor: Colors.transparent,
       hoverColor: Colors.transparent,
 
+      // ── Warm Focus Color ───────────────────────────────────
+      focusColor: AppColors.warmAmber.withValues(alpha: 0.2),
+
       // ── WarmthTheme Extension ──────────────────────────────
       extensions: <ThemeExtension<dynamic>>[WarmthTheme.light()],
 
@@ -131,6 +134,7 @@ abstract final class AppTheme {
       ),
 
       // ── ListTile ───────────────────────────────────────────
+      // ListTile focus color uses ThemeData.focusColor (warm amber 20%)
       listTileTheme: ListTileThemeData(
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -218,7 +222,7 @@ abstract final class AppTheme {
         ),
       ),
 
-      // ── ElevatedButton — hover darkens, no ripple ──────────
+      // ── ElevatedButton — hover darkens, no ripple, warm focus ─
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith((states) {
@@ -233,13 +237,22 @@ abstract final class AppTheme {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(
+                color: AppColors.warmAmber.withValues(alpha: 0.6),
+                width: 2,
+              );
+            }
+            return BorderSide.none;
+          }),
           elevation: WidgetStateProperty.all(0),
           overlayColor: WidgetStateProperty.all(Colors.transparent),
           animationDuration: const Duration(milliseconds: 150),
         ),
       ),
 
-      // ── TextButton — hover shifts background ───────────────
+      // ── TextButton — hover shifts background, warm focus ───
       textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
           foregroundColor: WidgetStateProperty.all(AppColors.primary),
@@ -254,10 +267,19 @@ abstract final class AppTheme {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(
+                color: AppColors.warmAmber.withValues(alpha: 0.6),
+                width: 2,
+              );
+            }
+            return BorderSide.none;
+          }),
         ),
       ),
 
-      // ── OutlinedButton — hover shifts background ───────────
+      // ── OutlinedButton — hover shifts background, warm focus ─
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
           foregroundColor: WidgetStateProperty.all(AppColors.primary),
@@ -272,20 +294,38 @@ abstract final class AppTheme {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          side: WidgetStateProperty.all(
-            const BorderSide(color: AppColors.border),
-          ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(
+                color: AppColors.warmAmber.withValues(alpha: 0.6),
+                width: 2,
+              );
+            }
+            return const BorderSide(color: AppColors.border);
+          }),
         ),
       ),
 
-      // ── IconButton — hover shifts background ───────────────
+      // ── IconButton — hover shifts background, warm focus ───
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           overlayColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.hovered)) {
               return AppColors.primary.withValues(alpha: 0.08);
             }
+            if (states.contains(WidgetState.focused)) {
+              return AppColors.warmAmber.withValues(alpha: 0.12);
+            }
             return Colors.transparent;
+          }),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(
+                color: AppColors.warmAmber.withValues(alpha: 0.6),
+                width: 2,
+              );
+            }
+            return BorderSide.none;
           }),
         ),
       ),
@@ -373,6 +413,9 @@ abstract final class AppTheme {
       highlightColor: Colors.transparent,
       hoverColor: Colors.transparent,
 
+      // ── Warm Focus Color ───────────────────────────────────
+      focusColor: AppColors.warmAmber.withValues(alpha: 0.25),
+
       // ── WarmthTheme Extension ──────────────────────────────
       extensions: <ThemeExtension<dynamic>>[WarmthTheme.dark()],
 
@@ -453,6 +496,7 @@ abstract final class AppTheme {
       ),
 
       // ── ListTile — generous padding ────────────────────────
+      // ListTile focus color uses ThemeData.focusColor (warm amber 25%)
       listTileTheme: ListTileThemeData(
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -540,7 +584,7 @@ abstract final class AppTheme {
         ),
       ),
 
-      // ── ElevatedButton — hover lightens, no ripple ─────────
+      // ── ElevatedButton — hover lightens, no ripple, warm focus ─
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith((states) {
@@ -556,13 +600,22 @@ abstract final class AppTheme {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(
+                color: AppColors.warmAmber.withValues(alpha: 0.6),
+                width: 2,
+              );
+            }
+            return BorderSide.none;
+          }),
           elevation: WidgetStateProperty.all(0),
           overlayColor: WidgetStateProperty.all(Colors.transparent),
           animationDuration: const Duration(milliseconds: 150),
         ),
       ),
 
-      // ── TextButton — hover shifts background ───────────────
+      // ── TextButton — hover shifts background, warm focus ───
       textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
           foregroundColor:
@@ -578,10 +631,19 @@ abstract final class AppTheme {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(
+                color: AppColors.warmAmber.withValues(alpha: 0.6),
+                width: 2,
+              );
+            }
+            return BorderSide.none;
+          }),
         ),
       ),
 
-      // ── OutlinedButton — hover shifts background ───────────
+      // ── OutlinedButton — hover shifts background, warm focus ─
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
           foregroundColor:
@@ -597,20 +659,38 @@ abstract final class AppTheme {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          side: WidgetStateProperty.all(
-            const BorderSide(color: AppColors.darkBorder),
-          ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(
+                color: AppColors.warmAmber.withValues(alpha: 0.6),
+                width: 2,
+              );
+            }
+            return const BorderSide(color: AppColors.darkBorder);
+          }),
         ),
       ),
 
-      // ── IconButton — hover shifts background ───────────────
+      // ── IconButton — hover shifts background, warm focus ───
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           overlayColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.hovered)) {
               return AppColors.primaryLight.withValues(alpha: 0.08);
             }
+            if (states.contains(WidgetState.focused)) {
+              return AppColors.warmAmber.withValues(alpha: 0.12);
+            }
             return Colors.transparent;
+          }),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(
+                color: AppColors.warmAmber.withValues(alpha: 0.6),
+                width: 2,
+              );
+            }
+            return BorderSide.none;
           }),
         ),
       ),
