@@ -36,9 +36,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Tasks
 
-- [ ] **TSK-01**: User can create, read, update, and delete tasks
-- [ ] **TSK-02**: Tasks support due dates with overdue highlighting
-- [ ] **TSK-03**: Tasks support defer/start dates — hidden from views until the defer date arrives
+- [x] **TSK-01**: User can create, read, update, and delete tasks
+- [x] **TSK-02**: Tasks support due dates with overdue highlighting
+- [x] **TSK-03**: Tasks support defer/start dates — hidden from views until the defer date arrives
 - [ ] **TSK-04**: Tasks support natural language recurring schedules ("every Monday", "first of month", "every 2 weeks")
 - [ ] **TSK-05**: Tasks support one level of subtasks (checklists within tasks)
 - [ ] **TSK-06**: Tasks support markdown notes/descriptions for reference material
@@ -154,9 +154,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ORG-08 | Phase 2 | Pending | TBD |
 | ORG-09 | Phase 2 | Pending | TBD |
 | ORG-10 | Phase 2 | Pending | TBD |
-| TSK-01 | Phase 1 | Pending | TBD |
-| TSK-02 | Phase 1 | Pending | TBD |
-| TSK-03 | Phase 1 | Pending | TBD |
+| TSK-01 | Phase 1 | Complete | 01-03 |
+| TSK-02 | Phase 1 | Complete | 01-03 |
+| TSK-03 | Phase 1 | Complete | 01-03 |
 | TSK-04 | Phase 2 | Pending | TBD |
 | TSK-05 | Phase 1 | Pending | TBD |
 | TSK-06 | Phase 1 | Pending | TBD |
@@ -189,4 +189,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-03-06*
-*Last updated: 2026-03-07 after 01-01 completion (PLT-01, PLT-02 complete)*
+*Last updated: 2026-03-07 after 01-03 completion (TSK-01, TSK-02, TSK-03 complete)*

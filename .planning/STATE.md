@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 ## Current Position
 
 Phase: 1 of 5 (Foundation + Data Model)
-Plan: 2 of 5 in current phase
+Plan: 3 of 5 in current phase
 Status: Executing
-Last activity: 2026-03-07 — Completed 01-02-PLAN.md (navigation shell with GTD sidebar)
+Last activity: 2026-03-07 — Completed 01-03-PLAN.md (task CRUD pipeline and task list UI)
 
-Progress: [████░░░░░░] 8%
+Progress: [█████░░░░░] 12%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 2
-- Average duration: 14 min
-- Total execution time: 0.5 hours
+- Total plans completed: 3
+- Average duration: 13 min
+- Total execution time: 0.7 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation-data-model | 2/5 | 28 min | 14 min |
+| 01-foundation-data-model | 3/5 | 39 min | 13 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (23 min), 01-02 (5 min)
-- Trend: accelerating
+- Last 5 plans: 01-01 (23 min), 01-02 (5 min), 01-03 (11 min)
+- Trend: steady
 
 *Updated after each plan completion*
 
@@ -51,6 +51,10 @@ Recent decisions affecting current work:
 - [01-01]: Rounded checkboxes (borderRadius 10) for Wunderlist-style circular appearance
 - [01-02]: Custom sidebar widget over NavigationRail — NavigationRail doesn't support grouped headers
 - [01-02]: Riverpod @riverpod function provider for GoRouter (Ref, not legacy AppRouterRef)
+- [01-03]: Renamed TaskListNotifier to TaskMutations to avoid Riverpod codegen name collision
+- [01-03]: Freezed 3.x requires abstract class keyword for mixin-based codegen
+- [01-03]: CRDT HLC metadata filled with ISO8601 + 'local' nodeId until Phase 4 sync
+- [01-03]: Subtask counts computed via left-join in DAO, not denormalized columns
 
 ### Pending Todos
 
@@ -65,5 +69,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 01-02-PLAN.md
+Stopped at: Completed 01-03-PLAN.md
 Resume file: None

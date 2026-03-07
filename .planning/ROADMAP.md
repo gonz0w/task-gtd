@@ -35,7 +35,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 Plans:
 - [x] 01-01-PLAN.md — Flutter project scaffolding, Drift CRDT-ready database schema, warm theme
 - [x] 01-02-PLAN.md — Navigation shell with full GTD sidebar (go_router StatefulShellRoute)
-- [ ] 01-03-PLAN.md — Task CRUD pipeline (DAO, repository, providers, list view, overdue styling)
+- [x] 01-03-PLAN.md — Task CRUD pipeline (DAO, repository, providers, list view, overdue styling)
 - [ ] 01-04-PLAN.md — Task detail panel, subtask system, markdown notes editor (flutter_quill)
 - [ ] 01-05-PLAN.md — Detailed creation form, completion animation, tests, cross-platform verification
 
@@ -149,7 +149,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation + Data Model | 2/5 | In Progress | - |
+| 1. Foundation + Data Model | 3/5 | In Progress | - |
 | 2. GTD Pipeline | 0/0 | Not started | - |
 | 3. Context + Eisenhower Engage | 0/0 | Not started | - |
 | 4. Sync Infrastructure | 0/0 | Not started | - |
