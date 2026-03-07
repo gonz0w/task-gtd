@@ -271,6 +271,36 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
     return taskMap.values.toList();
   }
 
+  /// Watches tasks that became available within the last 24 hours.
+  ///
+  /// Returns tasks where deferDate is NOT null, deferDate <= now,
+  /// deferDate > now - 24 hours, not completed, not deleted.
+  /// These are tasks whose defer date arrived within the last 24 hours —
+  /// the "Became available today" set.
+  Stream<List<TaskWithSubtaskCounts>> watchNewlyAvailableTasks() {
+    final now = DateTime.now();
+    final twentyFourHoursAgo = now.subtract(const Duration(hours: 24));
+
+    final query = select(tasks).join([
+      leftOuterJoin(
+        subtasks,
+        subtasks.taskId.equalsExp(tasks.id) &
+            subtasks.isDeleted.equals(false),
+      ),
+    ])
+      ..where(tasks.isDeleted.equals(false))
+      ..where(tasks.isCompleted.equals(false))
+      ..where(tasks.deferDate.isNotNull())
+      ..where(tasks.deferDate.isSmallerOrEqualValue(now))
+      ..where(tasks.deferDate.isBiggerThanValue(twentyFourHoursAgo))
+      ..orderBy([
+        OrderingTerm.asc(tasks.eisenhowerQuadrant),
+        OrderingTerm.asc(tasks.dueDate),
+      ]);
+
+    return query.watch().map(_mapRowsToTaskWithSubtaskCounts);
+  }
+
   /// Watches a single task by its `id`.
   Stream<Task?> watchTaskById(String id) {
     return (select(tasks)

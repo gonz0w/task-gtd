@@ -98,6 +98,16 @@ class TaskRepository {
     );
   }
 
+  /// Watches tasks that became available within the last 24 hours.
+  ///
+  /// Returns tasks whose defer date arrived in the last 24 hours
+  /// (the "Became available today" set).
+  Stream<List<TaskModel>> watchNewlyAvailableTasks() {
+    return _taskDao.watchNewlyAvailableTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
   /// Watches project progress (total and completed task counts).
   Stream<ProjectProgress> watchProjectProgress(String projectId) {
     return _projectDao.watchProjectProgress(projectId);
