@@ -108,11 +108,12 @@ Plans:
   1. App data syncs between devices via iCloud (macOS) or Syncthing (Linux) using file-level sync — no backend server or user accounts required
   2. Concurrent edits on different devices resolve automatically via CRDT-based conflict resolution
   3. A device that goes offline and edits tasks independently merges correctly when reconnected
-**Plans**: TBD
+**Plans**: 3 plans in 3 waves
 
 Plans:
-- [ ] 04-01: TBD
-- [ ] 04-02: TBD
+- [ ] 04-01-PLAN.md — CRDT sync engine core (HLC service, node identity, changeset export/import/merge)
+- [ ] 04-02-PLAN.md — File sync transport + platform integration (sync directory, file I/O, watcher, orchestrator)
+- [ ] 04-03-PLAN.md — App integration, sync status UI, integration tests, human verification
 
 #### Notes
 - Sync is the hardest technical challenge — CRDT schema was baked in at Phase 1, this phase builds the sync engine
