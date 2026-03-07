@@ -60,7 +60,7 @@ Plans:
 **Plans**: 7 plans in 3 waves
 
 Plans:
-- [ ] 02-01-PLAN.md — Schema migration + entity DAOs (Projects, Areas, Contexts, Tags tables + extended Tasks)
+- [x] 02-01-PLAN.md — Schema migration + entity DAOs (Projects, Areas, Contexts, Tags tables + extended Tasks)
 - [ ] 02-02-PLAN.md — Entity repositories, providers, dynamic sidebar tree, context/tag management pages
 - [ ] 02-03-PLAN.md — Quick capture modal with NLP date parsing (chrono_dart) + global hotkey (hotkey_manager)
 - [ ] 02-04-PLAN.md — Inbox clarify workflow (triage card, routing bar, power user bypass, Inbox Zero)
@@ -154,7 +154,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation + Data Model | 5/5 | Complete | 2026-03-07 |
-| 2. GTD Pipeline | 0/0 | Not started | - |
+| 2. GTD Pipeline | 1/7 | In progress | - |
 | 3. Context + Eisenhower Engage | 0/0 | Not started | - |
 | 4. Sync Infrastructure | 0/0 | Not started | - |
 | 5. Polish + Platform Hardening | 0/0 | Not started | - |

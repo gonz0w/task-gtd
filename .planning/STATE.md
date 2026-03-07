@@ -5,33 +5,34 @@
 See: .planning/PROJECT.md (updated 2026-03-06)
 
 **Core value:** Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
-**Current focus:** Phase 1 — Foundation + Data Model
+**Current focus:** Phase 2 — GTD Pipeline
 
 ## Current Position
 
-Phase: 1 of 5 (Foundation + Data Model) — COMPLETE
-Plan: 5 of 5 in current phase
-Status: Phase Complete
-Last activity: 2026-03-07 — Completed 01-05-PLAN.md (detailed creation form, completion animation, database tests)
+Phase: 2 of 5 (GTD Pipeline)
+Plan: 1 of 7 in current phase
+Status: In Progress
+Last activity: 2026-03-07 — Completed 02-01-PLAN.md (schema migration + entity DAOs)
 
-Progress: [████████████████████] 20%
+Progress: [██████████████████████████] 26%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 5
-- Average duration: 12 min
-- Total execution time: 1.0 hours
+- Total plans completed: 6
+- Average duration: 11 min
+- Total execution time: 1.1 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
+| 02-gtd-pipeline | 1/7 | 7 min | 7 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (23 min), 01-02 (5 min), 01-03 (11 min), 01-04 (13 min), 01-05 (8 min)
-- Trend: steady, improving
+- Last 5 plans: 01-02 (5 min), 01-03 (11 min), 01-04 (13 min), 01-05 (8 min), 02-01 (7 min)
+- Trend: steady, fast
 
 *Updated after each plan completion*
 
@@ -64,6 +65,11 @@ Recent decisions affecting current work:
 - [01-05]: TaskCreationForm as dialog rather than bottom sheet for desktop
 - [01-05]: Hide Drift isNull/isNotNull in tests to resolve matcher conflict
 - [01-05]: Removed GROUP BY from watchAllTasks — was incorrectly collapsing subtask join rows
+- [02-01]: Stub DAOs needed in Task 1 for codegen — database.dart references all DAOs
+- [02-01]: ProjectDao uses caseMatch+sum for completed count aggregation
+- [02-01]: AreaDao uses asyncExpand for nested stream composition
+- [02-01]: TagDao takes explicit CRDT fields in addTagToTask — caller controls HLC
+- [02-01]: Fixed intl ^0.19.0 → ^0.20.2 for flutter_localizations compatibility
 
 ### Pending Todos
 
@@ -78,5 +84,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 01-05-PLAN.md — Phase 1 complete
+Stopped at: Completed 02-01-PLAN.md — schema migration + entity DAOs
 Resume file: None
