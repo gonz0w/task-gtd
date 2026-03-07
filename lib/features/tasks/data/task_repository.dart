@@ -1,9 +1,12 @@
 import 'package:drift/drift.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/project_dao.dart';
+import 'package:task_gtd/core/database/daos/subtask_dao.dart';
 import 'package:task_gtd/core/database/daos/task_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/features/tasks/domain/recurrence_engine.dart';
+import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:uuid/uuid.dart';
 
@@ -13,16 +16,17 @@ part 'task_repository.g.dart';
 @riverpod
 TaskRepository taskRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return TaskRepository(db.taskDao, db.projectDao);
+  return TaskRepository(db.taskDao, db.subtaskDao, db.projectDao);
 }
 
 /// Repository bridging [TaskModel] domain objects and the Drift [TaskDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class TaskRepository {
-  TaskRepository(this._taskDao, this._projectDao);
+  TaskRepository(this._taskDao, this._subtaskDao, this._projectDao);
 
   final TaskDao _taskDao;
+  final SubtaskDao _subtaskDao;
   final ProjectDao _projectDao;
 
   static const _uuid = Uuid();
@@ -162,7 +166,96 @@ class TaskRepository {
   }
 
   /// Marks a task as completed.
+  ///
+  /// For non-recurring tasks, just marks complete.
+  /// For recurring tasks, use [completeRecurringTask] instead.
   Future<void> completeTask(String id) => _taskDao.completeTask(id);
+
+  /// Completes a recurring task and creates the next instance.
+  ///
+  /// 1. Completes the current task (isCompleted=true, completedAt=now)
+  /// 2. Calculates the next occurrence via [RecurrenceEngine]
+  /// 3. If next occurrence exists: creates a new task with same fields,
+  ///    new ID (UUIDv7), new dueDate, isCompleted=false, same recurrence
+  /// 4. Copies subtasks from completed task to new task (all unchecked)
+  ///
+  /// Returns the new task ID, or null if no more occurrences.
+  Future<String?> completeRecurringTask(String taskId) async {
+    // 1. Get the current task before completing it
+    final taskStream = _taskDao.watchTaskById(taskId);
+    final task = await taskStream.first;
+    if (task == null) return null;
+
+    // 2. Complete the current task
+    await _taskDao.completeTask(taskId);
+
+    // 3. Calculate next occurrence
+    final rruleString = task.recurrenceRule;
+    final typeString = task.recurrenceType;
+    if (rruleString == null) return null;
+
+    final type = RecurrenceType.fromString(typeString) ?? RecurrenceType.fixed;
+    final fromDate = type == RecurrenceType.fixed
+        ? (task.dueDate ?? DateTime.now())
+        : DateTime.now();
+
+    final nextDate = RecurrenceEngine.calculateNextOccurrence(
+      rruleString,
+      type,
+      fromDate: fromDate,
+    );
+
+    // No more occurrences (finite recurrence exhausted)
+    if (nextDate == null) return null;
+
+    // 4. Create new task with same fields but new ID and due date
+    final newId = _uuid.v7();
+    final now = DateTime.now();
+    final hlcValue = now.toIso8601String();
+
+    await _taskDao.insertTask(
+      TasksCompanion.insert(
+        id: newId,
+        title: task.title,
+        notes: Value(task.notes),
+        notesFormat: Value(task.notesFormat),
+        dueDate: Value(nextDate),
+        projectId: task.projectId != null
+            ? Value(task.projectId)
+            : const Value.absent(),
+        contextId: task.contextId != null
+            ? Value(task.contextId)
+            : const Value.absent(),
+        status: Value(task.status),
+        recurrenceRule: Value(rruleString),
+        recurrenceType: Value(typeString),
+        hlc: hlcValue,
+        nodeId: 'local',
+        modified: hlcValue,
+      ),
+    );
+
+    // 5. Copy subtasks from completed task to new task (all unchecked)
+    final subtaskStream = _subtaskDao.watchSubtasksByTaskId(taskId);
+    final subtasks = await subtaskStream.first;
+    for (final subtask in subtasks) {
+      final subtaskId = _uuid.v7();
+      final subtaskHlc = DateTime.now().toIso8601String();
+      await _subtaskDao.insertSubtask(
+        SubtasksCompanion.insert(
+          id: subtaskId,
+          taskId: newId,
+          title: subtask.title,
+          sortOrder: Value(subtask.sortOrder),
+          hlc: subtaskHlc,
+          nodeId: 'local',
+          modified: subtaskHlc,
+        ),
+      );
+    }
+
+    return newId;
+  }
 
   /// Marks a task as not completed.
   Future<void> uncompleteTask(String id) => _taskDao.uncompleteTask(id);

@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
 
 part 'task_list_provider.g.dart';
 
@@ -56,15 +57,36 @@ class TaskMutations extends _$TaskMutations {
   }
 
   /// Marks a task as completed.
+  ///
+  /// If the task has a recurrence rule, completes it and auto-creates
+  /// the next instance with the correct due date and reset subtasks.
+  /// Otherwise just marks it as completed.
   Future<void> completeTask(String id) async {
     final repo = ref.read(taskRepositoryProvider);
-    await repo.completeTask(id);
+
+    // Check if task has recurrence rule
+    final task = await ref.read(taskDetailProvider(id).future);
+    if (task != null &&
+        task.recurrenceRule != null &&
+        task.recurrenceRule!.isNotEmpty) {
+      // Recurring task: complete and create next instance
+      await repo.completeRecurringTask(id);
+    } else {
+      // Non-recurring task: simple complete
+      await repo.completeTask(id);
+    }
   }
 
   /// Marks a task as not completed.
   Future<void> uncompleteTask(String id) async {
     final repo = ref.read(taskRepositoryProvider);
     await repo.uncompleteTask(id);
+  }
+
+  /// Updates a task's GTD status (inbox, someday, waiting_for, etc.).
+  Future<void> updateTaskStatus(String id, String status) async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.updateTaskStatus(id, status);
   }
 
   /// Soft-deletes a task (CRDT tombstone).
