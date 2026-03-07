@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:task_gtd/core/providers/undo_providers.dart';
 import 'package:task_gtd/core/routing/app_router.dart';
 import 'package:task_gtd/core/theme/app_theme.dart';
 import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
@@ -23,6 +24,7 @@ class App extends ConsumerWidget {
     return MaterialApp.router(
       title: 'TaskGTD',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: currentThemeMode,

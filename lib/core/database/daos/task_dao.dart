@@ -363,6 +363,20 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
     );
   }
 
+  /// Un-deletes a task by clearing the isDeleted tombstone.
+  ///
+  /// Used by undo operations to reverse soft-deletes.
+  Future<void> undeleteTask(String id, HlcService hlcService) {
+    final meta = CrdtMetadata.stamp(hlcService);
+
+    return (update(tasks)..where((t) => t.id.equals(id))).write(
+      TasksCompanion(
+        isDeleted: const Value(false),
+        modified: Value(meta.modified),
+      ),
+    );
+  }
+
   /// Marks a task as not completed.
   Future<void> uncompleteTask(String id, HlcService hlcService) {
     final meta = CrdtMetadata.stamp(hlcService);
@@ -371,6 +385,31 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
       TasksCompanion(
         isCompleted: const Value(false),
         completedAt: const Value(null),
+        modified: Value(meta.modified),
+      ),
+    );
+  }
+
+  /// Restores a task's routing state (status, projectId, contextId, waitingForPerson).
+  ///
+  /// Used by undo operations to reverse routing/move operations.
+  /// Pass null for fields that should be cleared.
+  Future<void> restoreTaskState(
+    String id,
+    HlcService hlcService, {
+    String? status,
+    String? projectId,
+    String? contextId,
+    String? waitingForPerson,
+  }) {
+    final meta = CrdtMetadata.stamp(hlcService);
+
+    return (update(tasks)..where((t) => t.id.equals(id))).write(
+      TasksCompanion(
+        status: status != null ? Value(status) : const Value.absent(),
+        projectId: Value(projectId),
+        contextId: Value(contextId),
+        waitingForPerson: Value(waitingForPerson),
         modified: Value(meta.modified),
       ),
     );

@@ -148,7 +148,8 @@ String _$taskCountHash() => r'539dfa62657dc3e72556a52a28cd5c63ea253c7e';
 /// Notifier for task mutations (add, complete, delete).
 ///
 /// Provides methods for modifying tasks while the [taskList] provider
-/// handles reactive reads.
+/// handles reactive reads. Destructive actions record undo actions
+/// and show snackbar notifications.
 
 @ProviderFor(TaskMutations)
 final taskMutationsProvider = TaskMutationsProvider._();
@@ -156,13 +157,15 @@ final taskMutationsProvider = TaskMutationsProvider._();
 /// Notifier for task mutations (add, complete, delete).
 ///
 /// Provides methods for modifying tasks while the [taskList] provider
-/// handles reactive reads.
+/// handles reactive reads. Destructive actions record undo actions
+/// and show snackbar notifications.
 final class TaskMutationsProvider
     extends $AsyncNotifierProvider<TaskMutations, void> {
   /// Notifier for task mutations (add, complete, delete).
   ///
   /// Provides methods for modifying tasks while the [taskList] provider
-  /// handles reactive reads.
+  /// handles reactive reads. Destructive actions record undo actions
+  /// and show snackbar notifications.
   TaskMutationsProvider._()
     : super(
         from: null,
@@ -182,12 +185,13 @@ final class TaskMutationsProvider
   TaskMutations create() => TaskMutations();
 }
 
-String _$taskMutationsHash() => r'e2411f2958ad4ed78807c929056b0c48fe040ea0';
+String _$taskMutationsHash() => r'07a99f7fb13c63ede698136f0e18b4db3d193791';
 
 /// Notifier for task mutations (add, complete, delete).
 ///
 /// Provides methods for modifying tasks while the [taskList] provider
-/// handles reactive reads.
+/// handles reactive reads. Destructive actions record undo actions
+/// and show snackbar notifications.
 
 abstract class _$TaskMutations extends $AsyncNotifier<void> {
   FutureOr<void> build();

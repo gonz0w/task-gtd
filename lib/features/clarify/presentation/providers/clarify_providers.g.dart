@@ -66,25 +66,25 @@ String _$inboxTasksHash() => r'a1f99d6c83ec53ed17a5ef4a9d4fc3e586a984f1';
 
 /// Notifier for clarify workflow mutations (routing tasks to GTD destinations).
 ///
-/// Each method updates the task's status and required metadata, then the
-/// reactive [inboxTasks] stream automatically removes the routed task and
-/// surfaces the next item for triage.
+/// Each method records a [ClarifyRouteUndo] before routing, then shows
+/// an undo snackbar. The reactive [inboxTasks] stream automatically
+/// removes the routed task and surfaces the next item for triage.
 
 @ProviderFor(ClarifyMutations)
 final clarifyMutationsProvider = ClarifyMutationsProvider._();
 
 /// Notifier for clarify workflow mutations (routing tasks to GTD destinations).
 ///
-/// Each method updates the task's status and required metadata, then the
-/// reactive [inboxTasks] stream automatically removes the routed task and
-/// surfaces the next item for triage.
+/// Each method records a [ClarifyRouteUndo] before routing, then shows
+/// an undo snackbar. The reactive [inboxTasks] stream automatically
+/// removes the routed task and surfaces the next item for triage.
 final class ClarifyMutationsProvider
     extends $AsyncNotifierProvider<ClarifyMutations, void> {
   /// Notifier for clarify workflow mutations (routing tasks to GTD destinations).
   ///
-  /// Each method updates the task's status and required metadata, then the
-  /// reactive [inboxTasks] stream automatically removes the routed task and
-  /// surfaces the next item for triage.
+  /// Each method records a [ClarifyRouteUndo] before routing, then shows
+  /// an undo snackbar. The reactive [inboxTasks] stream automatically
+  /// removes the routed task and surfaces the next item for triage.
   ClarifyMutationsProvider._()
     : super(
         from: null,
@@ -104,13 +104,13 @@ final class ClarifyMutationsProvider
   ClarifyMutations create() => ClarifyMutations();
 }
 
-String _$clarifyMutationsHash() => r'daf3dc3614a38a1e88cb280f2a38012b344530a5';
+String _$clarifyMutationsHash() => r'f8189e2395c4d59d548eddd947373c96152882b7';
 
 /// Notifier for clarify workflow mutations (routing tasks to GTD destinations).
 ///
-/// Each method updates the task's status and required metadata, then the
-/// reactive [inboxTasks] stream automatically removes the routed task and
-/// surfaces the next item for triage.
+/// Each method records a [ClarifyRouteUndo] before routing, then shows
+/// an undo snackbar. The reactive [inboxTasks] stream automatically
+/// removes the routed task and surfaces the next item for triage.
 
 abstract class _$ClarifyMutations extends $AsyncNotifier<void> {
   FutureOr<void> build();

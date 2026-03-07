@@ -1,4 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/providers/undo_providers.dart';
+import 'package:task_gtd/core/undo/undo_action.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
@@ -25,7 +27,8 @@ Stream<int> taskCount(Ref ref) {
 /// Notifier for task mutations (add, complete, delete).
 ///
 /// Provides methods for modifying tasks while the [taskList] provider
-/// handles reactive reads.
+/// handles reactive reads. Destructive actions record undo actions
+/// and show snackbar notifications.
 @riverpod
 class TaskMutations extends _$TaskMutations {
   @override
@@ -58,22 +61,31 @@ class TaskMutations extends _$TaskMutations {
 
   /// Marks a task as completed.
   ///
+  /// Records a [CompleteTaskUndo] before completing. Shows undo snackbar.
   /// If the task has a recurrence rule, completes it and auto-creates
   /// the next instance with the correct due date and reset subtasks.
   /// Otherwise just marks it as completed.
   Future<void> completeTask(String id) async {
     final repo = ref.read(taskRepositoryProvider);
+    final undoSvc = ref.read(undoServiceProvider);
 
-    // Check if task has recurrence rule
+    // Capture state before mutation for undo
     final task = await ref.read(taskDetailProvider(id).future);
-    if (task != null &&
-        task.recurrenceRule != null &&
-        task.recurrenceRule!.isNotEmpty) {
-      // Recurring task: complete and create next instance
-      await repo.completeRecurringTask(id);
-    } else {
-      // Non-recurring task: simple complete
-      await repo.completeTask(id);
+    if (task != null) {
+      final undoAction = CompleteTaskUndo(
+        taskId: id,
+        taskTitle: task.title,
+        repository: repo,
+      );
+      undoSvc.record(undoAction);
+
+      if (task.recurrenceRule != null && task.recurrenceRule!.isNotEmpty) {
+        await repo.completeRecurringTask(id);
+      } else {
+        await repo.completeTask(id);
+      }
+
+      showUndoSnackBar(undoAction.description, undoSvc);
     }
   }
 
@@ -90,9 +102,26 @@ class TaskMutations extends _$TaskMutations {
   }
 
   /// Soft-deletes a task (CRDT tombstone).
+  ///
+  /// Records a [DeleteTaskUndo] before deleting. Shows undo snackbar.
   Future<void> deleteTask(String id) async {
     final repo = ref.read(taskRepositoryProvider);
-    await repo.deleteTask(id);
+    final undoSvc = ref.read(undoServiceProvider);
+
+    // Capture state before mutation for undo
+    final task = await ref.read(taskDetailProvider(id).future);
+    if (task != null) {
+      final undoAction = DeleteTaskUndo(
+        taskId: id,
+        taskTitle: task.title,
+        repository: repo,
+      );
+      undoSvc.record(undoAction);
+      await repo.deleteTask(id);
+      showUndoSnackBar(undoAction.description, undoSvc);
+    } else {
+      await repo.deleteTask(id);
+    }
   }
 
   /// Reorders tasks by updating sort order.

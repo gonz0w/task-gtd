@@ -327,6 +327,35 @@ class TaskRepository {
     onMutation?.call();
   }
 
+  /// Un-deletes a task by clearing the isDeleted tombstone.
+  ///
+  /// Used by [DeleteTaskUndo] to reverse soft-deletes.
+  Future<void> undeleteTask(String id) async {
+    await _taskDao.undeleteTask(id, _hlcService);
+    onMutation?.call();
+  }
+
+  /// Restores a task's routing state (status, projectId, contextId, waitingForPerson).
+  ///
+  /// Used by [MoveTaskUndo] and [ClarifyRouteUndo] to reverse routing operations.
+  Future<void> restoreTaskState(
+    String id, {
+    String? status,
+    String? projectId,
+    String? contextId,
+    String? waitingForPerson,
+  }) async {
+    await _taskDao.restoreTaskState(
+      id,
+      _hlcService,
+      status: status,
+      projectId: projectId,
+      contextId: contextId,
+      waitingForPerson: waitingForPerson,
+    );
+    onMutation?.call();
+  }
+
   /// Watches the count of active tasks (for sidebar badge).
   Stream<int> watchTaskCount() => _taskDao.watchTaskCount();
 
