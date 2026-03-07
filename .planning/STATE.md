@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 ## Current Position
 
 Phase: 4 of 5 (Sync Infrastructure)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: In Progress
-Last activity: 2026-03-07 — Completed 04-01-PLAN.md (CRDT sync engine)
+Last activity: 2026-03-07 — Completed 04-02-PLAN.md (File-based sync transport)
 
-Progress: [██████████████████████████████████████████████████████████████████████████████] 80%
+Progress: [█████████████████████████████████████████████████████████████████████████████████] 85%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 16
-- Average duration: 11 min
-- Total execution time: 2.8 hours
+- Total plans completed: 17
+- Average duration: 10 min
+- Total execution time: 2.9 hours
 
 **By Phase:**
 
@@ -30,10 +30,10 @@ Progress: [███████████████████████
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
 | 02-gtd-pipeline | 7/7 | 76 min | 11 min |
 | 03-context-eisenhower-engage | 3/3 | 24 min | 8 min |
-| 04-sync-infrastructure | 1/3 | 11 min | 11 min |
+| 04-sync-infrastructure | 2/3 | 17 min | 9 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-01 (11 min), 03-03 (10 min), 03-02 (8 min), 03-01 (6 min), 02-06 (9 min)
+- Last 5 plans: 04-02 (6 min), 04-01 (11 min), 03-03 (10 min), 03-02 (8 min), 03-01 (6 min)
 - Trend: steady, fast
 
 *Updated after each plan completion*
@@ -112,6 +112,11 @@ Recent decisions affecting current work:
 - [04-01]: HLC hand-rolled (~120 lines) instead of pub package for critical-path simplicity
 - [04-01]: ChangesetEngine uses raw SQL for table-agnostic export/merge
 - [04-01]: Merge processes tables in FK dependency order (areas→tasks→task_tags)
+- [04-02]: Atomic file writes (temp+rename) prevent partial reads by remote devices
+- [04-02]: 6-digit zero-padded sequence numbers for changeset file naming
+- [04-02]: SyncState stored in app support dir (not sync dir) — device-specific progress
+- [04-02]: 30s periodic polling as fallback where file watching is unreliable (iCloud Drive)
+- [04-02]: Completer-based concurrency lock serializes sync cycles
 
 ### Pending Todos
 
@@ -126,5 +131,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 04-01-PLAN.md — CRDT sync engine (Phase 4: 1/3)
+Stopped at: Completed 04-02-PLAN.md — File-based sync transport (Phase 4: 2/3)
 Resume file: None

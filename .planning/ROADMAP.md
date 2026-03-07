@@ -111,8 +111,8 @@ Plans:
 **Plans**: 3 plans in 3 waves
 
 Plans:
-- [ ] 04-01-PLAN.md — CRDT sync engine core (HLC service, node identity, changeset export/import/merge)
-- [ ] 04-02-PLAN.md — File sync transport + platform integration (sync directory, file I/O, watcher, orchestrator)
+- [x] 04-01-PLAN.md — CRDT sync engine core (HLC service, node identity, changeset export/import/merge)
+- [x] 04-02-PLAN.md — File sync transport + platform integration (sync directory, file I/O, watcher, orchestrator)
 - [ ] 04-03-PLAN.md — App integration, sync status UI, integration tests, human verification
 
 #### Notes
@@ -158,5 +158,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Foundation + Data Model | 5/5 | Complete | 2026-03-07 |
 | 2. GTD Pipeline | 7/7 | Complete | 2026-03-07 |
 | 3. Context + Eisenhower Engage | 3/3 | Complete   | 2026-03-07 |
-| 4. Sync Infrastructure | 0/0 | Not started | - |
+| 4. Sync Infrastructure | 2/3 | In Progress | - |
 | 5. Polish + Platform Hardening | 0/0 | Not started | - |
