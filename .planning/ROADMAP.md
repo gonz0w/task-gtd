@@ -133,12 +133,13 @@ Plans:
   3. Keyboard shortcuts exist for all core actions (capture, navigate, complete, move, search)
   4. App launches in under 2 seconds cold start and uses under 200MB memory at baseline
   5. OS-native notifications fire for due task reminders; multi-level undo (Ctrl+Z) works for all destructive actions
-**Plans**: TBD
+**Plans**: 4 plans in 3 waves
 
 Plans:
-- [ ] 05-01: TBD
-- [ ] 05-02: TBD
-- [ ] 05-03: TBD
+- [ ] 05-01-PLAN.md — Search infrastructure + persistent search bar with instant keyword results
+- [ ] 05-02-PLAN.md — Theming system (flex_color_scheme) + Settings page with light/dark toggle
+- [ ] 05-03-PLAN.md — Comprehensive keyboard shortcuts + multi-level undo system
+- [ ] 05-04-PLAN.md — OS-native notifications, performance profiling, cross-platform QA checkpoint
 
 #### Notes
 - Polish comes last because it's applied to stable features
@@ -159,4 +160,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. GTD Pipeline | 7/7 | Complete | 2026-03-07 |
 | 3. Context + Eisenhower Engage | 3/3 | Complete   | 2026-03-07 |
 | 4. Sync Infrastructure | 3/3 | Complete | 2026-03-07 |
-| 5. Polish + Platform Hardening | 0/0 | Not started | - |
+| 5. Polish + Platform Hardening | 0/4 | Planned | - |
