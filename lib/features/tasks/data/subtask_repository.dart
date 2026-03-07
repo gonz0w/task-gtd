@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:drift/drift.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/subtask_dao.dart';
@@ -16,7 +18,8 @@ part 'subtask_repository.g.dart';
 SubtaskRepository subtaskRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
   final hlcService = ref.watch(hlcServiceProvider);
-  return SubtaskRepository(db.subtaskDao, hlcService);
+  final syncHook = ref.watch(syncHookProvider);
+  return SubtaskRepository(db.subtaskDao, hlcService, onMutation: syncHook);
 }
 
 /// Repository bridging [SubtaskModel] domain objects and the Drift
@@ -24,10 +27,13 @@ SubtaskRepository subtaskRepository(Ref ref) {
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class SubtaskRepository {
-  SubtaskRepository(this._subtaskDao, this._hlcService);
+  SubtaskRepository(this._subtaskDao, this._hlcService, {this.onMutation});
 
   final SubtaskDao _subtaskDao;
   final HlcService _hlcService;
+
+  /// Called after every write operation to trigger sync export.
+  final VoidCallback? onMutation;
 
   static const _uuid = Uuid();
 
@@ -47,31 +53,31 @@ class SubtaskRepository {
     required String title,
     DateTime? dueDate,
     int sortOrder = 0,
-  }) {
+  }) async {
     final id = _uuid.v7();
     final meta = CrdtMetadata.stamp(_hlcService);
 
-    return _subtaskDao
-        .insertSubtask(
-          SubtasksCompanion.insert(
-            id: id,
-            taskId: taskId,
-            title: title,
-            dueDate: dueDate != null ? Value(dueDate) : const Value.absent(),
-            sortOrder: Value(sortOrder),
-            hlc: meta.hlc,
-            nodeId: meta.nodeId,
-            modified: meta.modified,
-          ),
-        )
-        .then((_) => id);
+    await _subtaskDao.insertSubtask(
+      SubtasksCompanion.insert(
+        id: id,
+        taskId: taskId,
+        title: title,
+        dueDate: dueDate != null ? Value(dueDate) : const Value.absent(),
+        sortOrder: Value(sortOrder),
+        hlc: meta.hlc,
+        nodeId: meta.nodeId,
+        modified: meta.modified,
+      ),
+    );
+    onMutation?.call();
+    return id;
   }
 
   /// Updates a subtask from a [SubtaskModel].
-  Future<void> updateSubtask(SubtaskModel subtask) {
+  Future<void> updateSubtask(SubtaskModel subtask) async {
     final meta = CrdtMetadata.stamp(_hlcService);
 
-    return _subtaskDao.updateSubtask(
+    await _subtaskDao.updateSubtask(
       subtask.id,
       SubtasksCompanion(
         title: Value(subtask.title),
@@ -81,23 +87,32 @@ class SubtaskRepository {
         modified: Value(meta.modified),
       ),
     );
+    onMutation?.call();
   }
 
   /// Marks a subtask as completed.
-  Future<void> completeSubtask(String id) =>
-      _subtaskDao.completeSubtask(id);
+  Future<void> completeSubtask(String id) async {
+    await _subtaskDao.completeSubtask(id);
+    onMutation?.call();
+  }
 
   /// Marks a subtask as not completed.
-  Future<void> uncompleteSubtask(String id) =>
-      _subtaskDao.uncompleteSubtask(id);
+  Future<void> uncompleteSubtask(String id) async {
+    await _subtaskDao.uncompleteSubtask(id);
+    onMutation?.call();
+  }
 
   /// Soft-deletes a subtask (CRDT tombstone — never hard delete).
-  Future<void> deleteSubtask(String id) =>
-      _subtaskDao.softDeleteSubtask(id);
+  Future<void> deleteSubtask(String id) async {
+    await _subtaskDao.softDeleteSubtask(id);
+    onMutation?.call();
+  }
 
   /// Reorders subtasks based on [orderedIds].
-  Future<void> reorderSubtasks(String taskId, List<String> orderedIds) =>
-      _subtaskDao.reorderSubtasks(orderedIds);
+  Future<void> reorderSubtasks(String taskId, List<String> orderedIds) async {
+    await _subtaskDao.reorderSubtasks(orderedIds);
+    onMutation?.call();
+  }
 
   /// Maps a Drift [Subtask] row to a [SubtaskModel].
   SubtaskModel _toModel(Subtask row) {

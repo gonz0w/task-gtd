@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:drift/drift.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/project_dao.dart';
@@ -17,17 +19,21 @@ part 'project_repository.g.dart';
 ProjectRepository projectRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
   final hlcService = ref.watch(hlcServiceProvider);
-  return ProjectRepository(db.projectDao, hlcService);
+  final syncHook = ref.watch(syncHookProvider);
+  return ProjectRepository(db.projectDao, hlcService, onMutation: syncHook);
 }
 
 /// Repository bridging [ProjectModel] domain objects and the Drift [ProjectDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class ProjectRepository {
-  ProjectRepository(this._projectDao, this._hlcService);
+  ProjectRepository(this._projectDao, this._hlcService, {this.onMutation});
 
   final ProjectDao _projectDao;
   final HlcService _hlcService;
+
+  /// Called after every write operation to trigger sync export.
+  final VoidCallback? onMutation;
 
   static const _uuid = Uuid();
 
@@ -61,30 +67,30 @@ class ProjectRepository {
     required String name,
     String? notes,
     String? areaId,
-  }) {
+  }) async {
     final id = _uuid.v7();
     final meta = CrdtMetadata.stamp(_hlcService);
 
-    return _projectDao
-        .insertProject(
-          ProjectsCompanion.insert(
-            id: id,
-            name: name,
-            notes: notes != null ? Value(notes) : const Value.absent(),
-            areaId: areaId != null ? Value(areaId) : const Value.absent(),
-            hlc: meta.hlc,
-            nodeId: meta.nodeId,
-            modified: meta.modified,
-          ),
-        )
-        .then((_) => id);
+    await _projectDao.insertProject(
+      ProjectsCompanion.insert(
+        id: id,
+        name: name,
+        notes: notes != null ? Value(notes) : const Value.absent(),
+        areaId: areaId != null ? Value(areaId) : const Value.absent(),
+        hlc: meta.hlc,
+        nodeId: meta.nodeId,
+        modified: meta.modified,
+      ),
+    );
+    onMutation?.call();
+    return id;
   }
 
   /// Updates a project from a [ProjectModel].
-  Future<void> update(ProjectModel project) {
+  Future<void> update(ProjectModel project) async {
     final meta = CrdtMetadata.stamp(_hlcService);
 
-    return _projectDao.updateProject(
+    await _projectDao.updateProject(
       project.id,
       ProjectsCompanion(
         name: Value(project.name),
@@ -94,10 +100,14 @@ class ProjectRepository {
         modified: Value(meta.modified),
       ),
     );
+    onMutation?.call();
   }
 
   /// Soft-deletes a project (CRDT tombstone — never hard delete).
-  Future<void> delete(String id) => _projectDao.softDeleteProject(id);
+  Future<void> delete(String id) async {
+    await _projectDao.softDeleteProject(id);
+    onMutation?.call();
+  }
 
   /// Watches project progress (total and completed task counts).
   Stream<ProjectProgress> watchProgress(String projectId) {
@@ -133,13 +143,15 @@ class ProjectRepository {
   }
 
   /// Pins a task as the Next Action for a project.
-  Future<void> pinNextAction(String projectId, String taskId) {
-    return _projectDao.pinNextAction(projectId, taskId);
+  Future<void> pinNextAction(String projectId, String taskId) async {
+    await _projectDao.pinNextAction(projectId, taskId);
+    onMutation?.call();
   }
 
   /// Clears the pinned Next Action (resumes auto-detection).
-  Future<void> unpinNextAction(String projectId) {
-    return _projectDao.unpinNextAction(projectId);
+  Future<void> unpinNextAction(String projectId) async {
+    await _projectDao.unpinNextAction(projectId);
+    onMutation?.call();
   }
 
   /// Maps a [ProjectWithTaskCounts] to a [ProjectModel].

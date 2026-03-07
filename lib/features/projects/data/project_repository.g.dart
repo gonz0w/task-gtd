@@ -58,4 +58,4 @@ final class ProjectRepositoryProvider
   }
 }
 
-String _$projectRepositoryHash() => r'92204f122e3b242c6a97bd38a6ea2b7d4dbd3269';
+String _$projectRepositoryHash() => r'b31bbc14fd53bd1e557cc94aad774821bad57c7e';

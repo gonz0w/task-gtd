@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:drift/drift.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/project_dao.dart';
@@ -20,7 +22,9 @@ part 'task_repository.g.dart';
 TaskRepository taskRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
   final hlcService = ref.watch(hlcServiceProvider);
-  return TaskRepository(db.taskDao, db.subtaskDao, db.projectDao, hlcService);
+  final syncHook = ref.watch(syncHookProvider);
+  return TaskRepository(db.taskDao, db.subtaskDao, db.projectDao, hlcService,
+      onMutation: syncHook);
 }
 
 /// Repository bridging [TaskModel] domain objects and the Drift [TaskDao].
@@ -31,13 +35,17 @@ class TaskRepository {
     this._taskDao,
     this._subtaskDao,
     this._projectDao,
-    this._hlcService,
-  );
+    this._hlcService, {
+    this.onMutation,
+  });
 
   final TaskDao _taskDao;
   final SubtaskDao _subtaskDao;
   final ProjectDao _projectDao;
   final HlcService _hlcService;
+
+  /// Called after every write operation to trigger sync export.
+  final VoidCallback? onMutation;
 
   static const _uuid = Uuid();
 
@@ -134,37 +142,37 @@ class TaskRepository {
     String? projectId,
     String? contextId,
     String status = 'inbox',
-  }) {
+  }) async {
     final id = _uuid.v7();
     final meta = CrdtMetadata.stamp(_hlcService);
 
-    return _taskDao
-        .insertTask(
-          TasksCompanion.insert(
-            id: id,
-            title: title,
-            notes: notes != null ? Value(notes) : const Value.absent(),
-            dueDate: dueDate != null ? Value(dueDate) : const Value.absent(),
-            deferDate:
-                deferDate != null ? Value(deferDate) : const Value.absent(),
-            projectId:
-                projectId != null ? Value(projectId) : const Value.absent(),
-            contextId:
-                contextId != null ? Value(contextId) : const Value.absent(),
-            status: Value(status),
-            hlc: meta.hlc,
-            nodeId: meta.nodeId,
-            modified: meta.modified,
-          ),
-        )
-        .then((_) => id);
+    await _taskDao.insertTask(
+      TasksCompanion.insert(
+        id: id,
+        title: title,
+        notes: notes != null ? Value(notes) : const Value.absent(),
+        dueDate: dueDate != null ? Value(dueDate) : const Value.absent(),
+        deferDate:
+            deferDate != null ? Value(deferDate) : const Value.absent(),
+        projectId:
+            projectId != null ? Value(projectId) : const Value.absent(),
+        contextId:
+            contextId != null ? Value(contextId) : const Value.absent(),
+        status: Value(status),
+        hlc: meta.hlc,
+        nodeId: meta.nodeId,
+        modified: meta.modified,
+      ),
+    );
+    onMutation?.call();
+    return id;
   }
 
   /// Updates a task from a [TaskModel].
-  Future<void> updateTask(TaskModel task) {
+  Future<void> updateTask(TaskModel task) async {
     final meta = CrdtMetadata.stamp(_hlcService);
 
-    return _taskDao.updateTask(
+    await _taskDao.updateTask(
       task.id,
       TasksCompanion(
         title: Value(task.title),
@@ -186,19 +194,23 @@ class TaskRepository {
         modified: Value(meta.modified),
       ),
     );
+    onMutation?.call();
   }
 
   /// Updates just the status of a task.
-  Future<void> updateTaskStatus(String id, String status) {
-    return _taskDao.updateTaskStatus(id, status, _hlcService);
+  Future<void> updateTaskStatus(String id, String status) async {
+    await _taskDao.updateTaskStatus(id, status, _hlcService);
+    onMutation?.call();
   }
 
   /// Marks a task as completed.
   ///
   /// For non-recurring tasks, just marks complete.
   /// For recurring tasks, use [completeRecurringTask] instead.
-  Future<void> completeTask(String id) =>
-      _taskDao.completeTask(id, _hlcService);
+  Future<void> completeTask(String id) async {
+    await _taskDao.completeTask(id, _hlcService);
+    onMutation?.call();
+  }
 
   /// Completes a recurring task and creates the next instance.
   ///
@@ -282,30 +294,37 @@ class TaskRepository {
       );
     }
 
+    onMutation?.call();
     return newId;
   }
 
   /// Marks a task as not completed.
-  Future<void> uncompleteTask(String id) =>
-      _taskDao.uncompleteTask(id, _hlcService);
+  Future<void> uncompleteTask(String id) async {
+    await _taskDao.uncompleteTask(id, _hlcService);
+    onMutation?.call();
+  }
 
   /// Soft-deletes a task (CRDT tombstone — never hard delete).
-  Future<void> deleteTask(String id) =>
-      _taskDao.softDeleteTask(id, _hlcService);
+  Future<void> deleteTask(String id) async {
+    await _taskDao.softDeleteTask(id, _hlcService);
+    onMutation?.call();
+  }
 
   /// Reorders tasks by updating sortOrder for each task ID in the new order.
   ///
   /// Accepts a list of task IDs in their new order.
   /// Updates sortOrder: taskIds[0] -> 0, taskIds[1] -> 1, etc.
-  Future<void> reorderTasks(List<String> taskIds) {
-    return _taskDao.reorderTasks(taskIds, _hlcService);
+  Future<void> reorderTasks(List<String> taskIds) async {
+    await _taskDao.reorderTasks(taskIds, _hlcService);
+    onMutation?.call();
   }
 
   /// Moves a task to a different project.
   ///
   /// Also updates status from 'inbox' to 'next_action' if applicable.
-  Future<void> moveTaskToProject(String taskId, String projectId) {
-    return _taskDao.moveTaskToProject(taskId, projectId, _hlcService);
+  Future<void> moveTaskToProject(String taskId, String projectId) async {
+    await _taskDao.moveTaskToProject(taskId, projectId, _hlcService);
+    onMutation?.call();
   }
 
   /// Watches the count of active tasks (for sidebar badge).

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:drift/drift.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/area_dao.dart';
@@ -16,17 +18,21 @@ part 'area_repository.g.dart';
 AreaRepository areaRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
   final hlcService = ref.watch(hlcServiceProvider);
-  return AreaRepository(db.areaDao, hlcService);
+  final syncHook = ref.watch(syncHookProvider);
+  return AreaRepository(db.areaDao, hlcService, onMutation: syncHook);
 }
 
 /// Repository bridging [AreaModel] domain objects and the Drift [AreaDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class AreaRepository {
-  AreaRepository(this._areaDao, this._hlcService);
+  AreaRepository(this._areaDao, this._hlcService, {this.onMutation});
 
   final AreaDao _areaDao;
   final HlcService _hlcService;
+
+  /// Called after every write operation to trigger sync export.
+  final VoidCallback? onMutation;
 
   static const _uuid = Uuid();
 
@@ -40,28 +46,28 @@ class AreaRepository {
   /// Creates a new area with the given [name].
   ///
   /// Generates a UUIDv7 ID and fills CRDT metadata via [HlcService].
-  Future<String> create({required String name}) {
+  Future<String> create({required String name}) async {
     final id = _uuid.v7();
     final meta = CrdtMetadata.stamp(_hlcService);
 
-    return _areaDao
-        .insertArea(
-          AreasCompanion.insert(
-            id: id,
-            name: name,
-            hlc: meta.hlc,
-            nodeId: meta.nodeId,
-            modified: meta.modified,
-          ),
-        )
-        .then((_) => id);
+    await _areaDao.insertArea(
+      AreasCompanion.insert(
+        id: id,
+        name: name,
+        hlc: meta.hlc,
+        nodeId: meta.nodeId,
+        modified: meta.modified,
+      ),
+    );
+    onMutation?.call();
+    return id;
   }
 
   /// Updates an area from an [AreaModel].
-  Future<void> update(AreaModel area) {
+  Future<void> update(AreaModel area) async {
     final meta = CrdtMetadata.stamp(_hlcService);
 
-    return _areaDao.updateArea(
+    await _areaDao.updateArea(
       area.id,
       AreasCompanion(
         name: Value(area.name),
@@ -69,10 +75,14 @@ class AreaRepository {
         modified: Value(meta.modified),
       ),
     );
+    onMutation?.call();
   }
 
   /// Soft-deletes an area (CRDT tombstone — never hard delete).
-  Future<void> delete(String id) => _areaDao.softDeleteArea(id);
+  Future<void> delete(String id) async {
+    await _areaDao.softDeleteArea(id);
+    onMutation?.call();
+  }
 
   /// Watches an area with its child projects (for dashboard view).
   Stream<AreaWithProjects> watchWithProjects(String areaId) {

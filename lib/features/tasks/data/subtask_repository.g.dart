@@ -58,4 +58,4 @@ final class SubtaskRepositoryProvider
   }
 }
 
-String _$subtaskRepositoryHash() => r'404c154948989805f69d1b54f8139e7f85addd65';
+String _$subtaskRepositoryHash() => r'16afe3f4823f7c964084ea2437a56490662787e4';
