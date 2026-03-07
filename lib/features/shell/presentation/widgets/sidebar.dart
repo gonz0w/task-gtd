@@ -363,16 +363,19 @@ class _ContextsSubgroupState extends ConsumerState<_ContextsSubgroup> {
                           : AppColors.textHint,
                     ),
                     const SizedBox(width: Spacing.xs),
-                    Text(
-                      'CONTEXTS',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 1.0,
-                        color: (AppColors.isDark(context)
-                                ? AppColors.darkTextHint
-                                : AppColors.textHint)
-                            .withValues(alpha: 0.7),
+                    Expanded(
+                      child: Text(
+                        'CONTEXTS',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.0,
+                          color: (AppColors.isDark(context)
+                                  ? AppColors.darkTextHint
+                                  : AppColors.textHint)
+                              .withValues(alpha: 0.7),
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -807,11 +810,14 @@ class _AddProjectHint extends StatelessWidget {
               color: hintColor.withValues(alpha: 0.7),
             ),
             const SizedBox(width: Spacing.md),
-            Text(
-              'Add a project',
-              style: TextStyle(
-                fontSize: 13,
-                color: hintColor.withValues(alpha: 0.7),
+            Expanded(
+              child: Text(
+                'Add a project',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: hintColor.withValues(alpha: 0.7),
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
