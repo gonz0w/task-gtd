@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 Phase: 5 of 5 (Polish + Platform Hardening)
 Plan: 3 of 4 in current phase
 Status: Executing Phase 5
-Last activity: 2026-03-07 - Completed quick task 1: Fix dark mode dropdown readability, input field backspace and styling, sidebar counts accuracy
+Last activity: 2026-03-07 - Completed quick task 2: Remove FAB, fix snackbar, inline date picker
 
 Progress: [██████████████████████████████████████████████████████████████████████████████████████████████████] 97%
 
@@ -136,6 +136,10 @@ Recent decisions affecting current work:
 - [quick-01]: Removed KeyboardListener from InlineAddTask — onSubmitted handles Enter, wrapper caused key interception
 - [quick-01]: _isEditingText() guard on destructive shortcuts (backspace/delete/m) checks EditableText ancestry
 - [quick-01]: Separate watchInboxCount() DAO method with status='inbox' filter for accurate sidebar badge
+- [quick-02]: FAB removed — keyboard shortcuts (Ctrl+N / Ctrl+Shift+N) are the only quick capture affordance
+- [quick-02]: Snackbar: 3s duration, 64px bottom margin, left: 280px, rounded shape, SnackBarThemeData in both themes
+- [quick-02]: Inline _DateSection with AnimatedSize expand/collapse replaces showDatePicker modal for due/defer dates
+- [quick-02]: _InlineDatePicker: quick-pick chips (Today, Tomorrow, Next Week, In 3 days) + compact calendar grid
 
 ### Pending Todos
 
@@ -152,9 +156,10 @@ None yet.
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 1 | Fix dark mode dropdown readability, input field backspace and styling, sidebar counts accuracy | 2026-03-07 | adf29bf | .planning/quick/1-fix-dark-mode-dropdown-readability-input |
+| 2 | Remove FAB, fix snackbar (compact/3s/positioned), inline date picker panels | 2026-03-07 | 0d50460 | .planning/quick/2-remove-fab-fix-snackbar-inline-datepicker |
 
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed quick-fix-01 — Dark mode dropdowns, input backspace fix, modern input styling, inbox count accuracy
+Stopped at: Completed quick-fix-02 — Removed FAB, compact undo toast, inline date picker panels
 Resume file: None
