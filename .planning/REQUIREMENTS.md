@@ -251,7 +251,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WRM-03 | Phase 6 | In Progress | 06-01: warm palette defined, no pure black/white |
 | WRM-04 | Phase 6 | Complete | 06-02: NoSplash.splashFactory + hover color shift on all buttons |
 | WRM-05 | Phase 6 | Complete | 06-02: filled inputs, no unfocused border, warm focus glow ring |
-| WRM-06 | Phase 6 | In Progress | 06-02: theme padding set (listTile 10px min, card margin zero) |
+| WRM-06 | Phase 6 | In Progress | 06-03: density toggle (comfortable/compact) persists to SQLite, drives WarmthTheme tokens |
 | CON-01 | Phase 6 | In Progress | 06-01: spacing constants defined in spacing.dart |
 | CON-02 | Phase 6 | In Progress | 06-01: type scale defined in app_theme.dart |
 | CON-03 | Phase 7 | Pending | TBD |
