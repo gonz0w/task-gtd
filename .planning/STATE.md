@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 ## Current Position
 
 Phase: 5 of 5 (Polish + Platform Hardening)
-Plan: 0 of 0 in current phase
-Status: Phase 4 Complete — Awaiting Phase 5 planning
-Last activity: 2026-03-07 — Completed 04-03-PLAN.md (App integration, sync status UI, integration tests)
+Plan: 2 of 4 in current phase
+Status: Executing Phase 5
+Last activity: 2026-03-07 — Completed 05-02-PLAN.md (Theming & Settings — flex_color_scheme + dark mode + Settings page)
 
-Progress: [██████████████████████████████████████████████████████████████████████████████████████████] 90%
+Progress: [████████████████████████████████████████████████████████████████████████████████████████████████] 95%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 18
+- Total plans completed: 20
 - Average duration: 10 min
-- Total execution time: 3.2 hours
+- Total execution time: 3.5 hours
 
 **By Phase:**
 
@@ -31,10 +31,11 @@ Progress: [███████████████████████
 | 02-gtd-pipeline | 7/7 | 76 min | 11 min |
 | 03-context-eisenhower-engage | 3/3 | 24 min | 8 min |
 | 04-sync-infrastructure | 3/3 | 35 min | 12 min |
+| 05-polish-platform-hardening | 2/4 | 20 min | 10 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-03 (18 min), 04-02 (6 min), 04-01 (11 min), 03-03 (10 min), 03-02 (8 min)
-- Trend: steady, 04-03 slower due to checkpoint verification
+- Last 5 plans: 05-02 (10 min), 05-01 (10 min), 04-03 (18 min), 04-02 (6 min), 04-01 (11 min)
+- Trend: steady at ~10 min/plan
 
 *Updated after each plan completion*
 
@@ -121,6 +122,10 @@ Recent decisions affecting current work:
 - [04-03]: SyncDirectory.getSyncDir() detects-only, never auto-creates sync folder
 - [04-03]: ref.mounted guards after async gaps prevent use-after-dispose in lifecycle
 - [04-03]: Settings/sync-enable UI deferred to Phase 5 — Phase 4 is infrastructure only
+- [05-02]: Settings stored in main tasks.db (not separate settings.db) — key-value table avoids multi-DB complexity
+- [05-02]: SegmentedButton for theme toggle (Light/Dark/System) — clean Material 3 pattern
+- [05-02]: Settings at sidebar branch index 12 below Areas with divider separator
+- [05-02]: flex_color_scheme v8 — deprecated useTextTheme removed, useMaterial3 is default
 
 ### Pending Todos
 
@@ -135,5 +140,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 04-03-PLAN.md — App integration, sync status UI, integration tests (Phase 4: 3/3 — Phase Complete)
+Stopped at: Completed 05-02-PLAN.md — Theming & Settings (Phase 5: 2/4)
 Resume file: None
