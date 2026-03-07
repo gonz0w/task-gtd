@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-06)
 
 **Core value:** Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
-**Current focus:** Phase 3 — Context + Eisenhower Engage
+**Current focus:** Phase 4 — Sync Infrastructure
 
 ## Current Position
 
-Phase: 3 of 5 (Context + Eisenhower Engage)
-Plan: 3 of 3 in current phase
-Status: Phase Complete
-Last activity: 2026-03-07 — Completed 03-03-PLAN.md (Next Actions unified view + deferred reveal)
+Phase: 4 of 5 (Sync Infrastructure)
+Plan: 1 of 3 in current phase
+Status: In Progress
+Last activity: 2026-03-07 — Completed 04-01-PLAN.md (CRDT sync engine)
 
-Progress: [███████████████████████████████████████████████████████████████████████] 75%
+Progress: [██████████████████████████████████████████████████████████████████████████████] 80%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 15
+- Total plans completed: 16
 - Average duration: 11 min
-- Total execution time: 2.6 hours
+- Total execution time: 2.8 hours
 
 **By Phase:**
 
@@ -30,9 +30,10 @@ Progress: [███████████████████████
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
 | 02-gtd-pipeline | 7/7 | 76 min | 11 min |
 | 03-context-eisenhower-engage | 3/3 | 24 min | 8 min |
+| 04-sync-infrastructure | 1/3 | 11 min | 11 min |
 
 **Recent Trend:**
-- Last 5 plans: 03-03 (10 min), 03-02 (8 min), 03-01 (6 min), 02-06 (9 min), 02-02 (9 min)
+- Last 5 plans: 04-01 (11 min), 03-03 (10 min), 03-02 (8 min), 03-01 (6 min), 02-06 (9 min)
 - Trend: steady, fast
 
 *Updated after each plan completion*
@@ -107,6 +108,10 @@ Recent decisions affecting current work:
 - [03-03]: Context filter dialog uses AlertDialog with CheckboxListTile (consistent with codebase patterns)
 - [03-03]: Project metadata as muted pill badge; context as "@name" text at 10px below task row
 - [03-03]: Re-added engage providers after 03-02 parallel overwrite — both plan's providers coexist
+- [04-01]: NodeIdentity resolved at bootstrap for synchronous HlcService provider — avoids async cascade
+- [04-01]: HLC hand-rolled (~120 lines) instead of pub package for critical-path simplicity
+- [04-01]: ChangesetEngine uses raw SQL for table-agnostic export/merge
+- [04-01]: Merge processes tables in FK dependency order (areas→tasks→task_tags)
 
 ### Pending Todos
 
@@ -121,5 +126,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 03-03-PLAN.md — Next Actions unified view + deferred reveal (Phase 3: 3/3 — COMPLETE)
+Stopped at: Completed 04-01-PLAN.md — CRDT sync engine (Phase 4: 1/3)
 Resume file: None
