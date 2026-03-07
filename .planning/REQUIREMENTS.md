@@ -233,36 +233,36 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status | Test Command |
 |-------------|-------|--------|--------------|
-| REV-01 | TBD | Pending | TBD |
-| REV-02 | TBD | Pending | TBD |
-| REV-03 | TBD | Pending | TBD |
-| REV-04 | TBD | Pending | TBD |
-| REV-05 | TBD | Pending | TBD |
-| REV-06 | TBD | Pending | TBD |
-| REV-07 | TBD | Pending | TBD |
-| REV-08 | TBD | Pending | TBD |
-| MOT-01 | TBD | Pending | TBD |
-| MOT-02 | TBD | Pending | TBD |
-| MOT-03 | TBD | Pending | TBD |
-| MOT-04 | TBD | Pending | TBD |
-| MOT-05 | TBD | Pending | TBD |
-| WRM-01 | TBD | Pending | TBD |
-| WRM-02 | TBD | Pending | TBD |
-| WRM-03 | TBD | Pending | TBD |
-| WRM-04 | TBD | Pending | TBD |
-| WRM-05 | TBD | Pending | TBD |
-| WRM-06 | TBD | Pending | TBD |
-| CON-01 | TBD | Pending | TBD |
-| CON-02 | TBD | Pending | TBD |
-| CON-03 | TBD | Pending | TBD |
-| CON-04 | TBD | Pending | TBD |
-| CON-05 | TBD | Pending | TBD |
+| REV-01 | Phase 8 | Pending | TBD |
+| REV-02 | Phase 8 | Pending | TBD |
+| REV-03 | Phase 8 | Pending | TBD |
+| REV-04 | Phase 8 | Pending | TBD |
+| REV-05 | Phase 9 | Pending | TBD |
+| REV-06 | Phase 9 | Pending | TBD |
+| REV-07 | Phase 9 | Pending | TBD |
+| REV-08 | Phase 8 | Pending | TBD |
+| MOT-01 | Phase 7 | Pending | TBD |
+| MOT-02 | Phase 7 | Pending | TBD |
+| MOT-03 | Phase 7 | Pending | TBD |
+| MOT-04 | Phase 7 | Pending | TBD |
+| MOT-05 | Phase 7 | Pending | TBD |
+| WRM-01 | Phase 6 | Pending | TBD |
+| WRM-02 | Phase 6 | Pending | TBD |
+| WRM-03 | Phase 6 | Pending | TBD |
+| WRM-04 | Phase 6 | Pending | TBD |
+| WRM-05 | Phase 6 | Pending | TBD |
+| WRM-06 | Phase 6 | Pending | TBD |
+| CON-01 | Phase 6 | Pending | TBD |
+| CON-02 | Phase 6 | Pending | TBD |
+| CON-03 | Phase 7 | Pending | TBD |
+| CON-04 | Phase 7 | Pending | TBD |
+| CON-05 | Phase 7 | Pending | TBD |
 
 **Coverage:**
 - v1.0 requirements: 45 total (42 complete, 3 pending from Phase 5)
-- v1.1 requirements: 22 total
-- Mapped to phases: 45 (v1.0) + 0 (v1.1, pending roadmap)
-- Unmapped: 22 (v1.1, will be mapped during roadmap creation)
+- v1.1 requirements: 24 total (all mapped to phases 6–9)
+- Mapped to phases: 45 (v1.0) + 24 (v1.1) = 69 total
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-06 (v1.0)*

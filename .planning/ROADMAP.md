@@ -2,7 +2,12 @@
 
 ## Overview
 
-TaskGTD delivers a complete GTD desktop task manager across 5 phases covering 45 v1 requirements: foundation and data model → full GTD pipeline (capture through organize) → the Context + Eisenhower differentiating view → file-level CRDT sync → polish and platform hardening. Each phase delivers a coherent, testable capability. The CRDT-ready schema is baked in from Phase 1 per research guidance, and AI features (v2) are excluded from this roadmap.
+TaskGTD delivers a complete GTD desktop task manager across two milestones. v1.0 (Phases 1–5) shipped the full GTD pipeline, Context + Eisenhower hybrid views, CRDT sync, and platform polish. v1.1 (Phases 6–9) adds GTD's missing Reflect stage with a guided weekly review wizard and dashboard, and elevates visual quality with warm component styling, animated transitions, and consistent spacing across all views.
+
+## Milestones
+
+- ✅ **v1.0 Foundation + Full GTD Pipeline** — Phases 1–5 (shipped 2026-03-07)
+- 🚧 **v1.1 Weekly Review + Visual Polish** — Phases 6–9 (in progress)
 
 ## Phases
 
@@ -12,13 +17,25 @@ TaskGTD delivers a complete GTD desktop task manager across 5 phases covering 45
 
 Decimal phases appear between their surrounding integers in numeric order.
 
+### v1.0 — Foundation + Full GTD Pipeline (Complete)
+
 - [x] **Phase 1: Foundation + Data Model** - Running Flutter app with CRDT-ready SQLite schema, task CRUD, and navigation shell on Linux and macOS
 - [x] **Phase 2: GTD Pipeline** - Complete capture → clarify → organize workflow with projects, contexts, areas, and all task capabilities
-- [x] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant (completed 2026-03-07)
-- [x] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server (completed 2026-03-07)
+- [x] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant
+- [x] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server
 - [ ] **Phase 5: Polish + Platform Hardening** - Search, theming, keyboard shortcuts, notifications, performance targets, and cross-platform QA
 
+### v1.1 — Weekly Review + Visual Polish (In Progress)
+
+- [ ] **Phase 6: Visual Foundation + Component Warmth** - Warm color palette, rounded corners, soft shadows, spacing grid, and typography consistency across all views
+- [ ] **Phase 7: Transitions + Motion** - Page transitions, task completion animations, list stagger effects, celebration effects, and remaining visual consistency
+- [ ] **Phase 8: Weekly Review Core** - Guided 5-step review wizard with keyboard navigation, quick capture, scheduling, and project health indicators
+- [ ] **Phase 9: Review Dashboard + Enhancements** - Dashboard overview with system health metrics, review streak tracking, and post-review summary
+
 ## Phase Details
+
+<details>
+<summary>✅ v1.0 Foundation + Full GTD Pipeline (Phases 1–5) — SHIPPED 2026-03-07</summary>
 
 ### Phase 1: Foundation + Data Model
 **Goal**: A running Flutter desktop app with the complete database schema (CRDT-ready), basic task CRUD, list-based navigation shell, and verified launch on both Linux and macOS
@@ -149,15 +166,110 @@ Plans:
 - flex_color_scheme for theming infrastructure
 - Search is keyword-only in v1; semantic/vector search is v2 (SEM-01)
 
+</details>
+
+### 🚧 v1.1 Weekly Review + Visual Polish (In Progress)
+
+**Milestone Goal:** Add GTD's missing Reflect stage with guided weekly review and elevate the entire app's visual quality with warm transitions, component polish, and consistent spacing.
+
+### Phase 6: Visual Foundation + Component Warmth
+**Goal**: Every view in the app uses a warm, consistent visual language — rounded corners, soft shadows, warm color palette, unified spacing grid, and consistent typography — replacing the current Material/clinical defaults
+**Depends on**: Phase 5
+**Requirements**: WRM-01, WRM-02, WRM-03, WRM-04, WRM-05, WRM-06, CON-01, CON-02
+**Success Criteria** (what must be TRUE):
+  1. User sees rounded corners on all cards (12-16px), buttons (8-12px), inputs (8px), and dialogs (16-20px) consistently across the entire app
+  2. User sees warm off-white backgrounds in light mode and warm dark grays in dark mode — no pure white or pure black surfaces anywhere
+  3. Shadows throughout the app are soft, warm, and low-opacity — no sharp Material elevation shadows remain
+  4. All views use consistent spacing from a 4px grid (4, 8, 12, 16, 24, 32, 48) with no hardcoded spacing values, and typography follows a consistent scale with 3-4 font weights
+  5. Buttons show hover color shift (not Material ripple), and input fields use background-fill style with smooth focus transitions (not Material outlined style)
+**Plans**: TBD
+
+#### Notes
+- HIGHEST RISK: Theme changes cascade across 34+ files with 490+ hardcoded color references — capture golden test baselines before ANY changes
+- Work top-down from AppTheme/FlexSubThemesData, not per-widget bottom-up
+- ThemeExtension infrastructure for warmth tokens (border radius, shadows, card padding) enables systematic changes
+- Centralized spacing constants in lib/core/theme/spacing.dart replace SizedBox patterns
+- One component category per commit — validate dark mode after every change
+- gap package (^3.0.1) for semantic spacing in Flex layouts
+- Cards and list items get generous padding (12-16px vertical) with subtle hover backgrounds (WRM-06)
+
+### Phase 7: Transitions + Motion
+**Goal**: Navigation between pages feels smooth and intentional, task completion is satisfying and celebratory, and list interactions have polished entrance/exit animations — all performing at 60fps on both Linux and macOS
+**Depends on**: Phase 6
+**Requirements**: MOT-01, MOT-02, MOT-03, MOT-04, MOT-05, CON-03, CON-04, CON-05
+**Success Criteria** (what must be TRUE):
+  1. User sees smooth animated page transitions — fade-through for lateral navigation and shared-axis for drill-down — at 250-300ms duration
+  2. Completing a task plays a multi-stage animation: checkbox fill, text strikethrough sweep, and row fade-collapse — feeling satisfying, not abrupt
+  3. List items animate on insert/remove with slide+fade effects, and stagger-animate on view transitions with 50-80ms cascading delays
+  4. Reaching inbox zero or completing a weekly review triggers a visible celebration effect (confetti/particle burst)
+  5. Empty views show friendly illustrated/icon-based empty states with encouraging copy, scroll physics are platform-appropriate (bouncing on macOS, clamping on Linux), and all interactive elements show visible warm keyboard focus indicators
+**Plans**: TBD
+
+#### Notes
+- Page transitions touch routing infrastructure (go_router CustomTransitionPage) — must be done before adding review wizard routes in Phase 8
+- flutter_animate (^4.5.2) for declarative stagger/fade/scale effects; animations (^2.1.1) for Material motion transitions
+- confetti (^0.8.0) for celebration effects
+- CRITICAL: Test animations on both Linux (Skia) and macOS (Impeller) continuously — performance can diverge significantly
+- Keep transitions ≤300ms; batch list stagger to ≤10 visible items to avoid frame drops
+- Platform-specific scroll physics: BouncingScrollPhysics on macOS, ClampingScrollPhysics on Linux (CON-03)
+- Existing TaskRow has 1200ms completion animation (907-line file) — coordinate, don't conflict
+- Empty states need per-view copy (Inbox, Projects, Contexts, Next Actions, Waiting For, Someday/Maybe, Logbook, Search)
+
+### Phase 8: Weekly Review Core
+**Goal**: Users can complete a full GTD weekly review through a guided wizard that walks through all 5 Reflect steps, navigable entirely by keyboard, with the ability to capture new tasks without leaving the flow
+**Depends on**: Phase 7
+**Requirements**: REV-01, REV-02, REV-03, REV-04, REV-08
+**Success Criteria** (what must be TRUE):
+  1. User can start a guided weekly review wizard that walks through 5 GTD Reflect steps in sequence (empty inbox → review next actions → review projects → review waiting for → review someday/maybe) with a visible progress indicator
+  2. User can navigate the entire review wizard via keyboard — PgUp/PgDown between steps, Enter to mark complete, Escape to exit — without touching the mouse
+  3. User can quick-capture a new task during any review step and return to the review without losing their place
+  4. User can configure which day of the week to be reminded for review, and sees a badge/notification when review is due
+  5. User can see project health indicators (has next action, stalled duration, recently active) in both the review wizard's project step and the regular project list view
+**Plans**: TBD
+
+#### Notes
+- Flagship feature of v1.1 — all underlying GTD views are already built, the review wraps them
+- New feature module: lib/features/review/ (data → domain → presentation)
+- Riverpod state machine with keepAlive: true — survives navigation, persists to Drift
+- Review added as StatefulShellBranch in go_router (indexedStack preserves state)
+- Live Riverpod providers (not snapshots) — review shows current data as CRDT sync updates arrive
+- Review-specific aggregate providers wrapping existing task/project providers
+- SharedAxisTransition (from Phase 7) powers wizard step transitions
+- Project health indicators (REV-08) serve dual purpose: review wizard AND project list view
+- Stepper widget evaluation: time-box 2-4 hours, have custom PageView + indicator fallback ready
+
+### Phase 9: Review Dashboard + Enhancements
+**Goal**: Users can see their GTD system health at a glance in a dashboard view, track their review consistency with a streak counter, and see a summary of what they accomplished during each review
+**Depends on**: Phase 8
+**Requirements**: REV-05, REV-06, REV-07
+**Success Criteria** (what must be TRUE):
+  1. User can view a dashboard overview showing system health at a glance — inbox count, stale projects, overdue items, and waiting-for age — without starting a full review
+  2. User can see a review streak counter showing consecutive completed weekly reviews, encouraging the habit
+  3. User sees a summary after completing a review showing actions taken during the review session — items processed, projects marked, tasks promoted/deferred
+**Plans**: TBD
+
+#### Notes
+- Dashboard reuses project health data computed in Phase 8 (REV-08) — build wizard first, dashboard second
+- fl_chart (^1.1.1) for dashboard visualizations (completion pie, category breakdown)
+- percent_indicator (^4.2.5) for circular/linear progress indicators
+- Streak tracking is simple date math — consecutive completed reviews with configurable tolerance
+- Review summary requires capturing actions-taken during wizard flow (Phase 8 state machine must track this)
+- Cross-platform animation QA: verify all Phase 7 animations + Phase 8 transitions at 60fps on both platforms
+- This is the natural stopping point for v1.1 — defer customizable review checklist, per-project intervals, review analytics to v2
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9
 
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. Foundation + Data Model | 5/5 | Complete | 2026-03-07 |
-| 2. GTD Pipeline | 7/7 | Complete | 2026-03-07 |
-| 3. Context + Eisenhower Engage | 3/3 | Complete   | 2026-03-07 |
-| 4. Sync Infrastructure | 3/3 | Complete | 2026-03-07 |
-| 5. Polish + Platform Hardening | 3/4 | In Progress | - |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Foundation + Data Model | v1.0 | 5/5 | Complete | 2026-03-07 |
+| 2. GTD Pipeline | v1.0 | 7/7 | Complete | 2026-03-07 |
+| 3. Context + Eisenhower Engage | v1.0 | 3/3 | Complete | 2026-03-07 |
+| 4. Sync Infrastructure | v1.0 | 3/3 | Complete | 2026-03-07 |
+| 5. Polish + Platform Hardening | v1.0 | 3/4 | In Progress | - |
+| 6. Visual Foundation + Component Warmth | v1.1 | 0/0 | Not started | - |
+| 7. Transitions + Motion | v1.1 | 0/0 | Not started | - |
+| 8. Weekly Review Core | v1.1 | 0/0 | Not started | - |
+| 9. Review Dashboard + Enhancements | v1.1 | 0/0 | Not started | - |
