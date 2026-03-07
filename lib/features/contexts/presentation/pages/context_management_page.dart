@@ -7,7 +7,8 @@ import 'package:task_gtd/features/contexts/presentation/providers/context_provid
 /// Management page for GTD contexts.
 ///
 /// Lists all contexts with "@" prefix, allows inline add/edit,
-/// and swipe-to-dismiss deletion (consistent with task pattern).
+/// and swipe-to-dismiss deletion. Styled to match the warm
+/// Wunderlist aesthetic with full dark mode support.
 class ContextManagementPage extends ConsumerStatefulWidget {
   const ContextManagementPage({super.key});
 
@@ -39,6 +40,13 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
   @override
   Widget build(BuildContext context) {
     final contextsAsync = ref.watch(contextListProvider);
+    final isDark = AppColors.isDark(context);
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final hintColor = isDark ? AppColors.darkTextHint : AppColors.textHint;
+    final secondaryColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final dividerColor = isDark ? AppColors.darkDivider : AppColors.divider;
 
     return Column(
       children: [
@@ -50,7 +58,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
             child: Text(
               'Contexts',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppColors.textPrimary,
+                    color: textColor,
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -67,7 +75,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: secondaryColor),
                 ),
               ),
             ),
@@ -80,21 +88,21 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
                       Icon(
                         Icons.place_rounded,
                         size: 48,
-                        color: AppColors.textHint.withValues(alpha: 0.5),
+                        color: hintColor.withValues(alpha: 0.5),
                       ),
                       const SizedBox(height: 16),
                       Text(
                         'No contexts yet',
                         style:
                             Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: secondaryColor,
                                 ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Add contexts like @computer, @home, @errands',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppColors.textHint,
+                              color: hintColor,
                             ),
                       ),
                     ],
@@ -102,9 +110,13 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
                 );
               }
 
-              return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 72),
+              return ListView.separated(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 itemCount: contexts.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 2),
                 itemBuilder: (context, index) {
                   final ctx = contexts[index];
                   return _ContextTile(context: ctx);
@@ -115,39 +127,58 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
         ),
 
         // ── Add Context Input ───────────────────────────────
-        const Divider(height: 1, color: AppColors.divider),
+        Divider(height: 1, color: dividerColor),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              const Text(
-                '@',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: TextField(
-                  controller: _addController,
-                  focusNode: _addFocusNode,
-                  decoration: const InputDecoration(
-                    hintText: 'Add context (e.g., computer, home)',
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '@',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary.withValues(alpha: 0.7),
                   ),
-                  style: const TextStyle(fontSize: 14),
-                  onSubmitted: (_) => _addContext(),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.add_rounded, color: AppColors.primary),
-                onPressed: _addContext,
-                tooltip: 'Add context',
-              ),
-            ],
+                const SizedBox(width: 6),
+                Expanded(
+                  child: TextField(
+                    controller: _addController,
+                    focusNode: _addFocusNode,
+                    decoration: InputDecoration(
+                      hintText: 'Add a new context...',
+                      hintStyle: TextStyle(
+                        color: hintColor,
+                        fontSize: 14,
+                      ),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                    style: TextStyle(fontSize: 14, color: textColor),
+                    onSubmitted: (_) => _addContext(),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_rounded,
+                      color: AppColors.primary, size: 20),
+                  onPressed: _addContext,
+                  tooltip: 'Add context',
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -156,6 +187,9 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
 }
 
 /// Individual context tile with inline edit and swipe-to-dismiss.
+///
+/// Uses a custom styled row instead of ListTile for consistent
+/// warm aesthetic with the rest of the app.
 class _ContextTile extends ConsumerStatefulWidget {
   const _ContextTile({required this.context});
 
@@ -196,16 +230,24 @@ class _ContextTileState extends ConsumerState<_ContextTile> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+
     return Dismissible(
       key: ValueKey(widget.context.id),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
-        color: AppColors.overdue.withValues(alpha: 0.15),
+        decoration: BoxDecoration(
+          color: AppColors.overdue.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
         child: const Icon(
           Icons.delete_outline_rounded,
           color: AppColors.overdue,
+          size: 20,
         ),
       ),
       onDismissed: (_) {
@@ -213,37 +255,54 @@ class _ContextTileState extends ConsumerState<_ContextTile> {
             .read(contextMutationsProvider.notifier)
             .deleteContext(widget.context.id);
       },
-      child: ListTile(
-        leading: const Icon(
-          Icons.place_rounded,
-          color: AppColors.textSecondary,
-          size: 20,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () {
+            setState(() => _isEditing = true);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Row(
+              children: [
+                // @ prefix badge
+                Text(
+                  '@',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary.withValues(alpha: 0.6),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                // Name or edit field
+                Expanded(
+                  child: _isEditing
+                      ? TextField(
+                          controller: _editController,
+                          autofocus: true,
+                          style: TextStyle(fontSize: 14, color: textColor),
+                          decoration: const InputDecoration(
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          onSubmitted: (_) => _saveEdit(),
+                          onTapOutside: (_) => _saveEdit(),
+                        )
+                      : Text(
+                          widget.context.name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: textColor,
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
         ),
-        title: _isEditing
-            ? TextField(
-                controller: _editController,
-                autofocus: true,
-                style: const TextStyle(fontSize: 14),
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
-                ),
-                onSubmitted: (_) => _saveEdit(),
-                onTapOutside: (_) => _saveEdit(),
-              )
-            : Text(
-                '@${widget.context.name}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-        onTap: () {
-          setState(() => _isEditing = true);
-        },
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 2),
       ),
     );
   }
