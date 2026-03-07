@@ -182,7 +182,14 @@ Plans:
   3. Shadows throughout the app are soft, warm, and low-opacity — no sharp Material elevation shadows remain
   4. All views use consistent spacing from a 4px grid (4, 8, 12, 16, 24, 32, 48) with no hardcoded spacing values, and typography follows a consistent scale with 3-4 font weights
   5. Buttons show hover color shift (not Material ripple), and input fields use background-fill style with smooth focus transitions (not Material outlined style)
-**Plans**: TBD
+**Plans**: 5 plans in 3 waves
+
+Plans:
+- [ ] 06-01-PLAN.md — Theme infrastructure: ThemeExtension tokens, spacing constants, warm palette, typography scale
+- [ ] 06-02-PLAN.md — Component themes: buttons (no ripple, hover shift), inputs (filled, focus glow), cards/dialogs (warm shadows)
+- [ ] 06-03-PLAN.md — Density toggle: Comfortable/Compact setting in Settings page with persistence
+- [ ] 06-04-PLAN.md — Core view migration: sidebar, shell, task_row, task_detail_panel, task_list_page, subtask_list
+- [ ] 06-05-PLAN.md — Remaining view migration: clarify, engage, capture, search, projects, areas, tags, contexts, logbook + verification
 
 #### Notes
 - HIGHEST RISK: Theme changes cascade across 34+ files with 490+ hardcoded color references — capture golden test baselines before ANY changes
@@ -269,7 +276,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 3. Context + Eisenhower Engage | v1.0 | 3/3 | Complete | 2026-03-07 |
 | 4. Sync Infrastructure | v1.0 | 3/3 | Complete | 2026-03-07 |
 | 5. Polish + Platform Hardening | v1.0 | 3/4 | In Progress | - |
-| 6. Visual Foundation + Component Warmth | v1.1 | 0/0 | Not started | - |
+| 6. Visual Foundation + Component Warmth | v1.1 | 0/5 | Planned | - |
 | 7. Transitions + Motion | v1.1 | 0/0 | Not started | - |
 | 8. Weekly Review Core | v1.1 | 0/0 | Not started | - |
 | 9. Review Dashboard + Enhancements | v1.1 | 0/0 | Not started | - |
