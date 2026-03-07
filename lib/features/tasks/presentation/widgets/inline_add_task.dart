@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 
 /// Inline quick-add row at the bottom of the task list.
 ///
-/// Shows a "+" icon and a [TextField] with placeholder "Add a task...".
+/// Shows a subtle, modern rounded container with a "+" icon and
+/// a [TextField] with placeholder "Enter a new task...".
 /// On Enter: creates task with title only, clears the field.
 /// Focus returns to the field after creating (ready for rapid entry).
+///
+/// No [KeyboardListener] wrapper — the [TextField.onSubmitted] handles
+/// Enter, and removing the wrapper prevents backspace/key interception.
 class InlineAddTask extends StatefulWidget {
   const InlineAddTask({required this.onAdd, super.key});
 
@@ -41,44 +44,46 @@ class _InlineAddTaskState extends State<InlineAddTask> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    final isDark = AppColors.isDark(context);
+    final hintColor =
+        isDark ? AppColors.darkTextHint : AppColors.textHint;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
-          const Icon(
-            Icons.add_rounded,
-            size: 20,
-            color: AppColors.textHint,
-          ),
-          const SizedBox(width: 12),
+          Icon(Icons.add_rounded, size: 20, color: hintColor),
+          const SizedBox(width: 8),
           Expanded(
-            child: KeyboardListener(
-              focusNode: FocusNode(),
-              onKeyEvent: (event) {
-                if (event is KeyDownEvent &&
-                    event.logicalKey == LogicalKeyboardKey.enter) {
-                  _submit();
-                }
-              },
-              child: TextField(
-                controller: _controller,
-                focusNode: _focusNode,
-                decoration: const InputDecoration(
-                  hintText: 'Add a task...',
-                  hintStyle: TextStyle(
-                    color: AppColors.textHint,
-                    fontSize: 14,
-                  ),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(vertical: 8),
-                ),
-                style: const TextStyle(
+            child: TextField(
+              controller: _controller,
+              focusNode: _focusNode,
+              decoration: InputDecoration(
+                hintText: 'Enter a new task...',
+                hintStyle: TextStyle(
+                  color: hintColor,
                   fontSize: 14,
-                  color: AppColors.textPrimary,
                 ),
-                onSubmitted: (_) => _submit(),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(vertical: 10),
               ),
+              style: TextStyle(
+                fontSize: 14,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.textPrimary,
+              ),
+              onSubmitted: (_) => _submit(),
             ),
           ),
         ],

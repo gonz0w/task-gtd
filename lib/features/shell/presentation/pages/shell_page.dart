@@ -170,6 +170,22 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     await undoSvc.undo();
   }
 
+  // ── Text editing guard ──────────────────────────────────────────
+
+  /// Returns true if primary focus is on an editable text field.
+  ///
+  /// Prevents destructive keyboard shortcuts (backspace, delete, 'm')
+  /// from firing while the user is typing in a TextField.
+  bool _isEditingText() {
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus == null) return false;
+    // Check if the focus is on an EditableText (TextField internals)
+    return focus.context?.widget is EditableText ||
+        focus.context
+                ?.findAncestorWidgetOfExactType<EditableText>() !=
+            null;
+  }
+
   // ── Task action shortcuts ──────────────────────────────────────
 
   /// Completes or uncompletes the currently selected task.
@@ -551,12 +567,12 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           control: true,
         ): _toggleCompleteSelectedTask,
         const SingleActivator(LogicalKeyboardKey.delete): () {
-          if (selectedTaskId != null) {
+          if (!_isEditingText() && selectedTaskId != null) {
             _deleteSelectedTask();
           }
         },
         const SingleActivator(LogicalKeyboardKey.backspace): () {
-          if (selectedTaskId != null) {
+          if (!_isEditingText() && selectedTaskId != null) {
             _deleteSelectedTask();
           }
         },
@@ -564,7 +580,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
 
         // ── Move Shortcut ────────────────────────────────────
         const SingleActivator(LogicalKeyboardKey.keyM): () {
-          if (selectedTaskId != null) {
+          if (!_isEditingText() && selectedTaskId != null) {
             _showMoveDestinationPicker(selectedTaskId);
           }
         },
