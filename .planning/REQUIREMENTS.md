@@ -16,10 +16,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Clarify
 
-- [ ] **CLR-01**: User is guided through inbox processing one item at a time with the GTD decision tree
-- [ ] **CLR-02**: Clarify workflow asks: "Is it actionable?" with routing to next action, project, someday/maybe, reference, or trash
-- [ ] **CLR-03**: During clarify, user can assign context, project, Eisenhower quadrant, due date, and defer date
-- [ ] **CLR-04**: User can skip clarify and manually move items out of inbox (power user shortcut)
+- [x] **CLR-01**: User is guided through inbox processing one item at a time with the GTD decision tree
+- [x] **CLR-02**: Clarify workflow asks: "Is it actionable?" with routing to next action, project, someday/maybe, reference, or trash
+- [x] **CLR-03**: During clarify, user can assign context, project, Eisenhower quadrant, due date, and defer date
+- [x] **CLR-04**: User can skip clarify and manually move items out of inbox (power user shortcut)
 
 ### Organize
 
@@ -140,10 +140,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CAP-02 | Phase 2 | Complete | TBD |
 | CAP-03 | Phase 2 | Complete | TBD |
 | CAP-04 | Phase 2 | Complete | TBD |
-| CLR-01 | Phase 2 | Pending | TBD |
-| CLR-02 | Phase 2 | Pending | TBD |
-| CLR-03 | Phase 2 | Pending | TBD |
-| CLR-04 | Phase 2 | Pending | TBD |
+| CLR-01 | Phase 2 | Complete | TBD |
+| CLR-02 | Phase 2 | Complete | TBD |
+| CLR-03 | Phase 2 | Complete | TBD |
+| CLR-04 | Phase 2 | Complete | TBD |
 | ORG-01 | Phase 2 | Complete | TBD |
 | ORG-02 | Phase 3 | Pending | TBD |
 | ORG-03 | Phase 3 | Pending | TBD |

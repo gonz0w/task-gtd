@@ -11,27 +11,27 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 
 Phase: 2 of 5 (GTD Pipeline)
 Plan: 7 of 7 in current phase
-Status: In Progress
-Last activity: 2026-03-07 — Completed 02-07-PLAN.md (DnD reordering, project detail, area dashboard)
+Status: Phase Complete
+Last activity: 2026-03-07 — Completed 02-04-PLAN.md (GTD clarify workflow + power user bypass)
 
 Progress: [████████████████████████████████████████████████████████████] 60%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 11
+- Total plans completed: 12
 - Average duration: 11 min
-- Total execution time: 1.9 hours
+- Total execution time: 2.2 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
-| 02-gtd-pipeline | 6/7 | 60 min | 10 min |
+| 02-gtd-pipeline | 7/7 | 76 min | 11 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-03 (10 min), 02-06 (9 min), 02-02 (9 min), 02-05 (11 min), 02-07 (14 min)
+- Last 5 plans: 02-06 (9 min), 02-02 (9 min), 02-05 (11 min), 02-07 (14 min), 02-04 (16 min)
 - Trend: steady, fast
 
 *Updated after each plan completion*
@@ -89,6 +89,10 @@ Recent decisions affecting current work:
 - [02-07]: pinnedNextActionId column on Projects for Next Action pin override (schema v2→v3)
 - [02-07]: ProjectDao.watchNextAction uses asyncExpand for pin resolution with auto-detect fallback
 - [02-07]: DragTarget on Someday/Waiting For sidebar items for quick status routing via drop
+- [02-04]: All power user bypass methods (right-click, keyboard 'm', drag) route through shared ClarifyMutations
+- [02-04]: Clarify sidebar item at branch index 9, updated topGroupCount to 10
+- [02-04]: ProjectDropTarget as ConsumerStatefulWidget with context picker dialog on drop
+- [02-04]: AsyncValue.asData?.value for Riverpod 3.x (not .valueOrNull)
 
 ### Pending Todos
 
@@ -103,5 +107,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 02-07-PLAN.md — DnD reordering, project detail, area dashboard
+Stopped at: Completed 02-04-PLAN.md — GTD clarify workflow + power user bypass (Phase 2 complete: 7/7)
 Resume file: None
