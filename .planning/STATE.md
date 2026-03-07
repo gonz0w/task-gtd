@@ -9,29 +9,29 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 
 ## Current Position
 
-Phase: 1 of 5 (Foundation + Data Model)
-Plan: 4 of 5 in current phase
-Status: Executing
-Last activity: 2026-03-07 — Completed 01-04-PLAN.md (task detail panel, subtask system, notes editor)
+Phase: 1 of 5 (Foundation + Data Model) — COMPLETE
+Plan: 5 of 5 in current phase
+Status: Phase Complete
+Last activity: 2026-03-07 — Completed 01-05-PLAN.md (detailed creation form, completion animation, database tests)
 
-Progress: [████████░░] 16%
+Progress: [████████████████████] 20%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 4
-- Average duration: 13 min
-- Total execution time: 0.9 hours
+- Total plans completed: 5
+- Average duration: 12 min
+- Total execution time: 1.0 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 01-foundation-data-model | 4/5 | 52 min | 13 min |
+| 01-foundation-data-model | 5/5 | 60 min | 12 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (23 min), 01-02 (5 min), 01-03 (11 min), 01-04 (13 min)
-- Trend: steady
+- Last 5 plans: 01-01 (23 min), 01-02 (5 min), 01-03 (11 min), 01-04 (13 min), 01-05 (8 min)
+- Trend: steady, improving
 
 *Updated after each plan completion*
 
@@ -60,6 +60,10 @@ Recent decisions affecting current work:
 - [01-04]: Used @riverpod SelectedTaskId notifier instead of StateProvider (removed in Riverpod 3.x)
 - [01-04]: AnimatedSize for panel slide-in rather than SlideTransition
 - [01-04]: Clipboard toolbar buttons omitted to avoid experimental API warnings
+- [01-05]: AnimatedBuilder + AnimationController for multi-stage completion animation (scale, flash, slide)
+- [01-05]: TaskCreationForm as dialog rather than bottom sheet for desktop
+- [01-05]: Hide Drift isNull/isNotNull in tests to resolve matcher conflict
+- [01-05]: Removed GROUP BY from watchAllTasks — was incorrectly collapsing subtask join rows
 
 ### Pending Todos
 
@@ -74,5 +78,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 01-04-PLAN.md
+Stopped at: Completed 01-05-PLAN.md — Phase 1 complete
 Resume file: None

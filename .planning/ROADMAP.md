@@ -12,7 +12,7 @@ TaskGTD delivers a complete GTD desktop task manager across 5 phases covering 45
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation + Data Model** - Running Flutter app with CRDT-ready SQLite schema, task CRUD, and navigation shell on Linux and macOS
+- [x] **Phase 1: Foundation + Data Model** - Running Flutter app with CRDT-ready SQLite schema, task CRUD, and navigation shell on Linux and macOS
 - [ ] **Phase 2: GTD Pipeline** - Complete capture → clarify → organize workflow with projects, contexts, areas, and all task capabilities
 - [ ] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant
 - [ ] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server
@@ -37,7 +37,7 @@ Plans:
 - [x] 01-02-PLAN.md — Navigation shell with full GTD sidebar (go_router StatefulShellRoute)
 - [x] 01-03-PLAN.md — Task CRUD pipeline (DAO, repository, providers, list view, overdue styling)
 - [x] 01-04-PLAN.md — Task detail panel, subtask system, markdown notes editor (flutter_quill)
-- [ ] 01-05-PLAN.md — Detailed creation form, completion animation, tests, cross-platform verification
+- [x] 01-05-PLAN.md — Detailed creation form, completion animation, tests, cross-platform verification
 
 #### Notes
 - CRDT metadata columns (HLC timestamps, device IDs) MUST be present from the first migration — retrofitting is effectively a rewrite (CP-1)
@@ -149,7 +149,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation + Data Model | 4/5 | In Progress | - |
+| 1. Foundation + Data Model | 5/5 | Complete | 2026-03-07 |
 | 2. GTD Pipeline | 0/0 | Not started | - |
 | 3. Context + Eisenhower Engage | 0/0 | Not started | - |
 | 4. Sync Infrastructure | 0/0 | Not started | - |
