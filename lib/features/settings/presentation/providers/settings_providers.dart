@@ -38,3 +38,30 @@ class ThemeModeMutations extends _$ThemeModeMutations {
     await repo.setThemeMode(mode);
   }
 }
+
+/// Watches the persisted reminder offset preference.
+///
+/// Returns [Duration(minutes: 15)] as default until a preference is stored.
+/// Used by the notification scheduler to determine when to fire reminders.
+@riverpod
+Stream<Duration> reminderOffset(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchReminderOffset();
+}
+
+/// Notifier for reminder offset mutations.
+///
+/// Provides [setReminderOffset] to persist the user's choice.
+@riverpod
+class ReminderOffsetMutations extends _$ReminderOffsetMutations {
+  @override
+  FutureOr<void> build() {
+    // No state — mutations are fire-and-forget.
+  }
+
+  /// Persists the user's reminder offset selection.
+  Future<void> setReminderOffset(Duration offset) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setReminderOffset(offset);
+  }
+}

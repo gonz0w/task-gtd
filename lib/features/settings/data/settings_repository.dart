@@ -10,6 +10,8 @@ class SettingsRepository {
 
   final SettingsDao _dao;
 
+  // ── Theme Mode ─────────────────────────────────────────────
+
   /// Watches the current theme mode preference.
   ///
   /// Emits [ThemeMode.system] if no preference is stored yet.
@@ -42,5 +44,51 @@ class SettingsRepository {
       ThemeMode.dark => 'dark',
       ThemeMode.system => 'system',
     };
+  }
+
+  // ── Reminder Offset ────────────────────────────────────────
+
+  /// Watches the user-configured reminder offset for due task notifications.
+  ///
+  /// Returns the stored offset duration, defaulting to 15 minutes.
+  /// Possible values: 15m, 30m, 1h, 2h, or "morning" (8:00 AM on due date).
+  Stream<Duration> watchReminderOffset() {
+    return _dao
+        .watchValue(SettingsKeys.reminderOffset)
+        .map(_parseReminderOffset);
+  }
+
+  /// Gets the current reminder offset (one-shot).
+  Future<Duration> getReminderOffset() async {
+    final value = await _dao.getValue(SettingsKeys.reminderOffset);
+    return _parseReminderOffset(value);
+  }
+
+  /// Persists the user's reminder offset selection.
+  Future<void> setReminderOffset(Duration offset) {
+    return _dao.setValue(
+      SettingsKeys.reminderOffset,
+      _reminderOffsetToString(offset),
+    );
+  }
+
+  Duration _parseReminderOffset(String? value) {
+    return switch (value) {
+      '15m' => const Duration(minutes: 15),
+      '30m' => const Duration(minutes: 30),
+      '1h' => const Duration(hours: 1),
+      '2h' => const Duration(hours: 2),
+      'morning' => const Duration(hours: 8), // 8:00 AM offset from midnight
+      _ => const Duration(minutes: 15), // Default
+    };
+  }
+
+  String _reminderOffsetToString(Duration offset) {
+    if (offset.inMinutes == 15) return '15m';
+    if (offset.inMinutes == 30) return '30m';
+    if (offset.inHours == 1) return '1h';
+    if (offset.inHours == 2) return '2h';
+    if (offset.inHours == 8) return 'morning';
+    return '15m'; // Fallback
   }
 }
