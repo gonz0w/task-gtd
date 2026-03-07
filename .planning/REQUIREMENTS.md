@@ -67,7 +67,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **DES-01**: App has a warm, friendly visual design inspired by Wunderlist — approachable, not clinical
 - [ ] **DES-02**: Dark mode and light mode with smooth switching
-- [ ] **DES-03**: UI is list-based only — no kanban, boards, or card views
+- [x] **DES-03**: UI is list-based only — no kanban, boards, or card views
 - [ ] **DES-04**: Keyboard shortcuts for all core actions (capture, navigate, complete, move, search)
 
 ### Platform
@@ -173,7 +173,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SYN-03 | Phase 4 | Pending | TBD |
 | DES-01 | Phase 5 | Pending | TBD |
 | DES-02 | Phase 5 | Pending | TBD |
-| DES-03 | Phase 1 | Pending | TBD |
+| DES-03 | Phase 1 | Complete | TBD |
 | DES-04 | Phase 5 | Pending | TBD |
 | PLT-01 | Phase 1 | Complete | 01-01 |
 | PLT-02 | Phase 1 | Complete | 01-01 |
