@@ -1,0 +1,192 @@
+# Requirements: TaskGTD
+
+**Defined:** 2026-03-06
+**Core Value:** Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases.
+
+### Capture
+
+- [ ] **CAP-01**: User can create a task in under 3 seconds via quick add with natural language date parsing
+- [ ] **CAP-02**: User can invoke quick capture from anywhere in the app via global hotkey
+- [ ] **CAP-03**: All new tasks land in the Inbox by default until processed
+- [ ] **CAP-04**: User can add a task title, optional notes, and optional due date in a single capture action
+
+### Clarify
+
+- [ ] **CLR-01**: User is guided through inbox processing one item at a time with the GTD decision tree
+- [ ] **CLR-02**: Clarify workflow asks: "Is it actionable?" with routing to next action, project, someday/maybe, reference, or trash
+- [ ] **CLR-03**: During clarify, user can assign context, project, Eisenhower quadrant, due date, and defer date
+- [ ] **CLR-04**: User can skip clarify and manually move items out of inbox (power user shortcut)
+
+### Organize
+
+- [ ] **ORG-01**: Contexts are first-class entities (not just tags) — user can create, edit, delete contexts (@computer, @home, @errands, etc.)
+- [ ] **ORG-02**: User can filter any task view by one or more contexts
+- [ ] **ORG-03**: Each task has an Eisenhower quadrant assignment (Urgent+Important, Important, Urgent, Neither)
+- [ ] **ORG-04**: Context-filtered views rank tasks by Eisenhower quadrant (the core UX innovation)
+- [ ] **ORG-05**: User can create projects that contain tasks and track completion progress
+- [ ] **ORG-06**: User can create Areas of Responsibility (Work, Home, Health) that group projects
+- [ ] **ORG-07**: Each project surfaces its Next Action (first incomplete task or user-marked)
+- [ ] **ORG-08**: User can move tasks to a dedicated Someday/Maybe list, separate from active work
+- [ ] **ORG-09**: User can mark tasks as Waiting For with who/when delegated, shown in a dedicated view
+- [ ] **ORG-10**: User can assign tags for flexible secondary categorization beyond contexts
+
+### Tasks
+
+- [ ] **TSK-01**: User can create, read, update, and delete tasks
+- [ ] **TSK-02**: Tasks support due dates with overdue highlighting
+- [ ] **TSK-03**: Tasks support defer/start dates — hidden from views until the defer date arrives
+- [ ] **TSK-04**: Tasks support natural language recurring schedules ("every Monday", "first of month", "every 2 weeks")
+- [ ] **TSK-05**: Tasks support one level of subtasks (checklists within tasks)
+- [ ] **TSK-06**: Tasks support markdown notes/descriptions for reference material
+- [ ] **TSK-07**: Completed tasks move to a Logbook/archive view for history and progress tracking
+- [ ] **TSK-08**: User can drag and drop to reorder tasks within lists and move between projects
+
+### Engage
+
+- [ ] **ENG-01**: User can view tasks filtered by context, showing only what's available in their current situation
+- [ ] **ENG-02**: Within a context view, tasks are sorted by Eisenhower quadrant (Important+Urgent first, then Important, then Urgent, then Neither)
+- [ ] **ENG-03**: User can see all Next Actions across projects in a single view
+- [ ] **ENG-04**: Deferred tasks are automatically hidden until their start date arrives
+
+### Search
+
+- [ ] **SRC-01**: User can search all tasks and notes by keyword with instant results
+- [ ] **SRC-02**: Search results highlight matched terms and link to source tasks
+
+### Sync
+
+- [ ] **SYN-01**: App data syncs between devices via file-level sync (iCloud on macOS, Syncthing on Linux)
+- [ ] **SYN-02**: Data model uses CRDT-based conflict resolution for concurrent edits
+- [ ] **SYN-03**: Sync operates without a backend server — no user accounts or authentication required
+
+### Design
+
+- [ ] **DES-01**: App has a warm, friendly visual design inspired by Wunderlist — approachable, not clinical
+- [ ] **DES-02**: Dark mode and light mode with smooth switching
+- [ ] **DES-03**: UI is list-based only — no kanban, boards, or card views
+- [ ] **DES-04**: Keyboard shortcuts for all core actions (capture, navigate, complete, move, search)
+
+### Platform
+
+- [ ] **PLT-01**: App runs natively on macOS via Flutter desktop with native rendering (no web views)
+- [ ] **PLT-02**: App runs natively on Linux via Flutter desktop with native rendering (no web views)
+- [ ] **PLT-03**: App launches in under 2 seconds cold start
+- [ ] **PLT-04**: App uses under 200MB memory at baseline
+- [ ] **PLT-05**: OS-native notifications for due task reminders
+- [ ] **PLT-06**: Multi-level undo (Ctrl+Z) for all destructive actions
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### AI Integration
+
+- **AI-01**: AI smart capture — paste messy text, extract actionable tasks with contexts and priorities
+- **AI-02**: AI task breakdown — select a vague task, generate GTD-compliant subtasks with estimates
+- **AI-03**: AI review assistant — flag stale tasks, suggest re-prioritization, detect blocked items
+- **AI-04**: BYO API key for LLM providers (OpenAI, Anthropic) with local model fallback (Ollama)
+- **AI-05**: AI project planning — goal to structured project with phases, milestones, risks
+
+### Semantic Search
+
+- **SEM-01**: VectorDB semantic search — find tasks by meaning, not just keywords
+- **SEM-02**: Semantic deduplication — detect similar tasks across projects, alert user
+- **SEM-03**: AI memory — store past decisions and patterns to improve suggestions over time
+
+### Agent Integration
+
+- **AGT-01**: MCP server — external AI agents can read/write task data via Model Context Protocol
+- **AGT-02**: MCP client — app can call LLMs for AI features via MCP
+
+### Advanced Features
+
+- **ADV-01**: Basic review view — show all projects for weekly review walkthrough
+- **ADV-02**: Energy level tags (High/Medium/Low) per task
+- **ADV-03**: Time estimates per task for "I have 15 minutes" filtering
+- **ADV-04**: Conflict resolution UI for sync edge cases
+- **ADV-05**: Data export (JSON) for all user data
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Web version | Desktop-only by design — native performance and offline capability |
+| Mobile app | Desktop-first — mobile deferred to v2+ |
+| Kanban / Board views | Lists only per user preference — boards dilute GTD workflow |
+| Collaboration / Team features | Personal GTD tool — multi-user adds massive complexity |
+| Time tracking / Pomodoro | Separate methodology — integrate externally if needed |
+| Habit tracking | Not GTD tasks — mixing them confuses inbox and action lists |
+| Calendar view | GTD is context+action, not time-blocking — show due dates in upcoming view only |
+| Infinite task nesting | Max 2 levels (Project > Task > Subtask) — deeper nesting hides tasks |
+| Custom fields | Opinionated fields only — too much flexibility = no system |
+| Gamification / Points | Shifts focus from doing work to gaming metrics |
+| Email integration | AI smart capture (v2) handles pasted text from any source |
+| Windows support | Linux and macOS primary targets |
+| Graph DB | Research concluded SQLite recursive CTEs handle all needed relationships |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status | Test Command |
+|-------------|-------|--------|--------------|
+| CAP-01 | TBD | Pending | TBD |
+| CAP-02 | TBD | Pending | TBD |
+| CAP-03 | TBD | Pending | TBD |
+| CAP-04 | TBD | Pending | TBD |
+| CLR-01 | TBD | Pending | TBD |
+| CLR-02 | TBD | Pending | TBD |
+| CLR-03 | TBD | Pending | TBD |
+| CLR-04 | TBD | Pending | TBD |
+| ORG-01 | TBD | Pending | TBD |
+| ORG-02 | TBD | Pending | TBD |
+| ORG-03 | TBD | Pending | TBD |
+| ORG-04 | TBD | Pending | TBD |
+| ORG-05 | TBD | Pending | TBD |
+| ORG-06 | TBD | Pending | TBD |
+| ORG-07 | TBD | Pending | TBD |
+| ORG-08 | TBD | Pending | TBD |
+| ORG-09 | TBD | Pending | TBD |
+| ORG-10 | TBD | Pending | TBD |
+| TSK-01 | TBD | Pending | TBD |
+| TSK-02 | TBD | Pending | TBD |
+| TSK-03 | TBD | Pending | TBD |
+| TSK-04 | TBD | Pending | TBD |
+| TSK-05 | TBD | Pending | TBD |
+| TSK-06 | TBD | Pending | TBD |
+| TSK-07 | TBD | Pending | TBD |
+| TSK-08 | TBD | Pending | TBD |
+| ENG-01 | TBD | Pending | TBD |
+| ENG-02 | TBD | Pending | TBD |
+| ENG-03 | TBD | Pending | TBD |
+| ENG-04 | TBD | Pending | TBD |
+| SRC-01 | TBD | Pending | TBD |
+| SRC-02 | TBD | Pending | TBD |
+| SYN-01 | TBD | Pending | TBD |
+| SYN-02 | TBD | Pending | TBD |
+| SYN-03 | TBD | Pending | TBD |
+| DES-01 | TBD | Pending | TBD |
+| DES-02 | TBD | Pending | TBD |
+| DES-03 | TBD | Pending | TBD |
+| DES-04 | TBD | Pending | TBD |
+| PLT-01 | TBD | Pending | TBD |
+| PLT-02 | TBD | Pending | TBD |
+| PLT-03 | TBD | Pending | TBD |
+| PLT-04 | TBD | Pending | TBD |
+| PLT-05 | TBD | Pending | TBD |
+| PLT-06 | TBD | Pending | TBD |
+
+**Coverage:**
+- v1 requirements: 42 total
+- Mapped to phases: 0
+- Unmapped: 42
+
+---
+*Requirements defined: 2026-03-06*
+*Last updated: 2026-03-06 after initial definition*
