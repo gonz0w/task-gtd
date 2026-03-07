@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 ## Current Position
 
 Phase: 6 of 9 (Visual Foundation + Component Warmth)
-Plan: 0 of 0 in current phase (awaiting planning)
-Status: Ready to plan
-Last activity: 2026-03-07 — Roadmap created for v1.1 (Phases 6–9, 24 requirements mapped)
+Plan: 1 of 5 in current phase (executing)
+Status: In progress
+Last activity: 2026-03-07 — Completed 06-01 warm theme infrastructure
 
-Progress: [░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 0%
+Progress: [████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 4%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 21
+- Total plans completed: 22
 - Average duration: 10 min
-- Total execution time: 3.6 hours
+- Total execution time: 3.7 hours
 
 **By Phase:**
 
@@ -32,9 +32,10 @@ Progress: [░░░░░░░░░░░░░░░░░░░░░░░
 | 03-context-eisenhower-engage | 3/3 | 24 min | 8 min |
 | 04-sync-infrastructure | 3/3 | 35 min | 12 min |
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
+| 06-visual-foundation-component-warmth | 1/5 | 5 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 05-03 (8 min), 05-02 (10 min), 05-01 (10 min), 04-03 (18 min), 04-02 (6 min)
+- Last 5 plans: 06-01 (5 min), 05-03 (8 min), 05-02 (10 min), 05-01 (10 min), 04-03 (18 min)
 - Trend: steady at ~10 min/plan
 
 *Updated after each plan completion*
@@ -144,6 +145,11 @@ Recent decisions affecting current work:
 - [quick-03]: surfaceContainerLow rounded container for add inputs (matching InlineAddTask)
 - [quick-03]: AnimatedContainer color palette with glow shadow for selected swatch
 - [quick-03]: Material+InkWell tiles replacing ListTile for consistent warm aesthetic
+- [06-01]: Warm amber (0xFFD4916B) as new primary accent; blue preserved as `primary` alias + `accentBlue` for 490+ references
+- [06-01]: Checkbox fill changed from blue to warm amber for consistent warm identity
+- [06-01]: Shadow tints use warm brown at ~3-5% opacity for natural light feel
+- [06-01]: Typography titleMedium upgraded w500→w600 for consistent visual hierarchy
+- [06-01]: Eisenhower quadrant colors with dark mode variants for proper contrast
 
 ### Pending Todos
 
@@ -166,5 +172,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Started milestone v1.1 — defining requirements for Weekly Review + Visual Polish
-Resume file: None
+Stopped at: Completed 06-01-PLAN.md (warm theme infrastructure)
+Resume file: .planning/phases/06-visual-foundation-component-warmth/06-02-PLAN.md

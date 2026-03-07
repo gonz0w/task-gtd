@@ -185,7 +185,7 @@ Plans:
 **Plans**: 5 plans in 3 waves
 
 Plans:
-- [ ] 06-01-PLAN.md — Theme infrastructure: ThemeExtension tokens, spacing constants, warm palette, typography scale
+- [x] 06-01-PLAN.md — Theme infrastructure: ThemeExtension tokens, spacing constants, warm palette, typography scale
 - [ ] 06-02-PLAN.md — Component themes: buttons (no ripple, hover shift), inputs (filled, focus glow), cards/dialogs (warm shadows)
 - [ ] 06-03-PLAN.md — Density toggle: Comfortable/Compact setting in Settings page with persistence
 - [ ] 06-04-PLAN.md — Core view migration: sidebar, shell, task_row, task_detail_panel, task_list_page, subtask_list

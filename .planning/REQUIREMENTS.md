@@ -247,13 +247,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MOT-04 | Phase 7 | Pending | TBD |
 | MOT-05 | Phase 7 | Pending | TBD |
 | WRM-01 | Phase 6 | Pending | TBD |
-| WRM-02 | Phase 6 | Pending | TBD |
-| WRM-03 | Phase 6 | Pending | TBD |
+| WRM-02 | Phase 6 | In Progress | 06-01: shadow tokens defined in WarmthTheme |
+| WRM-03 | Phase 6 | In Progress | 06-01: warm palette defined, no pure black/white |
 | WRM-04 | Phase 6 | Pending | TBD |
 | WRM-05 | Phase 6 | Pending | TBD |
 | WRM-06 | Phase 6 | Pending | TBD |
-| CON-01 | Phase 6 | Pending | TBD |
-| CON-02 | Phase 6 | Pending | TBD |
+| CON-01 | Phase 6 | In Progress | 06-01: spacing constants defined in spacing.dart |
+| CON-02 | Phase 6 | In Progress | 06-01: type scale defined in app_theme.dart |
 | CON-03 | Phase 7 | Pending | TBD |
 | CON-04 | Phase 7 | Pending | TBD |
 | CON-05 | Phase 7 | Pending | TBD |
