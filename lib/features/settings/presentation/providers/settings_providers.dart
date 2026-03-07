@@ -1,0 +1,40 @@
+import 'package:flutter/material.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/features/settings/data/settings_repository.dart';
+
+part 'settings_providers.g.dart';
+
+/// Provides the [SettingsRepository] singleton.
+@riverpod
+SettingsRepository settingsRepository(Ref ref) {
+  final db = ref.watch(databaseProvider);
+  return SettingsRepository(db.settingsDao);
+}
+
+/// Watches the persisted theme mode preference.
+///
+/// Returns [ThemeMode.system] as default until a preference is stored.
+/// Used by the App widget to drive `MaterialApp.themeMode`.
+@riverpod
+Stream<ThemeMode> themeMode(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchThemeMode();
+}
+
+/// Notifier for theme mode mutations.
+///
+/// Provides [setThemeMode] to persist the user's choice.
+@riverpod
+class ThemeModeMutations extends _$ThemeModeMutations {
+  @override
+  FutureOr<void> build() {
+    // No state — mutations are fire-and-forget.
+  }
+
+  /// Persists the user's theme mode selection.
+  Future<void> setThemeMode(ThemeMode mode) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setThemeMode(mode);
+  }
+}

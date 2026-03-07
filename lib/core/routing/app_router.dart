@@ -7,6 +7,7 @@ import 'package:task_gtd/features/contexts/presentation/pages/context_management
 import 'package:task_gtd/features/engage/presentation/pages/context_view_page.dart';
 import 'package:task_gtd/features/engage/presentation/pages/next_actions_page.dart';
 import 'package:task_gtd/features/projects/presentation/pages/project_detail_page.dart';
+import 'package:task_gtd/features/settings/presentation/pages/settings_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tags/presentation/pages/tag_management_page.dart';
 import 'package:task_gtd/features/tasks/presentation/pages/logbook_page.dart';
@@ -26,7 +27,8 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags, 9: Clarify
+///   7: Contexts, 8: Tags, 9: Clarify,
+///   10: Projects, 11: Areas, 12: Settings
 @riverpod
 GoRouter appRouter(Ref ref) {
   return GoRouter(
@@ -186,6 +188,16 @@ GoRouter appRouter(Ref ref) {
                     },
                   ),
                 ],
+              ),
+            ],
+          ),
+
+          // 12: Settings
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (context, state) => const SettingsPage(),
               ),
             ],
           ),

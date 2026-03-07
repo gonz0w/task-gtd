@@ -211,7 +211,13 @@ class Sidebar extends ConsumerWidget {
             ),
           ),
 
-          // ── Sync Status Indicator ───────────────────────
+          // ── Settings & Sync ────────────────────────────
+          const Divider(height: 1),
+          _buildItem(
+            index: 12,
+            icon: Icons.settings_rounded,
+            label: 'Settings',
+          ),
           SyncStatusIndicator(isCollapsed: isCollapsed),
         ],
       ),
