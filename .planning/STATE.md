@@ -10,28 +10,28 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 ## Current Position
 
 Phase: 2 of 5 (GTD Pipeline)
-Plan: 5 of 7 in current phase
+Plan: 7 of 7 in current phase
 Status: In Progress
-Last activity: 2026-03-07 — Completed 02-05-PLAN.md (recurring tasks engine)
+Last activity: 2026-03-07 — Completed 02-07-PLAN.md (DnD reordering, project detail, area dashboard)
 
-Progress: [██████████████████████████████████████████████████] 50%
+Progress: [████████████████████████████████████████████████████████████] 60%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 10
+- Total plans completed: 11
 - Average duration: 11 min
-- Total execution time: 1.7 hours
+- Total execution time: 1.9 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
-| 02-gtd-pipeline | 5/7 | 46 min | 9 min |
+| 02-gtd-pipeline | 6/7 | 60 min | 10 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-01 (7 min), 02-03 (10 min), 02-06 (9 min), 02-02 (9 min), 02-05 (11 min)
+- Last 5 plans: 02-03 (10 min), 02-06 (9 min), 02-02 (9 min), 02-05 (11 min), 02-07 (14 min)
 - Trend: steady, fast
 
 *Updated after each plan completion*
@@ -85,6 +85,10 @@ Recent decisions affecting current work:
 - [02-05]: NL parser is regex-based for common patterns, not full NLP
 - [02-05]: After-completion mode uses interval addition from now(), not RRULE instance generation
 - [02-05]: RecurrencePicker uses AnimatedSize expand/collapse in detail panel
+- [02-07]: ReorderableListView with explicit drag handle (buildDefaultDragHandles:false) + LongPressDraggable for cross-list DnD
+- [02-07]: pinnedNextActionId column on Projects for Next Action pin override (schema v2→v3)
+- [02-07]: ProjectDao.watchNextAction uses asyncExpand for pin resolution with auto-detect fallback
+- [02-07]: DragTarget on Someday/Waiting For sidebar items for quick status routing via drop
 
 ### Pending Todos
 
@@ -99,5 +103,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 02-05-PLAN.md — recurring tasks engine
+Stopped at: Completed 02-07-PLAN.md — DnD reordering, project detail, area dashboard
 Resume file: None

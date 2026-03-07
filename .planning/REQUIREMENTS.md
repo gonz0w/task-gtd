@@ -29,7 +29,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **ORG-04**: Context-filtered views rank tasks by Eisenhower quadrant (the core UX innovation)
 - [x] **ORG-05**: User can create projects that contain tasks and track completion progress
 - [x] **ORG-06**: User can create Areas of Responsibility (Work, Home, Health) that group projects
-- [ ] **ORG-07**: Each project surfaces its Next Action (first incomplete task or user-marked)
+- [x] **ORG-07**: Each project surfaces its Next Action (first incomplete task or user-marked)
 - [x] **ORG-08**: User can move tasks to a dedicated Someday/Maybe list, separate from active work
 - [x] **ORG-09**: User can mark tasks as Waiting For with who/when delegated, shown in a dedicated view
 - [x] **ORG-10**: User can assign tags for flexible secondary categorization beyond contexts
@@ -43,7 +43,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **TSK-05**: Tasks support one level of subtasks (checklists within tasks)
 - [x] **TSK-06**: Tasks support markdown notes/descriptions for reference material
 - [x] **TSK-07**: Completed tasks move to a Logbook/archive view for history and progress tracking
-- [ ] **TSK-08**: User can drag and drop to reorder tasks within lists and move between projects
+- [x] **TSK-08**: User can drag and drop to reorder tasks within lists and move between projects
 
 ### Engage
 
@@ -150,7 +150,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ORG-04 | Phase 3 | Pending | TBD |
 | ORG-05 | Phase 2 | Complete | TBD |
 | ORG-06 | Phase 2 | Complete | TBD |
-| ORG-07 | Phase 2 | Pending | TBD |
+| ORG-07 | Phase 2 | Complete | TBD |
 | ORG-08 | Phase 2 | Complete | 02-06 |
 | ORG-09 | Phase 2 | Complete | 02-06 |
 | ORG-10 | Phase 2 | Complete | TBD |
@@ -161,7 +161,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TSK-05 | Phase 1 | Complete | TBD |
 | TSK-06 | Phase 1 | Complete | TBD |
 | TSK-07 | Phase 2 | Complete | 02-06 |
-| TSK-08 | Phase 2 | Pending | TBD |
+| TSK-08 | Phase 2 | Complete | TBD |
 | ENG-01 | Phase 3 | Pending | TBD |
 | ENG-02 | Phase 3 | Pending | TBD |
 | ENG-03 | Phase 3 | Pending | TBD |
