@@ -132,6 +132,10 @@ Recent decisions affecting current work:
 - [05-03]: rootScaffoldMessengerKey on MaterialApp for global snackbar access from Riverpod providers
 - [05-03]: Shared undo stack between snackbar Undo button and Ctrl+Z keyboard shortcut
 - [05-03]: Queue-based undo stack (LIFO) with max depth of 30 actions
+- [quick-01]: dropdownMenuTheme + popupMenuTheme in dark theme for global dark mode dropdown coverage
+- [quick-01]: Removed KeyboardListener from InlineAddTask — onSubmitted handles Enter, wrapper caused key interception
+- [quick-01]: _isEditingText() guard on destructive shortcuts (backspace/delete/m) checks EditableText ancestry
+- [quick-01]: Separate watchInboxCount() DAO method with status='inbox' filter for accurate sidebar badge
 
 ### Pending Todos
 
@@ -146,5 +150,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 05-03-PLAN.md — Keyboard Shortcuts & Undo (Phase 5: 3/4 — search + theming + shortcuts/undo complete)
+Stopped at: Completed quick-fix-01 — Dark mode dropdowns, input backspace fix, modern input styling, inbox count accuracy
 Resume file: None
