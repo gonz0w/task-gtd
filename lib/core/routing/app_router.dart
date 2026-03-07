@@ -5,6 +5,7 @@ import 'package:task_gtd/features/areas/presentation/pages/area_dashboard_page.d
 import 'package:task_gtd/features/clarify/presentation/pages/clarify_page.dart';
 import 'package:task_gtd/features/contexts/presentation/pages/context_management_page.dart';
 import 'package:task_gtd/features/engage/presentation/pages/context_view_page.dart';
+import 'package:task_gtd/features/engage/presentation/pages/next_actions_page.dart';
 import 'package:task_gtd/features/projects/presentation/pages/project_detail_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tags/presentation/pages/tag_management_page.dart';
@@ -23,7 +24,7 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// preserves its own navigation state independently.
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
 ///   7: Contexts, 8: Tags, 9: Clarify
 @riverpod
@@ -68,13 +69,12 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 3: Anytime
+          // 3: Next Actions (was Anytime)
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/anytime',
-                builder: (context, state) =>
-                    const TaskListPage(section: 'Anytime'),
+                path: '/next-actions',
+                builder: (context, state) => const NextActionsPage(),
               ),
             ],
           ),

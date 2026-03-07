@@ -14,7 +14,7 @@ part of 'app_router.dart';
 /// preserves its own navigation state independently.
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
 ///   7: Contexts, 8: Tags, 9: Clarify
 
@@ -27,7 +27,7 @@ final appRouterProvider = AppRouterProvider._();
 /// preserves its own navigation state independently.
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
 ///   7: Contexts, 8: Tags, 9: Clarify
 
@@ -40,7 +40,7 @@ final class AppRouterProvider
   /// preserves its own navigation state independently.
   ///
   /// Branch index mapping:
-  ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+  ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
   ///   4: Someday, 5: Waiting For, 6: Logbook,
   ///   7: Contexts, 8: Tags, 9: Clarify
   AppRouterProvider._()
@@ -76,4 +76,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'9b7565f2517e2d5416bc2b9d95d9a2056b8f461d';
+String _$appRouterHash() => r'40debcd77269c5a62833703f9414245c5d418db3';

@@ -1,0 +1,361 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
+import 'package:task_gtd/features/engage/domain/eisenhower.dart';
+import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/context_filter_popover.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/newly_available_section.dart';
+import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
+import 'package:task_gtd/features/tasks/domain/task_model.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
+
+/// Unified Next Actions page — the primary "Engage" view.
+///
+/// Shows all actionable tasks grouped by Eisenhower quadrant (Do First,
+/// Schedule, Delegate, Drop) as a flat list with section headers.
+/// NOT a 2x2 grid matrix — progressive disclosure via sort order.
+///
+/// Layout:
+///   1. "Became available today" collapsible section (newly un-deferred)
+///   2. Four quadrant sections with headers, task counts, and sorted tasks
+///
+/// Features:
+///   - Multi-context popover filter (OR logic)
+///   - Each task row shows project + context metadata
+///   - Supports 3-column layout with TaskDetailPanel
+///   - Empty state guides user to process inbox
+class NextActionsPage extends ConsumerWidget {
+  const NextActionsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedContextIds = ref.watch(selectedContextFilterProvider);
+    final projectsAsync = ref.watch(projectListProvider);
+    final contextsAsync = ref.watch(contextListProvider);
+
+    // Choose provider based on filter state
+    final tasksAsync = selectedContextIds.isEmpty
+        ? ref.watch(nextActionTasksProvider)
+        : ref.watch(
+            filteredNextActionTasksProvider(selectedContextIds),
+          );
+
+    // Build lookup maps for project/context names
+    final projectNames = projectsAsync.when(
+      data: (projects) {
+        final map = <String, String>{};
+        for (final p in projects) {
+          map[p.id] = p.name;
+        }
+        return map;
+      },
+      loading: () => <String, String>{},
+      error: (_, __) => <String, String>{},
+    );
+
+    final contextNames = contextsAsync.when(
+      data: (contexts) {
+        final map = <String, String>{};
+        for (final c in contexts) {
+          map[c.id] = c.name;
+        }
+        return map;
+      },
+      loading: () => <String, String>{},
+      error: (_, __) => <String, String>{},
+    );
+
+    return Column(
+      children: [
+        // ── Header: title + filter button ─────────────────
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Next Actions',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
+              const ContextFilterPopover(),
+            ],
+          ),
+        ),
+
+        // ── Content ───────────────────────────────────────
+        Expanded(
+          child: tasksAsync.when(
+            loading: () =>
+                const Center(child: CircularProgressIndicator()),
+            error: (error, stack) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Something went wrong.\n$error',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ),
+            ),
+            data: (tasks) {
+              if (tasks.isEmpty) {
+                return const _NextActionsEmptyState();
+              }
+
+              // Group tasks by Eisenhower quadrant
+              final grouped = <Eisenhower, List<TaskModel>>{};
+              for (final q in Eisenhower.values) {
+                grouped[q] = [];
+              }
+              for (final task in tasks) {
+                final q = Eisenhower.fromString(task.eisenhowerQuadrant);
+                grouped[q]!.add(task);
+              }
+
+              // Sort within each quadrant by due date (soonest first,
+              // null due date at bottom)
+              for (final entry in grouped.entries) {
+                entry.value.sort((a, b) {
+                  if (a.dueDate == null && b.dueDate == null) return 0;
+                  if (a.dueDate == null) return 1;
+                  if (b.dueDate == null) return -1;
+                  return a.dueDate!.compareTo(b.dueDate!);
+                });
+              }
+
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 72),
+                children: [
+                  // ── Newly available section ────────────
+                  const NewlyAvailableSection(),
+
+                  // ── Quadrant sections ──────────────────
+                  for (final q in Eisenhower.values)
+                    if (grouped[q]!.isNotEmpty)
+                      _QuadrantSection(
+                        quadrant: q,
+                        tasks: grouped[q]!,
+                        projectNames: projectNames,
+                        contextNames: contextNames,
+                      ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A single Eisenhower quadrant section with header and task rows.
+class _QuadrantSection extends ConsumerWidget {
+  const _QuadrantSection({
+    required this.quadrant,
+    required this.tasks,
+    required this.projectNames,
+    required this.contextNames,
+  });
+
+  final Eisenhower quadrant;
+  final List<TaskModel> tasks;
+  final Map<String, String> projectNames;
+  final Map<String, String> contextNames;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Section header ────────────────────────────────
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+          child: Row(
+            children: [
+              Icon(
+                quadrant.icon,
+                size: 18,
+                color: quadrant.color,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                quadrant.label,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: quadrant.color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${tasks.length}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: quadrant.color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // ── Task rows with metadata ──────────────────────
+        ...tasks.map((task) {
+          final projectName = task.projectId != null
+              ? projectNames[task.projectId!]
+              : null;
+          final contextName = task.contextId != null
+              ? contextNames[task.contextId!]
+              : null;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TaskRow(
+                task: task,
+                onToggleComplete: (isCompleted) {
+                  final notifier =
+                      ref.read(taskMutationsProvider.notifier);
+                  if (isCompleted) {
+                    notifier.completeTask(task.id);
+                  } else {
+                    notifier.uncompleteTask(task.id);
+                  }
+                },
+                onDismissed: () {
+                  ref
+                      .read(taskMutationsProvider.notifier)
+                      .deleteTask(task.id);
+                },
+                onTap: () {
+                  ref
+                      .read(selectedTaskIdProvider.notifier)
+                      .select(task.id);
+                },
+              ),
+              // ── Project + context metadata ─────────────
+              if (projectName != null || contextName != null)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    left: 68,
+                    bottom: 4,
+                  ),
+                  child: Row(
+                    children: [
+                      if (projectName != null) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.divider
+                                .withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            projectName,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppColors.textHint,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      if (contextName != null)
+                        Text(
+                          '@$contextName',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: AppColors.textHint
+                                .withValues(alpha: 0.8),
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        }),
+
+        // ── Section divider ──────────────────────────────
+        const Divider(
+          height: 1,
+          color: AppColors.divider,
+          indent: 24,
+          endIndent: 24,
+        ),
+      ],
+    );
+  }
+}
+
+/// Empty state for the Next Actions view.
+///
+/// Guides user to process inbox when no actionable tasks exist.
+class _NextActionsEmptyState extends StatelessWidget {
+  const _NextActionsEmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.playlist_play_rounded,
+            size: 48,
+            color: AppColors.textHint.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No next actions',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Process your inbox to create actionable tasks',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.textHint,
+                ),
+          ),
+          const SizedBox(height: 16),
+          TextButton.icon(
+            onPressed: () {
+              // Navigate to clarify page
+              // Use GoRouter context extension
+            },
+            icon: const Icon(Icons.bolt_rounded, size: 18),
+            label: const Text('Go to Clarify'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
