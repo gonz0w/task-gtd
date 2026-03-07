@@ -394,3 +394,134 @@ final class SyncEnabledProvider
 }
 
 String _$syncEnabledHash() => r'1f0ed63f1dce8f7117e18575a71ba833141b4925';
+
+/// Provides the [SyncLifecycle] singleton.
+///
+/// Manages sync initialization, debounced exports on database writes,
+/// and app lifecycle integration (import on resume, export on pause).
+
+@ProviderFor(syncLifecycle)
+final syncLifecycleProvider = SyncLifecycleProvider._();
+
+/// Provides the [SyncLifecycle] singleton.
+///
+/// Manages sync initialization, debounced exports on database writes,
+/// and app lifecycle integration (import on resume, export on pause).
+
+final class SyncLifecycleProvider
+    extends $FunctionalProvider<SyncLifecycle, SyncLifecycle, SyncLifecycle>
+    with $Provider<SyncLifecycle> {
+  /// Provides the [SyncLifecycle] singleton.
+  ///
+  /// Manages sync initialization, debounced exports on database writes,
+  /// and app lifecycle integration (import on resume, export on pause).
+  SyncLifecycleProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncLifecycleProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncLifecycleHash();
+
+  @$internal
+  @override
+  $ProviderElement<SyncLifecycle> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SyncLifecycle create(Ref ref) {
+    return syncLifecycle(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncLifecycle value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncLifecycle>(value),
+    );
+  }
+}
+
+String _$syncLifecycleHash() => r'064e41b449cda9a399d8237e1ba82b768ed89f77';
+
+/// Returns a callback that repositories call after mutations.
+///
+/// This avoids tight coupling — repositories don't import sync code
+/// directly, they call a hook function provided via Riverpod.
+///
+/// Usage in repository providers:
+/// ```dart
+/// final hook = ref.watch(syncHookProvider);
+/// // After a successful write:
+/// hook();
+/// ```
+
+@ProviderFor(syncHook)
+final syncHookProvider = SyncHookProvider._();
+
+/// Returns a callback that repositories call after mutations.
+///
+/// This avoids tight coupling — repositories don't import sync code
+/// directly, they call a hook function provided via Riverpod.
+///
+/// Usage in repository providers:
+/// ```dart
+/// final hook = ref.watch(syncHookProvider);
+/// // After a successful write:
+/// hook();
+/// ```
+
+final class SyncHookProvider
+    extends $FunctionalProvider<VoidCallback, VoidCallback, VoidCallback>
+    with $Provider<VoidCallback> {
+  /// Returns a callback that repositories call after mutations.
+  ///
+  /// This avoids tight coupling — repositories don't import sync code
+  /// directly, they call a hook function provided via Riverpod.
+  ///
+  /// Usage in repository providers:
+  /// ```dart
+  /// final hook = ref.watch(syncHookProvider);
+  /// // After a successful write:
+  /// hook();
+  /// ```
+  SyncHookProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncHookProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncHookHash();
+
+  @$internal
+  @override
+  $ProviderElement<VoidCallback> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  VoidCallback create(Ref ref) {
+    return syncHook(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(VoidCallback value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<VoidCallback>(value),
+    );
+  }
+}
+
+String _$syncHookHash() => r'ac8e7a420afb056161107ff50c7123d82a4dc811';

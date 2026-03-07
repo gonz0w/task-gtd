@@ -12,6 +12,7 @@ import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_group.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_item.dart';
+import 'package:task_gtd/features/shell/presentation/widgets/sync_status_indicator.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 
 /// Full GTD sidebar with grouped sections and collapse toggle.
@@ -209,6 +210,9 @@ class Sidebar extends ConsumerWidget {
               ],
             ),
           ),
+
+          // ── Sync Status Indicator ───────────────────────
+          SyncStatusIndicator(isCollapsed: isCollapsed),
         ],
       ),
     );

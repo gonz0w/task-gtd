@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
@@ -7,6 +8,7 @@ import 'package:task_gtd/core/sync/file_transport.dart';
 import 'package:task_gtd/core/sync/hlc_service.dart';
 import 'package:task_gtd/core/sync/node_identity.dart';
 import 'package:task_gtd/core/sync/sync_directory.dart';
+import 'package:task_gtd/core/sync/sync_lifecycle.dart';
 import 'package:task_gtd/core/sync/sync_orchestrator.dart';
 import 'package:task_gtd/core/sync/sync_state.dart';
 
@@ -106,4 +108,32 @@ Future<bool> syncEnabled(Ref ref) async {
   } catch (e) {
     return false;
   }
+}
+
+/// Provides the [SyncLifecycle] singleton.
+///
+/// Manages sync initialization, debounced exports on database writes,
+/// and app lifecycle integration (import on resume, export on pause).
+@riverpod
+SyncLifecycle syncLifecycle(Ref ref) {
+  final lifecycle = SyncLifecycle(ref);
+  ref.onDispose(lifecycle.dispose);
+  return lifecycle;
+}
+
+/// Returns a callback that repositories call after mutations.
+///
+/// This avoids tight coupling — repositories don't import sync code
+/// directly, they call a hook function provided via Riverpod.
+///
+/// Usage in repository providers:
+/// ```dart
+/// final hook = ref.watch(syncHookProvider);
+/// // After a successful write:
+/// hook();
+/// ```
+@riverpod
+VoidCallback syncHook(Ref ref) {
+  final lifecycle = ref.watch(syncLifecycleProvider);
+  return lifecycle.onDatabaseChanged;
 }
