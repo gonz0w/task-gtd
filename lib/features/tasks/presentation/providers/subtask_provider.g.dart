@@ -111,50 +111,50 @@ final class SubtaskListFamily extends $Family
 
 /// Notifier for subtask mutations (add, complete, delete, reorder).
 ///
-/// Provides methods for modifying subtasks while [subtaskList]
-/// handles reactive reads.
+/// Named [SubtaskMutations] to generate `subtaskMutationsProvider`
+/// (distinct from [subtaskListProvider]).
 
-@ProviderFor(SubtaskNotifier)
-final subtaskProvider = SubtaskNotifierFamily._();
+@ProviderFor(SubtaskMutations)
+final subtaskMutationsProvider = SubtaskMutationsFamily._();
 
 /// Notifier for subtask mutations (add, complete, delete, reorder).
 ///
-/// Provides methods for modifying subtasks while [subtaskList]
-/// handles reactive reads.
-final class SubtaskNotifierProvider
-    extends $AsyncNotifierProvider<SubtaskNotifier, void> {
+/// Named [SubtaskMutations] to generate `subtaskMutationsProvider`
+/// (distinct from [subtaskListProvider]).
+final class SubtaskMutationsProvider
+    extends $AsyncNotifierProvider<SubtaskMutations, void> {
   /// Notifier for subtask mutations (add, complete, delete, reorder).
   ///
-  /// Provides methods for modifying subtasks while [subtaskList]
-  /// handles reactive reads.
-  SubtaskNotifierProvider._({
-    required SubtaskNotifierFamily super.from,
+  /// Named [SubtaskMutations] to generate `subtaskMutationsProvider`
+  /// (distinct from [subtaskListProvider]).
+  SubtaskMutationsProvider._({
+    required SubtaskMutationsFamily super.from,
     required String super.argument,
   }) : super(
          retry: null,
-         name: r'subtaskProvider',
+         name: r'subtaskMutationsProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$subtaskNotifierHash();
+  String debugGetCreateSourceHash() => _$subtaskMutationsHash();
 
   @override
   String toString() {
-    return r'subtaskProvider'
+    return r'subtaskMutationsProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  SubtaskNotifier create() => SubtaskNotifier();
+  SubtaskMutations create() => SubtaskMutations();
 
   @override
   bool operator ==(Object other) {
-    return other is SubtaskNotifierProvider && other.argument == argument;
+    return other is SubtaskMutationsProvider && other.argument == argument;
   }
 
   @override
@@ -163,26 +163,26 @@ final class SubtaskNotifierProvider
   }
 }
 
-String _$subtaskNotifierHash() => r'cb027f09ac14413761ac6380c21cfac690e6dde7';
+String _$subtaskMutationsHash() => r'89c2bd3f75ea040fe4e372c7d1d10f6544b4d31c';
 
 /// Notifier for subtask mutations (add, complete, delete, reorder).
 ///
-/// Provides methods for modifying subtasks while [subtaskList]
-/// handles reactive reads.
+/// Named [SubtaskMutations] to generate `subtaskMutationsProvider`
+/// (distinct from [subtaskListProvider]).
 
-final class SubtaskNotifierFamily extends $Family
+final class SubtaskMutationsFamily extends $Family
     with
         $ClassFamilyOverride<
-          SubtaskNotifier,
+          SubtaskMutations,
           AsyncValue<void>,
           void,
           FutureOr<void>,
           String
         > {
-  SubtaskNotifierFamily._()
+  SubtaskMutationsFamily._()
     : super(
         retry: null,
-        name: r'subtaskProvider',
+        name: r'subtaskMutationsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
@@ -190,22 +190,22 @@ final class SubtaskNotifierFamily extends $Family
 
   /// Notifier for subtask mutations (add, complete, delete, reorder).
   ///
-  /// Provides methods for modifying subtasks while [subtaskList]
-  /// handles reactive reads.
+  /// Named [SubtaskMutations] to generate `subtaskMutationsProvider`
+  /// (distinct from [subtaskListProvider]).
 
-  SubtaskNotifierProvider call(String taskId) =>
-      SubtaskNotifierProvider._(argument: taskId, from: this);
+  SubtaskMutationsProvider call(String taskId) =>
+      SubtaskMutationsProvider._(argument: taskId, from: this);
 
   @override
-  String toString() => r'subtaskProvider';
+  String toString() => r'subtaskMutationsProvider';
 }
 
 /// Notifier for subtask mutations (add, complete, delete, reorder).
 ///
-/// Provides methods for modifying subtasks while [subtaskList]
-/// handles reactive reads.
+/// Named [SubtaskMutations] to generate `subtaskMutationsProvider`
+/// (distinct from [subtaskListProvider]).
 
-abstract class _$SubtaskNotifier extends $AsyncNotifier<void> {
+abstract class _$SubtaskMutations extends $AsyncNotifier<void> {
   late final _$args = ref.$arg as String;
   String get taskId => _$args;
 

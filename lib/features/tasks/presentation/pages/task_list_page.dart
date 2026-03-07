@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
@@ -10,6 +11,8 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 /// Watches the [taskListProvider] stream for reactive updates.
 /// Shows loading spinner, error message, or task list with empty state.
 /// Includes [InlineAddTask] at the bottom for quick task creation.
+///
+/// Tapping a task opens the TaskDetailPanel via [selectedTaskIdProvider].
 class TaskListPage extends ConsumerWidget {
   const TaskListPage({required this.section, super.key});
 
@@ -81,7 +84,12 @@ class TaskListPage extends ConsumerWidget {
                           .read(taskMutationsProvider.notifier)
                           .deleteTask(task.id);
                     },
-                    // onTap wired in Plan 04 for detail panel
+                    onTap: () {
+                      // Open detail panel with the selected task
+                      ref
+                          .read(selectedTaskIdProvider.notifier)
+                          .select(task.id);
+                    },
                   );
                 },
               );

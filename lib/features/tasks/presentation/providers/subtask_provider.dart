@@ -16,10 +16,10 @@ Stream<List<SubtaskModel>> subtaskList(Ref ref, String taskId) {
 
 /// Notifier for subtask mutations (add, complete, delete, reorder).
 ///
-/// Provides methods for modifying subtasks while [subtaskList]
-/// handles reactive reads.
+/// Named [SubtaskMutations] to generate `subtaskMutationsProvider`
+/// (distinct from [subtaskListProvider]).
 @riverpod
-class SubtaskNotifier extends _$SubtaskNotifier {
+class SubtaskMutations extends _$SubtaskMutations {
   @override
   FutureOr<void> build(String taskId) {
     // No state to maintain — mutations are fire-and-forget.

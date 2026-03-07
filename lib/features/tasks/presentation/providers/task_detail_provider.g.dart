@@ -108,50 +108,53 @@ final class TaskDetailFamily extends $Family
 
 /// Notifier for task detail mutations (update fields, delete).
 ///
-/// Provides methods for modifying a specific task while [taskDetail]
-/// handles reactive reads.
+/// Named [TaskDetailMutations] to avoid Riverpod codegen name collision
+/// with the [taskDetail] stream provider (both would generate
+/// `taskDetailProvider`).
 
-@ProviderFor(TaskDetailNotifier)
-final taskDetailProvider = TaskDetailNotifierFamily._();
+@ProviderFor(TaskDetailMutations)
+final taskDetailMutationsProvider = TaskDetailMutationsFamily._();
 
 /// Notifier for task detail mutations (update fields, delete).
 ///
-/// Provides methods for modifying a specific task while [taskDetail]
-/// handles reactive reads.
-final class TaskDetailNotifierProvider
-    extends $AsyncNotifierProvider<TaskDetailNotifier, void> {
+/// Named [TaskDetailMutations] to avoid Riverpod codegen name collision
+/// with the [taskDetail] stream provider (both would generate
+/// `taskDetailProvider`).
+final class TaskDetailMutationsProvider
+    extends $AsyncNotifierProvider<TaskDetailMutations, void> {
   /// Notifier for task detail mutations (update fields, delete).
   ///
-  /// Provides methods for modifying a specific task while [taskDetail]
-  /// handles reactive reads.
-  TaskDetailNotifierProvider._({
-    required TaskDetailNotifierFamily super.from,
+  /// Named [TaskDetailMutations] to avoid Riverpod codegen name collision
+  /// with the [taskDetail] stream provider (both would generate
+  /// `taskDetailProvider`).
+  TaskDetailMutationsProvider._({
+    required TaskDetailMutationsFamily super.from,
     required String super.argument,
   }) : super(
          retry: null,
-         name: r'taskDetailProvider',
+         name: r'taskDetailMutationsProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$taskDetailNotifierHash();
+  String debugGetCreateSourceHash() => _$taskDetailMutationsHash();
 
   @override
   String toString() {
-    return r'taskDetailProvider'
+    return r'taskDetailMutationsProvider'
         ''
         '($argument)';
   }
 
   @$internal
   @override
-  TaskDetailNotifier create() => TaskDetailNotifier();
+  TaskDetailMutations create() => TaskDetailMutations();
 
   @override
   bool operator ==(Object other) {
-    return other is TaskDetailNotifierProvider && other.argument == argument;
+    return other is TaskDetailMutationsProvider && other.argument == argument;
   }
 
   @override
@@ -160,27 +163,28 @@ final class TaskDetailNotifierProvider
   }
 }
 
-String _$taskDetailNotifierHash() =>
-    r'90d907dd5ef7b7e43eb1aba067b2b86b1b632c22';
+String _$taskDetailMutationsHash() =>
+    r'3a067042ffb7b8038268a73ff582eed3bb53e668';
 
 /// Notifier for task detail mutations (update fields, delete).
 ///
-/// Provides methods for modifying a specific task while [taskDetail]
-/// handles reactive reads.
+/// Named [TaskDetailMutations] to avoid Riverpod codegen name collision
+/// with the [taskDetail] stream provider (both would generate
+/// `taskDetailProvider`).
 
-final class TaskDetailNotifierFamily extends $Family
+final class TaskDetailMutationsFamily extends $Family
     with
         $ClassFamilyOverride<
-          TaskDetailNotifier,
+          TaskDetailMutations,
           AsyncValue<void>,
           void,
           FutureOr<void>,
           String
         > {
-  TaskDetailNotifierFamily._()
+  TaskDetailMutationsFamily._()
     : super(
         retry: null,
-        name: r'taskDetailProvider',
+        name: r'taskDetailMutationsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
@@ -188,22 +192,24 @@ final class TaskDetailNotifierFamily extends $Family
 
   /// Notifier for task detail mutations (update fields, delete).
   ///
-  /// Provides methods for modifying a specific task while [taskDetail]
-  /// handles reactive reads.
+  /// Named [TaskDetailMutations] to avoid Riverpod codegen name collision
+  /// with the [taskDetail] stream provider (both would generate
+  /// `taskDetailProvider`).
 
-  TaskDetailNotifierProvider call(String taskId) =>
-      TaskDetailNotifierProvider._(argument: taskId, from: this);
+  TaskDetailMutationsProvider call(String taskId) =>
+      TaskDetailMutationsProvider._(argument: taskId, from: this);
 
   @override
-  String toString() => r'taskDetailProvider';
+  String toString() => r'taskDetailMutationsProvider';
 }
 
 /// Notifier for task detail mutations (update fields, delete).
 ///
-/// Provides methods for modifying a specific task while [taskDetail]
-/// handles reactive reads.
+/// Named [TaskDetailMutations] to avoid Riverpod codegen name collision
+/// with the [taskDetail] stream provider (both would generate
+/// `taskDetailProvider`).
 
-abstract class _$TaskDetailNotifier extends $AsyncNotifier<void> {
+abstract class _$TaskDetailMutations extends $AsyncNotifier<void> {
   late final _$args = ref.$arg as String;
   String get taskId => _$args;
 

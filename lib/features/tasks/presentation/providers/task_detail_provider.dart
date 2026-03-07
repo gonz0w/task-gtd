@@ -16,10 +16,11 @@ Stream<TaskModel?> taskDetail(Ref ref, String taskId) {
 
 /// Notifier for task detail mutations (update fields, delete).
 ///
-/// Provides methods for modifying a specific task while [taskDetail]
-/// handles reactive reads.
+/// Named [TaskDetailMutations] to avoid Riverpod codegen name collision
+/// with the [taskDetail] stream provider (both would generate
+/// `taskDetailProvider`).
 @riverpod
-class TaskDetailNotifier extends _$TaskDetailNotifier {
+class TaskDetailMutations extends _$TaskDetailMutations {
   @override
   FutureOr<void> build(String taskId) {
     // No state to maintain — mutations are fire-and-forget.
@@ -29,8 +30,7 @@ class TaskDetailNotifier extends _$TaskDetailNotifier {
   /// Updates the task title.
   Future<void> updateTitle(String title) async {
     final repo = ref.read(taskRepositoryProvider);
-    final stream = ref.read(taskDetailProvider(taskId).future);
-    final task = await stream;
+    final task = await ref.read(taskDetailProvider(taskId).future);
     if (task == null) return;
     await repo.updateTask(task.copyWith(title: title));
   }
