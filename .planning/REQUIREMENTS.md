@@ -9,10 +9,10 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Capture
 
-- [ ] **CAP-01**: User can create a task in under 3 seconds via quick add with natural language date parsing
-- [ ] **CAP-02**: User can invoke quick capture from anywhere in the app via global hotkey
-- [ ] **CAP-03**: All new tasks land in the Inbox by default until processed
-- [ ] **CAP-04**: User can add a task title, optional notes, and optional due date in a single capture action
+- [x] **CAP-01**: User can create a task in under 3 seconds via quick add with natural language date parsing
+- [x] **CAP-02**: User can invoke quick capture from anywhere in the app via global hotkey
+- [x] **CAP-03**: All new tasks land in the Inbox by default until processed
+- [x] **CAP-04**: User can add a task title, optional notes, and optional due date in a single capture action
 
 ### Clarify
 
@@ -136,10 +136,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status | Test Command |
 |-------------|-------|--------|--------------|
-| CAP-01 | Phase 2 | Pending | TBD |
-| CAP-02 | Phase 2 | Pending | TBD |
-| CAP-03 | Phase 2 | Pending | TBD |
-| CAP-04 | Phase 2 | Pending | TBD |
+| CAP-01 | Phase 2 | Complete | TBD |
+| CAP-02 | Phase 2 | Complete | TBD |
+| CAP-03 | Phase 2 | Complete | TBD |
+| CAP-04 | Phase 2 | Complete | TBD |
 | CLR-01 | Phase 2 | Pending | TBD |
 | CLR-02 | Phase 2 | Pending | TBD |
 | CLR-03 | Phase 2 | Pending | TBD |
