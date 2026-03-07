@@ -104,17 +104,17 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 
 ### Component Warmth
 
-- [ ] **WRM-01**: All UI components use generous rounded corners (cards 12-16px, buttons 8-12px, inputs 8px, dialogs 16-20px) consistently
-- [ ] **WRM-02**: Shadows across the app use soft, warm, low-opacity blur shadows instead of Material's sharp elevation
-- [ ] **WRM-03**: Background colors use warm off-white (light mode) and warm dark grays (dark mode) instead of pure white/black
+- [x] **WRM-01**: All UI components use generous rounded corners (cards 12-16px, buttons 8-12px, inputs 8px, dialogs 16-20px) consistently
+- [x] **WRM-02**: Shadows across the app use soft, warm, low-opacity blur shadows instead of Material's sharp elevation
+- [x] **WRM-03**: Background colors use warm off-white (light mode) and warm dark grays (dark mode) instead of pure white/black
 - [x] **WRM-04**: Buttons use rounded styling with hover color shift instead of Material ripple effect
 - [x] **WRM-05**: Input fields use background-fill style with smooth focus transitions instead of Material outlined style
-- [ ] **WRM-06**: Cards and list items have generous padding (12-16px vertical) with subtle hover backgrounds and clear visual hierarchy
+- [x] **WRM-06**: Cards and list items have generous padding (12-16px vertical) with subtle hover backgrounds and clear visual hierarchy
 
 ### Consistency
 
-- [ ] **CON-01**: All views use a consistent 4px spacing grid (4, 8, 12, 16, 24, 32, 48) with spacing constants replacing hardcoded values
-- [ ] **CON-02**: Typography follows a consistent type scale with maximum 3-4 font weights and consistent line heights across all views
+- [x] **CON-01**: All views use a consistent 4px spacing grid (4, 8, 12, 16, 24, 32, 48) with spacing constants replacing hardcoded values
+- [x] **CON-02**: Typography follows a consistent type scale with maximum 3-4 font weights and consistent line heights across all views
 - [ ] **CON-03**: Scroll physics use platform-appropriate behavior (bouncing on macOS, clamping on Linux)
 - [ ] **CON-04**: Empty views display friendly illustrated/icon-based empty states with encouraging copy
 - [ ] **CON-05**: All interactive elements show visible keyboard focus indicators that match the warm aesthetic

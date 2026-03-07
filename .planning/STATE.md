@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 ## Current Position
 
 Phase: 6 of 9 (Visual Foundation + Component Warmth)
-Plan: 4 of 5 in current phase (executing)
+Plan: 5 of 5 in current phase (complete — pending human verify)
 Status: In progress
-Last activity: 2026-03-07 — Completed 06-04 core shell & task widget warmth migration
+Last activity: 2026-03-07 — Completed 06-05 view-level warm migration (25 files)
 
-Progress: [███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 7%
+Progress: [████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 8%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 24
+- Total plans completed: 25
 - Average duration: 10 min
-- Total execution time: 3.92 hours
+- Total execution time: 4.10 hours
 
 **By Phase:**
 
@@ -32,10 +32,10 @@ Progress: [███████░░░░░░░░░░░░░░░░
 | 03-context-eisenhower-engage | 3/3 | 24 min | 8 min |
 | 04-sync-infrastructure | 3/3 | 35 min | 12 min |
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
-| 06-visual-foundation-component-warmth | 4/5 | 20 min | 5 min |
+| 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 06-04 (10 min), 06-03 (3 min), 06-02 (2 min), 06-01 (5 min), 05-03 (8 min)
+- Last 5 plans: 06-05 (11 min), 06-04 (10 min), 06-03 (3 min), 06-02 (2 min), 06-01 (5 min)
 - Trend: steady at ~6 min/plan
 
 *Updated after each plan completion*
@@ -163,6 +163,10 @@ Recent decisions affecting current work:
 - [06-04]: Detail panel uses tighter Spacing.sm/md gaps (8/12px) per CONTEXT.md detail density
 - [06-04]: TaskCreationForm dialog radius 18px matching CONTEXT.md dialog specification
 - [06-04]: Colors.white spinner replaced with AppColors.surface — no pure white per CONTEXT.md
+- [06-05]: Tag color presets kept as Color(0x...) — data values (user-facing palette), not theme colors
+- [06-05]: Colors.transparent retained structurally — not a warm/cold visual surface
+- [06-05]: floating_capture_window.dart skipped — no UI elements (window management utility only)
+- [06-05]: Eisenhower domain model migrated to AppColors.eisenhowerQ* refs for consistency
 
 ### Pending Todos
 
@@ -185,5 +189,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 06-04-PLAN.md (core shell & task widget warmth migration)
-Resume file: .planning/phases/06-visual-foundation-component-warmth/06-05-PLAN.md
+Stopped at: Completed 06-05-PLAN.md (view-level warm migration — pending human verify checkpoint)
+Resume file: .planning/phases/06-visual-foundation-component-warmth/06-05-PLAN.md (checkpoint: human-verify)
