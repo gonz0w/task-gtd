@@ -13,4 +13,123 @@ part 'project_dao.g.dart';
 class ProjectDao extends DatabaseAccessor<TasksDatabase>
     with _$ProjectDaoMixin {
   ProjectDao(super.db);
+
+  /// Watches all non-deleted projects with task count and completed count.
+  ///
+  /// Left-joins tasks to compute progress per project.
+  Stream<List<ProjectWithTaskCounts>> watchAllProjects() {
+    final totalCount = tasks.id.count();
+    final completedCount = tasks.isCompleted
+        .caseMatch(when: {const Constant(true): const Constant(1)})
+        .sum();
+
+    final query = select(projects).join([
+      leftOuterJoin(
+        tasks,
+        tasks.projectId.equalsExp(projects.id) &
+            tasks.isDeleted.equals(false),
+      ),
+    ])
+      ..where(projects.isDeleted.equals(false))
+      ..addColumns([totalCount, completedCount])
+      ..groupBy([projects.id])
+      ..orderBy([OrderingTerm.asc(projects.sortOrder)]);
+
+    return query.watch().map((rows) {
+      return rows.map((row) {
+        return ProjectWithTaskCounts(
+          project: row.readTable(projects),
+          taskCount: row.read(totalCount) ?? 0,
+          taskCompleted: row.read(completedCount) ?? 0,
+        );
+      }).toList();
+    });
+  }
+
+  /// Watches a single project by its [id].
+  Stream<Project?> watchProjectById(String id) {
+    return (select(projects)
+          ..where(
+            (p) => p.id.equals(id) & p.isDeleted.equals(false),
+          ))
+        .watchSingleOrNull();
+  }
+
+  /// Inserts a new project.
+  Future<void> insertProject(ProjectsCompanion companion) {
+    return into(projects).insert(companion);
+  }
+
+  /// Updates a project by its [id].
+  Future<void> updateProject(String id, ProjectsCompanion companion) {
+    return (update(projects)..where((p) => p.id.equals(id)))
+        .write(companion);
+  }
+
+  /// Soft-deletes a project by setting isDeleted = true (CRDT tombstone).
+  Future<void> softDeleteProject(String id) {
+    return (update(projects)..where((p) => p.id.equals(id))).write(
+      const ProjectsCompanion(isDeleted: Value(true)),
+    );
+  }
+
+  /// Watches project progress (total and completed task counts).
+  Stream<ProjectProgress> watchProjectProgress(String projectId) {
+    final totalCount = tasks.id.count();
+    final completedCount = tasks.isCompleted
+        .caseMatch(when: {const Constant(true): const Constant(1)})
+        .sum();
+
+    final query = selectOnly(tasks)
+      ..addColumns([totalCount, completedCount])
+      ..where(tasks.projectId.equals(projectId))
+      ..where(tasks.isDeleted.equals(false));
+
+    return query.watchSingle().map((row) {
+      return ProjectProgress(
+        total: row.read(totalCount) ?? 0,
+        completed: row.read(completedCount) ?? 0,
+      );
+    });
+  }
+
+  /// Watches the first incomplete task in a project (auto Next Action).
+  ///
+  /// Per CONTEXT.md: first incomplete task auto-selected as Next Action.
+  Stream<Task?> watchNextAction(String projectId) {
+    return (select(tasks)
+          ..where(
+            (t) =>
+                t.projectId.equals(projectId) &
+                t.isCompleted.equals(false) &
+                t.isDeleted.equals(false),
+          )
+          ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)])
+          ..limit(1))
+        .watchSingleOrNull();
+  }
+}
+
+/// Holds a [Project] row with computed task counts.
+class ProjectWithTaskCounts {
+  ProjectWithTaskCounts({
+    required this.project,
+    required this.taskCount,
+    required this.taskCompleted,
+  });
+
+  final Project project;
+  final int taskCount;
+  final int taskCompleted;
+}
+
+/// Holds project progress (total and completed task counts).
+class ProjectProgress {
+  ProjectProgress({
+    required this.total,
+    required this.completed,
+  });
+
+  final int total;
+  final int completed;
 }

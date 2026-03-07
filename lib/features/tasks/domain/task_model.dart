@@ -20,6 +20,27 @@ abstract class TaskModel with _$TaskModel {
     @Default(false) bool isCompleted,
     DateTime? completedAt,
 
+    /// Optional FK to parent project.
+    String? projectId,
+
+    /// Optional FK to GTD context.
+    String? contextId,
+
+    /// GTD status: inbox, next_action, someday, waiting_for, reference, trash.
+    @Default('inbox') String status,
+
+    /// Person the task is delegated to (for waiting_for status).
+    String? waitingForPerson,
+
+    /// Date the task was delegated (for waiting_for status).
+    DateTime? waitingForDate,
+
+    /// RRULE string (RFC 5545) for recurring tasks.
+    String? recurrenceRule,
+
+    /// Recurrence type: 'fixed' or 'after_completion'.
+    String? recurrenceType,
+
     /// Subtask summary (computed, not stored on task row).
     @Default(0) int subtaskCount,
 

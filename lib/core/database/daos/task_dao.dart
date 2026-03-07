@@ -14,12 +14,12 @@ part 'task_dao.g.dart';
 class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
   TaskDao(super.db);
 
-  /// Watches all non-deleted, non-deferred tasks.
+  /// Watches all non-deleted, non-deferred, non-completed tasks.
   ///
   /// Left-joins subtasks to compute subtask count and completed count.
   /// Filters out tasks where `isDeleted` is true.
   /// Filters out tasks where `deferDate` is in the future.
-  /// Optionally filters by [section] (currently only 'inbox' is used).
+  /// Optionally filters by [section] (status value).
   Stream<List<TaskWithSubtaskCounts>> watchAllTasks({String? section}) {
     final now = DateTime.now();
 
@@ -39,8 +39,168 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
       )
       ..orderBy([OrderingTerm.asc(tasks.sortOrder)]);
 
+    if (section != null) {
+      query.where(tasks.status.equals(section));
+    }
+
     return query.watch().map((rows) {
       // Group rows by task since the join may produce multiple rows per task
+      final taskMap = <String, TaskWithSubtaskCounts>{};
+
+      for (final row in rows) {
+        final task = row.readTable(tasks);
+        final subtask = row.readTableOrNull(subtasks);
+
+        if (!taskMap.containsKey(task.id)) {
+          taskMap[task.id] = TaskWithSubtaskCounts(
+            task: task,
+            subtaskCount: 0,
+            subtaskCompleted: 0,
+          );
+        }
+
+        if (subtask != null) {
+          final existing = taskMap[task.id]!;
+          taskMap[task.id] = TaskWithSubtaskCounts(
+            task: task,
+            subtaskCount: existing.subtaskCount + 1,
+            subtaskCompleted: existing.subtaskCompleted +
+                (subtask.isCompleted ? 1 : 0),
+          );
+        }
+      }
+
+      return taskMap.values.toList();
+    });
+  }
+
+  /// Watches inbox tasks (status='inbox', not completed, not deleted).
+  Stream<List<TaskWithSubtaskCounts>> watchInboxTasks() {
+    return watchAllTasks(section: 'inbox');
+  }
+
+  /// Watches completed tasks for the Logbook view.
+  ///
+  /// Ordered by completedAt DESC (most recent first).
+  Stream<List<TaskWithSubtaskCounts>> watchCompletedTasks() {
+    final query = select(tasks).join([
+      leftOuterJoin(
+        subtasks,
+        subtasks.taskId.equalsExp(tasks.id) &
+            subtasks.isDeleted.equals(false),
+      ),
+    ])
+      ..where(tasks.isDeleted.equals(false))
+      ..where(tasks.isCompleted.equals(true))
+      ..orderBy([OrderingTerm.desc(tasks.completedAt)]);
+
+    return query.watch().map((rows) {
+      final taskMap = <String, TaskWithSubtaskCounts>{};
+
+      for (final row in rows) {
+        final task = row.readTable(tasks);
+        final subtask = row.readTableOrNull(subtasks);
+
+        if (!taskMap.containsKey(task.id)) {
+          taskMap[task.id] = TaskWithSubtaskCounts(
+            task: task,
+            subtaskCount: 0,
+            subtaskCompleted: 0,
+          );
+        }
+
+        if (subtask != null) {
+          final existing = taskMap[task.id]!;
+          taskMap[task.id] = TaskWithSubtaskCounts(
+            task: task,
+            subtaskCount: existing.subtaskCount + 1,
+            subtaskCompleted: existing.subtaskCompleted +
+                (subtask.isCompleted ? 1 : 0),
+          );
+        }
+      }
+
+      return taskMap.values.toList();
+    });
+  }
+
+  /// Watches someday/maybe tasks (status='someday', not completed, not
+  /// deleted).
+  Stream<List<TaskWithSubtaskCounts>> watchSomedayTasks() {
+    return watchAllTasks(section: 'someday');
+  }
+
+  /// Watches waiting-for tasks (status='waiting_for', not completed, not
+  /// deleted).
+  Stream<List<TaskWithSubtaskCounts>> watchWaitingForTasks() {
+    return watchAllTasks(section: 'waiting_for');
+  }
+
+  /// Watches tasks belonging to a specific project, ordered by sortOrder.
+  Stream<List<TaskWithSubtaskCounts>> watchTasksByProject(String projectId) {
+    final query = select(tasks).join([
+      leftOuterJoin(
+        subtasks,
+        subtasks.taskId.equalsExp(tasks.id) &
+            subtasks.isDeleted.equals(false),
+      ),
+    ])
+      ..where(tasks.isDeleted.equals(false))
+      ..where(tasks.isCompleted.equals(false))
+      ..where(tasks.projectId.equals(projectId))
+      ..orderBy([OrderingTerm.asc(tasks.sortOrder)]);
+
+    return query.watch().map((rows) {
+      final taskMap = <String, TaskWithSubtaskCounts>{};
+
+      for (final row in rows) {
+        final task = row.readTable(tasks);
+        final subtask = row.readTableOrNull(subtasks);
+
+        if (!taskMap.containsKey(task.id)) {
+          taskMap[task.id] = TaskWithSubtaskCounts(
+            task: task,
+            subtaskCount: 0,
+            subtaskCompleted: 0,
+          );
+        }
+
+        if (subtask != null) {
+          final existing = taskMap[task.id]!;
+          taskMap[task.id] = TaskWithSubtaskCounts(
+            task: task,
+            subtaskCount: existing.subtaskCount + 1,
+            subtaskCompleted: existing.subtaskCompleted +
+                (subtask.isCompleted ? 1 : 0),
+          );
+        }
+      }
+
+      return taskMap.values.toList();
+    });
+  }
+
+  /// Watches tasks with a given contextId (for context-filtered views).
+  Stream<List<TaskWithSubtaskCounts>> watchTasksByContext(String contextId) {
+    final now = DateTime.now();
+
+    final query = select(tasks).join([
+      leftOuterJoin(
+        subtasks,
+        subtasks.taskId.equalsExp(tasks.id) &
+            subtasks.isDeleted.equals(false),
+      ),
+    ])
+      ..where(tasks.isDeleted.equals(false))
+      ..where(tasks.isCompleted.equals(false))
+      ..where(tasks.contextId.equals(contextId))
+      ..where(
+        tasks.deferDate.isNull() |
+            tasks.deferDate.isSmallerOrEqualValue(now),
+      )
+      ..orderBy([OrderingTerm.asc(tasks.sortOrder)]);
+
+    return query.watch().map((rows) {
       final taskMap = <String, TaskWithSubtaskCounts>{};
 
       for (final row in rows) {
@@ -89,6 +249,19 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
   /// Updates a task by its [id].
   Future<void> updateTask(String id, TasksCompanion companion) {
     return (update(tasks)..where((t) => t.id.equals(id))).write(companion);
+  }
+
+  /// Updates just the status field of a task + HLC metadata.
+  Future<void> updateTaskStatus(String id, String status) {
+    final now = DateTime.now();
+    final hlcValue = now.toIso8601String();
+
+    return (update(tasks)..where((t) => t.id.equals(id))).write(
+      TasksCompanion(
+        status: Value(status),
+        modified: Value(hlcValue),
+      ),
+    );
   }
 
   /// Soft-deletes a task by setting isDeleted = true (CRDT tombstone).

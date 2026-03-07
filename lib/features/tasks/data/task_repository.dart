@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/database/daos/project_dao.dart';
 import 'package:task_gtd/core/database/daos/task_dao.dart';
 import 'package:task_gtd/core/database/database.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
@@ -12,16 +13,17 @@ part 'task_repository.g.dart';
 @riverpod
 TaskRepository taskRepository(Ref ref) {
   final db = ref.watch(databaseProvider);
-  return TaskRepository(db.taskDao);
+  return TaskRepository(db.taskDao, db.projectDao);
 }
 
 /// Repository bridging [TaskModel] domain objects and the Drift [TaskDao].
 ///
 /// All mutations use UUIDv7 for IDs and CRDT-safe operations.
 class TaskRepository {
-  TaskRepository(this._taskDao);
+  TaskRepository(this._taskDao, this._projectDao);
 
   final TaskDao _taskDao;
+  final ProjectDao _projectDao;
 
   static const _uuid = Uuid();
 
@@ -41,6 +43,53 @@ class TaskRepository {
     });
   }
 
+  /// Watches inbox tasks (status='inbox').
+  Stream<List<TaskModel>> watchInboxTasks() {
+    return _taskDao.watchInboxTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
+  /// Watches completed tasks for the Logbook.
+  Stream<List<TaskModel>> watchCompletedTasks() {
+    return _taskDao.watchCompletedTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
+  /// Watches someday/maybe tasks.
+  Stream<List<TaskModel>> watchSomedayTasks() {
+    return _taskDao.watchSomedayTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
+  /// Watches waiting-for tasks.
+  Stream<List<TaskModel>> watchWaitingForTasks() {
+    return _taskDao.watchWaitingForTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
+  /// Watches tasks belonging to a specific project.
+  Stream<List<TaskModel>> watchTasksByProject(String projectId) {
+    return _taskDao.watchTasksByProject(projectId).map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
+  /// Watches tasks with a given contextId.
+  Stream<List<TaskModel>> watchTasksByContext(String contextId) {
+    return _taskDao.watchTasksByContext(contextId).map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
+  /// Watches project progress (total and completed task counts).
+  Stream<ProjectProgress> watchProjectProgress(String projectId) {
+    return _projectDao.watchProjectProgress(projectId);
+  }
+
   /// Creates a new task with the given [title] and optional fields.
   ///
   /// Generates a UUIDv7 ID and fills CRDT metadata.
@@ -49,6 +98,9 @@ class TaskRepository {
     String? notes,
     DateTime? dueDate,
     DateTime? deferDate,
+    String? projectId,
+    String? contextId,
+    String status = 'inbox',
   }) {
     final id = _uuid.v7();
     final now = DateTime.now();
@@ -63,6 +115,11 @@ class TaskRepository {
             dueDate: dueDate != null ? Value(dueDate) : const Value.absent(),
             deferDate:
                 deferDate != null ? Value(deferDate) : const Value.absent(),
+            projectId:
+                projectId != null ? Value(projectId) : const Value.absent(),
+            contextId:
+                contextId != null ? Value(contextId) : const Value.absent(),
+            status: Value(status),
             hlc: hlcValue,
             nodeId: 'local',
             modified: hlcValue,
@@ -87,9 +144,21 @@ class TaskRepository {
         sortOrder: Value(task.sortOrder),
         isCompleted: Value(task.isCompleted),
         completedAt: Value(task.completedAt),
+        projectId: Value(task.projectId),
+        contextId: Value(task.contextId),
+        status: Value(task.status),
+        waitingForPerson: Value(task.waitingForPerson),
+        waitingForDate: Value(task.waitingForDate),
+        recurrenceRule: Value(task.recurrenceRule),
+        recurrenceType: Value(task.recurrenceType),
         modified: Value(hlcValue),
       ),
     );
+  }
+
+  /// Updates just the status of a task.
+  Future<void> updateTaskStatus(String id, String status) {
+    return _taskDao.updateTaskStatus(id, status);
   }
 
   /// Marks a task as completed.
@@ -117,6 +186,13 @@ class TaskRepository {
       isCompleted: row.task.isCompleted,
       completedAt: row.task.completedAt,
       createdAt: row.task.createdAt,
+      projectId: row.task.projectId,
+      contextId: row.task.contextId,
+      status: row.task.status,
+      waitingForPerson: row.task.waitingForPerson,
+      waitingForDate: row.task.waitingForDate,
+      recurrenceRule: row.task.recurrenceRule,
+      recurrenceType: row.task.recurrenceType,
       subtaskCount: row.subtaskCount,
       subtaskCompleted: row.subtaskCompleted,
     );
@@ -135,6 +211,13 @@ class TaskRepository {
       isCompleted: task.isCompleted,
       completedAt: task.completedAt,
       createdAt: task.createdAt,
+      projectId: task.projectId,
+      contextId: task.contextId,
+      status: task.status,
+      waitingForPerson: task.waitingForPerson,
+      waitingForDate: task.waitingForDate,
+      recurrenceRule: task.recurrenceRule,
+      recurrenceType: task.recurrenceType,
     );
   }
 }
