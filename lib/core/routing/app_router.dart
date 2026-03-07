@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/features/clarify/presentation/pages/clarify_page.dart';
 import 'package:task_gtd/features/contexts/presentation/pages/context_management_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tags/presentation/pages/tag_management_page.dart';
@@ -21,7 +22,7 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags
+///   7: Contexts, 8: Tags, 9: Clarify
 @riverpod
 GoRouter appRouter(Ref ref) {
   return GoRouter(
@@ -123,10 +124,21 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
 
+          // ── Clarify Page ────────────────────────────────────
+          // 9: Clarify/Triage (inbox processing)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/clarify',
+                builder: (context, state) => const ClarifyPage(),
+              ),
+            ],
+          ),
+
           // ── Dynamic Project Routes ────────────────────────
-          // 9+: Individual projects (dynamic, one branch per project)
+          // 10+: Individual projects (dynamic, one branch per project)
           // For now, use a single branch with projectId parameter.
-          // Sidebar navigates via goBranch for static items (0-8),
+          // Sidebar navigates via goBranch for static items (0-9),
           // and context.go('/projects/:id') for dynamic projects.
           StatefulShellBranch(
             routes: [
@@ -149,7 +161,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 10: Areas overview
+          // 11: Areas overview
           StatefulShellBranch(
             routes: [
               GoRoute(

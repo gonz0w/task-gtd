@@ -16,7 +16,7 @@ part of 'app_router.dart';
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags
+///   7: Contexts, 8: Tags, 9: Clarify
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
@@ -29,7 +29,7 @@ final appRouterProvider = AppRouterProvider._();
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags
+///   7: Contexts, 8: Tags, 9: Clarify
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
@@ -42,7 +42,7 @@ final class AppRouterProvider
   /// Branch index mapping:
   ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
   ///   4: Someday, 5: Waiting For, 6: Logbook,
-  ///   7: Contexts, 8: Tags
+  ///   7: Contexts, 8: Tags, 9: Clarify
   AppRouterProvider._()
     : super(
         from: null,
@@ -76,4 +76,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'487656d475d9a9cb94b750b58519c48258be7b08';
+String _$appRouterHash() => r'6b78a8a9ac280bbb991af23c739c18be775f3498';
