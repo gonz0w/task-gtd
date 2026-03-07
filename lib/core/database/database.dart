@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:task_gtd/core/database/daos/task_dao.dart';
 import 'package:task_gtd/core/database/tables/subtasks_table.dart';
 import 'package:task_gtd/core/database/tables/tasks_table.dart';
 
@@ -8,7 +9,7 @@ part 'database.g.dart';
 ///
 /// Contains [Tasks] and [Subtasks] tables, both with CrdtColumns mixin
 /// for CRDT-based conflict resolution.
-@DriftDatabase(tables: [Tasks, Subtasks])
+@DriftDatabase(tables: [Tasks, Subtasks], daos: [TaskDao])
 class TasksDatabase extends _$TasksDatabase {
   TasksDatabase(super.executor);
 
