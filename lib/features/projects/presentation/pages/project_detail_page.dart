@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/celebration_overlay.dart';
 import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
@@ -37,6 +38,15 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
   bool _hasAnimated = false;
   late TextEditingController _nameController;
 
+  /// Whether to show the project-complete celebration overlay (tier 2).
+  /// Only triggers on the transition from <100% to 100%, NOT on page load
+  /// when the project was already 100% complete.
+  bool _showCelebration = false;
+
+  /// Tracks whether initial progress data has been received.
+  /// Prevents celebrating on first load when project is already complete.
+  bool _hasReceivedInitialProgress = false;
+
   @override
   void initState() {
     super.initState();
@@ -48,6 +58,8 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.projectId != widget.projectId) {
       _hasAnimated = false;
+      _showCelebration = false;
+      _hasReceivedInitialProgress = false;
     }
   }
 
@@ -88,6 +100,34 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
         ref.watch(projectProgressProvider(widget.projectId));
     final theme = Theme.of(context);
 
+    // Listen for progress transitions to detect project completion.
+    // Only triggers celebration on the moment progress hits 100%,
+    // NOT when page loads with an already-complete project.
+    ref.listen(
+      projectProgressProvider(widget.projectId),
+      (previous, next) {
+        final prevData = previous?.asData?.value;
+        final nextData = next.asData?.value;
+
+        if (nextData == null || nextData.total == 0) return;
+
+        // Mark that we've received progress data
+        if (!_hasReceivedInitialProgress) {
+          _hasReceivedInitialProgress = true;
+          return; // Skip first emission — don't celebrate on page load
+        }
+
+        final wasComplete = prevData != null &&
+            prevData.total > 0 &&
+            prevData.completed == prevData.total;
+        final isNowComplete = nextData.completed == nextData.total;
+
+        if (!wasComplete && isNowComplete) {
+          setState(() => _showCelebration = true);
+        }
+      },
+    );
+
     return projectAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(
@@ -102,7 +142,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
           );
         }
 
-        return Column(
+        Widget content = Column(
           children: [
             // ── Header Section ──────────────────────────────
             Padding(
@@ -431,6 +471,21 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
             ),
           ],
         );
+
+        // Wrap with celebration overlay when project just completed
+        if (_showCelebration) {
+          content = CelebrationOverlay(
+            tier: CelebrationTier.medium,
+            onComplete: () {
+              if (mounted) {
+                setState(() => _showCelebration = false);
+              }
+            },
+            child: content,
+          );
+        }
+
+        return content;
       },
     );
   }
