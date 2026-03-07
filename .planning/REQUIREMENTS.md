@@ -72,8 +72,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Platform
 
-- [ ] **PLT-01**: App runs natively on macOS via Flutter desktop with native rendering (no web views)
-- [ ] **PLT-02**: App runs natively on Linux via Flutter desktop with native rendering (no web views)
+- [x] **PLT-01**: App runs natively on macOS via Flutter desktop with native rendering (no web views)
+- [x] **PLT-02**: App runs natively on Linux via Flutter desktop with native rendering (no web views)
 - [ ] **PLT-03**: App launches in under 2 seconds cold start
 - [ ] **PLT-04**: App uses under 200MB memory at baseline
 - [ ] **PLT-05**: OS-native notifications for due task reminders
@@ -175,8 +175,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DES-02 | Phase 5 | Pending | TBD |
 | DES-03 | Phase 1 | Pending | TBD |
 | DES-04 | Phase 5 | Pending | TBD |
-| PLT-01 | Phase 1 | Pending | TBD |
-| PLT-02 | Phase 1 | Pending | TBD |
+| PLT-01 | Phase 1 | Complete | 01-01 |
+| PLT-02 | Phase 1 | Complete | 01-01 |
 | PLT-03 | Phase 5 | Pending | TBD |
 | PLT-04 | Phase 5 | Pending | TBD |
 | PLT-05 | Phase 5 | Pending | TBD |
@@ -189,4 +189,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-03-06*
-*Last updated: 2026-03-06 after initial definition*
+*Last updated: 2026-03-07 after 01-01 completion (PLT-01, PLT-02 complete)*
