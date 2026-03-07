@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
+import 'package:task_gtd/features/contexts/domain/context_model.dart';
+import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
+import 'package:task_gtd/features/projects/domain/project_model.dart';
+import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
@@ -274,13 +279,17 @@ class _TaskRowState extends ConsumerState<TaskRow>
             child: child,
           );
         },
-        child: InkWell(
-          onTap: widget.onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 8,
-            ),
+        child: GestureDetector(
+          onSecondaryTapDown: (details) {
+            _showContextMenu(details.globalPosition);
+          },
+          child: InkWell(
+            onTap: widget.onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 8,
+              ),
             child: Row(
               children: [
                 // ── Drag handle for reordering ────────────
@@ -441,8 +450,272 @@ class _TaskRowState extends ConsumerState<TaskRow>
             ),
           ),
         ),
+        ),
       ),
     );
+  }
+
+  /// Shows a right-click context menu with "Move to →" submenu.
+  ///
+  /// Per CONTEXT.md: "Right-click context menu 'Move to →'" as one of
+  /// three power user bypass methods for GTD routing.
+  void _showContextMenu(Offset position) {
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx,
+        position.dy,
+        position.dx + 1,
+        position.dy + 1,
+      ),
+      items: [
+        const PopupMenuItem<String>(
+          value: 'edit',
+          child: Row(
+            children: [
+              Icon(Icons.edit_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: 8),
+              Text('Edit'),
+            ],
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'move',
+          child: const Row(
+            children: [
+              Icon(Icons.drive_file_move_outlined, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: 8),
+              Expanded(child: Text('Move to')),
+              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            // Show submenu after the parent menu closes
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                _showMoveToSubmenu(position);
+              }
+            });
+          },
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem<String>(
+          value: 'delete',
+          child: Row(
+            children: [
+              Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
+              SizedBox(width: 8),
+              Text('Delete', style: TextStyle(color: AppColors.overdue)),
+            ],
+          ),
+        ),
+      ],
+    ).then((value) {
+      if (!mounted) return;
+      switch (value) {
+        case 'edit':
+          widget.onTap?.call();
+        case 'delete':
+          widget.onDismissed?.call();
+        default:
+          break;
+      }
+    });
+  }
+
+  /// Shows the "Move to →" submenu with all GTD destinations.
+  void _showMoveToSubmenu(Offset position) {
+    final projects = ref.read(projectListProvider).asData?.value ?? <ProjectModel>[];
+
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        const PopupMenuItem<String>(
+          value: 'next_action',
+          child: Row(
+            children: [
+              Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: 8),
+              Text('Next Action'),
+            ],
+          ),
+        ),
+        ...projects.map((ProjectModel project) => PopupMenuItem<String>(
+              value: 'project:${project.id}',
+              child: Row(
+                children: [
+                  const Icon(Icons.folder_rounded, size: 18, color: AppColors.textSecondary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      project.name,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            )),
+        const PopupMenuDivider(),
+        const PopupMenuItem<String>(
+          value: 'someday',
+          child: Row(
+            children: [
+              Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: 8),
+              Text('Someday/Maybe'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'waiting_for',
+          child: Row(
+            children: [
+              Icon(Icons.hourglass_empty_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: 8),
+              Text('Waiting For'),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem<String>(
+          value: 'trash',
+          child: Row(
+            children: [
+              Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
+              SizedBox(width: 8),
+              Text('Trash', style: TextStyle(color: AppColors.overdue)),
+            ],
+          ),
+        ),
+      ],
+    ).then((value) async {
+      if (!mounted || value == null) return;
+      final notifier = ref.read(clarifyMutationsProvider.notifier);
+
+      if (value == 'next_action') {
+        // Show context picker dialog
+        if (mounted) {
+          _showContextPickerDialog(
+            onContextSelected: (contextId) {
+              notifier.routeToNextAction(widget.task.id, contextId);
+            },
+          );
+        }
+      } else if (value.startsWith('project:')) {
+        final projectId = value.substring('project:'.length);
+        // Show context picker dialog
+        if (mounted) {
+          _showContextPickerDialog(
+            onContextSelected: (contextId) {
+              notifier.routeToProject(widget.task.id, projectId, contextId);
+            },
+          );
+        }
+      } else if (value == 'someday') {
+        await notifier.routeToSomeday(widget.task.id);
+      } else if (value == 'waiting_for') {
+        if (mounted) {
+          _showWaitingForDialog();
+        }
+      } else if (value == 'trash') {
+        await notifier.routeToTrash(widget.task.id);
+      }
+    });
+  }
+
+  /// Shows a dialog to pick a context for routing.
+  void _showContextPickerDialog({
+    required ValueChanged<String> onContextSelected,
+  }) {
+    final contexts = ref.read(contextListProvider).asData?.value ?? <ContextModel>[];
+
+    if (contexts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No contexts available. Create one in Settings > Contexts.'),
+        ),
+      );
+      return;
+    }
+
+    showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return SimpleDialog(
+          title: const Text('Select Context'),
+          children: contexts.map((ContextModel ctx) {
+            return SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(ctx.id),
+              child: Row(
+                children: [
+                  const Icon(Icons.place_rounded, size: 18, color: AppColors.textSecondary),
+                  const SizedBox(width: 8),
+                  Text('@${ctx.name}'),
+                ],
+              ),
+            );
+          }).toList(),
+        );
+      },
+    ).then((contextId) {
+      if (contextId != null) {
+        onContextSelected(contextId);
+      }
+    });
+  }
+
+  /// Shows a dialog to enter the "Waiting For" person name.
+  void _showWaitingForDialog() {
+    final controller = TextEditingController();
+
+    showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Waiting For'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: 'Who are you waiting for?',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) {
+              if (value.trim().isNotEmpty) {
+                Navigator.of(dialogContext).pop(value.trim());
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                final name = controller.text.trim();
+                if (name.isNotEmpty) {
+                  Navigator.of(dialogContext).pop(name);
+                }
+              },
+              child: const Text('Delegate'),
+            ),
+          ],
+        );
+      },
+    ).then((person) {
+      if (person != null && person.isNotEmpty) {
+        ref
+            .read(clarifyMutationsProvider.notifier)
+            .routeToWaitingFor(widget.task.id, person);
+      }
+    });
   }
 
   /// Formats a due date as relative text.

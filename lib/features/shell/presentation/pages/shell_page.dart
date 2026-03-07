@@ -9,6 +9,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/floating_capture_window.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dialog.dart';
+import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
+import 'package:task_gtd/features/contexts/domain/context_model.dart';
+import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
+import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
@@ -197,6 +201,194 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     );
   }
 
+  /// Shows a destination picker dialog for the "m" keyboard shortcut.
+  ///
+  /// Per CONTEXT.md: "select item, press 'm', pick destination"
+  void _showMoveDestinationPicker(String taskId) {
+    final projects = ref.read(projectListProvider).asData?.value ?? <ProjectModel>[];
+
+    showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return SimpleDialog(
+          title: const Text('Move to...'),
+          children: [
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop('next_action'),
+              child: const Row(
+                children: [
+                  Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
+                  SizedBox(width: 8),
+                  Text('Next Action'),
+                ],
+              ),
+            ),
+            ...projects.map((ProjectModel project) => SimpleDialogOption(
+                  onPressed: () =>
+                      Navigator.of(dialogContext).pop('project:${project.id}'),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.folder_rounded, size: 18, color: AppColors.textSecondary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          project.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                )),
+            const Divider(),
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop('someday'),
+              child: const Row(
+                children: [
+                  Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.textSecondary),
+                  SizedBox(width: 8),
+                  Text('Someday/Maybe'),
+                ],
+              ),
+            ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop('waiting_for'),
+              child: const Row(
+                children: [
+                  Icon(Icons.hourglass_empty_rounded, size: 18, color: AppColors.textSecondary),
+                  SizedBox(width: 8),
+                  Text('Waiting For'),
+                ],
+              ),
+            ),
+            const Divider(),
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop('trash'),
+              child: const Row(
+                children: [
+                  Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
+                  SizedBox(width: 8),
+                  Text('Trash', style: TextStyle(color: AppColors.overdue)),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    ).then((value) async {
+      if (!mounted || value == null) return;
+      final notifier = ref.read(clarifyMutationsProvider.notifier);
+
+      if (value == 'next_action') {
+        _showContextPickerForMove(
+          taskId,
+          (contextId) => notifier.routeToNextAction(taskId, contextId),
+        );
+      } else if (value.startsWith('project:')) {
+        final projectId = value.substring('project:'.length);
+        _showContextPickerForMove(
+          taskId,
+          (contextId) => notifier.routeToProject(taskId, projectId, contextId),
+        );
+      } else if (value == 'someday') {
+        await notifier.routeToSomeday(taskId);
+      } else if (value == 'waiting_for') {
+        _showWaitingForDialogForMove(taskId);
+      } else if (value == 'trash') {
+        await notifier.routeToTrash(taskId);
+      }
+    });
+  }
+
+  /// Shows a context picker dialog for move operations.
+  void _showContextPickerForMove(
+    String taskId,
+    ValueChanged<String> onContextSelected,
+  ) {
+    final contexts = ref.read(contextListProvider).asData?.value ?? <ContextModel>[];
+
+    if (contexts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No contexts available. Create one in Settings > Contexts.'),
+        ),
+      );
+      return;
+    }
+
+    showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return SimpleDialog(
+          title: const Text('Select Context'),
+          children: contexts.map((ContextModel ctx) {
+            return SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(ctx.id),
+              child: Row(
+                children: [
+                  const Icon(Icons.place_rounded, size: 18, color: AppColors.textSecondary),
+                  const SizedBox(width: 8),
+                  Text('@${ctx.name}'),
+                ],
+              ),
+            );
+          }).toList(),
+        );
+      },
+    ).then((contextId) {
+      if (contextId != null) {
+        onContextSelected(contextId);
+      }
+    });
+  }
+
+  /// Shows a dialog to enter the "Waiting For" person name (for move shortcut).
+  void _showWaitingForDialogForMove(String taskId) {
+    final controller = TextEditingController();
+
+    showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Waiting For'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: 'Who are you waiting for?',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) {
+              if (value.trim().isNotEmpty) {
+                Navigator.of(dialogContext).pop(value.trim());
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                final name = controller.text.trim();
+                if (name.isNotEmpty) {
+                  Navigator.of(dialogContext).pop(name);
+                }
+              },
+              child: const Text('Delegate'),
+            ),
+          ],
+        );
+      },
+    ).then((person) {
+      if (person != null && person.isNotEmpty) {
+        ref
+            .read(clarifyMutationsProvider.notifier)
+            .routeToWaitingFor(taskId, person);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     // Watch task count for sidebar Inbox badge
@@ -224,12 +416,18 @@ class _ShellPageState extends ConsumerState<ShellPage> {
 
     return CallbackShortcuts(
       // In-app shortcut: Ctrl+Shift+N as backup for quick capture.
+      // Keyboard "m" for Move — opens destination picker when a task is selected.
       bindings: {
         const SingleActivator(
           LogicalKeyboardKey.keyN,
           control: true,
           shift: true,
         ): _showQuickCapture,
+        const SingleActivator(LogicalKeyboardKey.keyM): () {
+          if (selectedTaskId != null) {
+            _showMoveDestinationPicker(selectedTaskId);
+          }
+        },
       },
       child: Focus(
         autofocus: true,

@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/areas/domain/area_model.dart';
 import 'package:task_gtd/features/areas/presentation/providers/area_providers.dart';
+import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
+import 'package:task_gtd/features/contexts/domain/context_model.dart';
+import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_group.dart';
@@ -293,7 +296,7 @@ class _SidebarDropTargetState extends State<_SidebarDropTarget> {
 ///
 /// Shows unassigned projects in a "Projects" group, then each area
 /// as a collapsible group with its projects underneath.
-/// Each project item is wrapped in a [DragTarget] to accept task drops.
+/// Each project item is a [DragTarget] that accepts task drops.
 class _ProjectsGroup extends ConsumerWidget {
   const _ProjectsGroup({
     required this.projectsAsync,
@@ -331,11 +334,11 @@ class _ProjectsGroup extends ConsumerWidget {
         var currentIndex = topGroupCount;
         final projectItems = <Widget>[];
 
-        // Unassigned projects
+        // Unassigned projects — each wrapped in DragTarget
         for (final project in unassigned) {
           final idx = currentIndex++;
           projectItems.add(
-            _ProjectSidebarItem(
+            _ProjectDropTarget(
               project: project,
               isSelected: selectedIndex == idx,
               isCollapsed: isCollapsed,
@@ -372,7 +375,7 @@ class _ProjectsGroup extends ConsumerWidget {
               for (final project in areaProjects) {
                 final idx = currentIndex++;
                 areaProjectItems.add(
-                  _ProjectSidebarItem(
+                  _ProjectDropTarget(
                     project: project,
                     isSelected: selectedIndex == idx,
                     isCollapsed: isCollapsed,
@@ -417,13 +420,13 @@ class _ProjectsGroup extends ConsumerWidget {
   }
 }
 
-/// A sidebar item for a project with task count badge, progress bar,
-/// and [DragTarget] for accepting task drops.
+/// A sidebar project item wrapped in a [DragTarget] for task routing.
 ///
-/// When a task is dragged over, shows a warm blue border highlight
-/// and "Move to [Project Name]" tooltip.
-class _ProjectSidebarItem extends ConsumerWidget {
-  const _ProjectSidebarItem({
+/// Shows visual feedback when a task is dragged over: highlighted border
+/// and tooltip "Move to [Project Name]". On drop, prompts for context
+/// selection then routes the task to the project.
+class _ProjectDropTarget extends ConsumerStatefulWidget {
+  const _ProjectDropTarget({
     required this.project,
     required this.isSelected,
     required this.isCollapsed,
@@ -438,51 +441,129 @@ class _ProjectSidebarItem extends ConsumerWidget {
   final bool indented;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final progress = project.taskCount > 0
-        ? project.completedCount / project.taskCount
+  ConsumerState<_ProjectDropTarget> createState() =>
+      _ProjectDropTargetState();
+}
+
+class _ProjectDropTargetState extends ConsumerState<_ProjectDropTarget> {
+  bool _isDragHovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = widget.project.taskCount > 0
+        ? widget.project.completedCount / widget.project.taskCount
         : 0.0;
 
-    return Padding(
-      padding: EdgeInsets.only(left: indented && !isCollapsed ? 12 : 0),
-      child: _SidebarDropTarget(
-        onAcceptTask: (taskId) {
-          ref
-              .read(taskMutationsProvider.notifier)
-              .moveTaskToProject(taskId, project.id);
-        },
-        tooltipLabel: 'Move to ${project.name}',
-        child: Column(
-          children: [
-            SidebarItem(
-              icon: Icons.folder_rounded,
-              label: project.name,
-              isSelected: isSelected,
-              isCollapsed: isCollapsed,
-              count: project.taskCount,
-              onTap: onTap,
-            ),
-            // Subtle progress bar under the project name
-            if (!isCollapsed && project.taskCount > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(1),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    backgroundColor:
-                        AppColors.divider.withValues(alpha: 0.5),
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      AppColors.primary,
-                    ),
-                    minHeight: 2,
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (_) {
+        setState(() => _isDragHovering = true);
+        return true;
+      },
+      onLeave: (_) {
+        setState(() => _isDragHovering = false);
+      },
+      onAcceptWithDetails: (details) {
+        setState(() => _isDragHovering = false);
+        _showContextPickerForDrop(details.data);
+      },
+      builder: (context, candidateData, rejectedData) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: widget.indented && !widget.isCollapsed ? 12 : 0,
+          ),
+          child: Column(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                decoration: BoxDecoration(
+                  border: _isDragHovering
+                      ? Border.all(color: AppColors.primary, width: 2)
+                      : null,
+                  borderRadius: BorderRadius.circular(8),
+                  color: _isDragHovering
+                      ? AppColors.primary.withValues(alpha: 0.08)
+                      : null,
+                ),
+                child: Tooltip(
+                  message: _isDragHovering
+                      ? 'Move to ${widget.project.name}'
+                      : '',
+                  child: SidebarItem(
+                    icon: Icons.folder_rounded,
+                    label: widget.project.name,
+                    isSelected: widget.isSelected,
+                    isCollapsed: widget.isCollapsed,
+                    count: widget.project.taskCount,
+                    onTap: widget.onTap,
                   ),
                 ),
               ),
-          ],
-        ),
-      ),
+              // Subtle progress bar under the project name
+              if (!widget.isCollapsed && widget.project.taskCount > 0)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(1),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      backgroundColor:
+                          AppColors.divider.withValues(alpha: 0.5),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.primary,
+                      ),
+                      minHeight: 2,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
+  }
+
+  /// Shows context picker dialog when a task is dropped on this project.
+  void _showContextPickerForDrop(String taskId) {
+    final contexts = ref.read(contextListProvider).asData?.value ?? <ContextModel>[];
+
+    if (contexts.isEmpty) {
+      // No contexts — route directly without context
+      ref
+          .read(clarifyMutationsProvider.notifier)
+          .routeToProject(taskId, widget.project.id, '');
+      return;
+    }
+
+    showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return SimpleDialog(
+          title: Text('Move to ${widget.project.name}'),
+          children: contexts.map((ContextModel ctx) {
+            return SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(ctx.id),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.place_rounded,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text('@${ctx.name}'),
+                ],
+              ),
+            );
+          }).toList(),
+        );
+      },
+    ).then((contextId) {
+      if (contextId != null) {
+        ref
+            .read(clarifyMutationsProvider.notifier)
+            .routeToProject(taskId, widget.project.id, contextId);
+      }
+    });
   }
 }
 
