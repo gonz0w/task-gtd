@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation + Data Model** - Running Flutter app with CRDT-ready SQLite schema, task CRUD, and navigation shell on Linux and macOS
 - [ ] **Phase 2: GTD Pipeline** - Complete capture → clarify → organize workflow with projects, contexts, areas, and all task capabilities
-- [ ] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant
+- [x] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant (completed 2026-03-07)
 - [ ] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server
 - [ ] **Phase 5: Polish + Platform Hardening** - Search, theming, keyboard shortcuts, notifications, performance targets, and cross-platform QA
 
@@ -86,7 +86,7 @@ Plans:
   2. Each task has an Eisenhower quadrant assignment; within context views, tasks sort by quadrant (Important+Urgent → Important → Urgent → Neither)
   3. User can see all Next Actions across all projects in a single unified view
   4. Deferred tasks are automatically hidden from all views until their start date arrives
-**Plans**: 3 plans in 2 waves
+**Plans**: 3/3 plans complete
 
 Plans:
 - [x] 03-01-PLAN.md — Eisenhower data layer + assignment UI (schema v4, enum, detail panel dropdown, task row inline icon)
@@ -156,6 +156,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Foundation + Data Model | 5/5 | Complete | 2026-03-07 |
 | 2. GTD Pipeline | 7/7 | Complete | 2026-03-07 |
-| 3. Context + Eisenhower Engage | 2/3 | In progress | - |
+| 3. Context + Eisenhower Engage | 3/3 | Complete   | 2026-03-07 |
 | 4. Sync Infrastructure | 0/0 | Not started | - |
 | 5. Polish + Platform Hardening | 0/0 | Not started | - |

@@ -49,8 +49,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **ENG-01**: User can view tasks filtered by context, showing only what's available in their current situation
 - [x] **ENG-02**: Within a context view, tasks are sorted by Eisenhower quadrant (Important+Urgent first, then Important, then Urgent, then Neither)
-- [ ] **ENG-03**: User can see all Next Actions across projects in a single view
-- [ ] **ENG-04**: Deferred tasks are automatically hidden until their start date arrives
+- [x] **ENG-03**: User can see all Next Actions across projects in a single view
+- [x] **ENG-04**: Deferred tasks are automatically hidden until their start date arrives
 
 ### Search
 
@@ -164,8 +164,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TSK-08 | Phase 2 | Complete | TBD |
 | ENG-01 | Phase 3 | Complete | TBD |
 | ENG-02 | Phase 3 | Complete | TBD |
-| ENG-03 | Phase 3 | Pending | TBD |
-| ENG-04 | Phase 3 | Pending | TBD |
+| ENG-03 | Phase 3 | Complete | TBD |
+| ENG-04 | Phase 3 | Complete | TBD |
 | SRC-01 | Phase 5 | Pending | TBD |
 | SRC-02 | Phase 5 | Pending | TBD |
 | SYN-01 | Phase 4 | Pending | TBD |
