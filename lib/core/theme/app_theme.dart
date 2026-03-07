@@ -319,6 +319,21 @@ abstract final class AppTheme {
           foregroundColor: AppColors.primaryLight,
         ),
       ),
+
+      // ── Dropdown Menu ──────────────────────────────────────
+      dropdownMenuTheme: const DropdownMenuThemeData(
+        textStyle: TextStyle(color: AppColors.darkTextPrimary),
+        menuStyle: MenuStyle(
+          backgroundColor:
+              WidgetStatePropertyAll(AppColors.darkSurface),
+        ),
+      ),
+
+      // ── Popup Menu ─────────────────────────────────────────
+      popupMenuTheme: const PopupMenuThemeData(
+        color: AppColors.darkSurface,
+        textStyle: TextStyle(color: AppColors.darkTextPrimary),
+      ),
     );
   }
 }

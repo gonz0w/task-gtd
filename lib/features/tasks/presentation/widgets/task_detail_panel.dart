@@ -121,12 +121,16 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
     final subtasksAsync =
         ref.watch(subtaskListProvider(widget.taskId));
 
+    final isDark = AppColors.isDark(context);
+
     return Container(
       width: 400,
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.surface,
         border: Border(
-          left: BorderSide(color: AppColors.divider),
+          left: BorderSide(
+            color: isDark ? AppColors.darkDivider : AppColors.divider,
+          ),
         ),
       ),
       child: taskAsync.when(
@@ -168,13 +172,17 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                         'Task Details',
                         style:
                             theme.textTheme.titleSmall?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.textSecondary,
                         ),
                       ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.close, size: 20),
-                      color: AppColors.textSecondary,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.textSecondary,
                       onPressed: widget.onClose,
                       tooltip: 'Close',
                     ),
@@ -182,7 +190,12 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                 ),
               ),
 
-              const Divider(color: AppColors.divider, height: 1),
+              Divider(
+                color: isDark
+                    ? AppColors.darkDivider
+                    : AppColors.divider,
+                height: 1,
+              ),
 
               // ── Scrollable content ─────────────────────────
               Expanded(
@@ -194,12 +207,17 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       controller: _titleController,
                       onChanged: _onTitleChanged,
                       style: theme.textTheme.titleLarge?.copyWith(
-                        color: AppColors.textPrimary,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.textPrimary,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Task title',
-                        hintStyle:
-                            TextStyle(color: AppColors.textHint),
+                        hintStyle: TextStyle(
+                          color: isDark
+                              ? AppColors.darkTextHint
+                              : AppColors.textHint,
+                        ),
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.zero,
                       ),
@@ -283,8 +301,10 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                     ),
 
                     const SizedBox(height: 20),
-                    const Divider(
-                      color: AppColors.divider,
+                    Divider(
+                      color: isDark
+                          ? AppColors.darkDivider
+                          : AppColors.divider,
                       height: 1,
                     ),
                     const SizedBox(height: 16),
@@ -294,7 +314,9 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       'Notes',
                       style:
                           theme.textTheme.titleSmall?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -313,8 +335,10 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                     ),
 
                     const SizedBox(height: 20),
-                    const Divider(
-                      color: AppColors.divider,
+                    Divider(
+                      color: isDark
+                          ? AppColors.darkDivider
+                          : AppColors.divider,
                       height: 1,
                     ),
                     const SizedBox(height: 16),
@@ -343,8 +367,10 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                     ),
 
                     const SizedBox(height: 32),
-                    const Divider(
-                      color: AppColors.divider,
+                    Divider(
+                      color: isDark
+                          ? AppColors.darkDivider
+                          : AppColors.divider,
                       height: 1,
                     ),
                     const SizedBox(height: 16),
@@ -515,9 +541,7 @@ class _EisenhowerField extends ConsumerWidget {
                 value: quadrant,
                 isDense: true,
                 isExpanded: true,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textPrimary,
-                ),
+                style: theme.textTheme.bodyMedium,
                 items: Eisenhower.values.map((q) {
                   return DropdownMenuItem<Eisenhower>(
                     value: q,

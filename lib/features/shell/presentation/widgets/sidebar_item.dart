@@ -59,6 +59,8 @@ class SidebarItem extends StatelessWidget {
               final tooNarrow = constraints.maxWidth < 80;
               final showExpanded = !isCollapsed && !tooNarrow;
 
+              final isDark = AppColors.isDark(context);
+
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeInOut,
@@ -68,7 +70,7 @@ class SidebarItem extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppColors.sidebarSelected
+                      ? AppColors.sidebarSel(context)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -79,7 +81,9 @@ class SidebarItem extends StatelessWidget {
                       size: 20,
                       color: isSelected
                           ? AppColors.primary
-                          : AppColors.textSecondary,
+                          : isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.textSecondary,
                     ),
                 if (showExpanded) ...[
                   const SizedBox(width: 12),
@@ -93,7 +97,9 @@ class SidebarItem extends StatelessWidget {
                             : FontWeight.w400,
                         color: isSelected
                             ? AppColors.primary
-                            : AppColors.textPrimary,
+                            : isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.textPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -108,9 +114,10 @@ class SidebarItem extends StatelessWidget {
                         '$count',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary.withValues(
-                            alpha: 0.7,
-                          ),
+                          color: (isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.textSecondary)
+                              .withValues(alpha: 0.7),
                           fontWeight: FontWeight.w500,
                         ),
                       ),

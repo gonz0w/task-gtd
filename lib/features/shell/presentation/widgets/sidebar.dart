@@ -97,7 +97,7 @@ class Sidebar extends ConsumerWidget {
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeInOut,
       width: isCollapsed ? collapsedWidth : expandedWidth,
-      color: AppColors.sidebarBackground,
+      color: AppColors.sidebarBg(context),
       child: Column(
         children: [
           // ── Collapse Toggle ──────────────────────────────
@@ -365,7 +365,9 @@ class _ContextsSubgroupState extends ConsumerState<_ContextsSubgroup> {
                           ? Icons.expand_more_rounded
                           : Icons.chevron_right_rounded,
                       size: 14,
-                      color: AppColors.textHint,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextHint
+                          : AppColors.textHint,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -374,7 +376,10 @@ class _ContextsSubgroupState extends ConsumerState<_ContextsSubgroup> {
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 1.0,
-                        color: AppColors.textHint.withValues(alpha: 0.7),
+                        color: (AppColors.isDark(context)
+                                ? AppColors.darkTextHint
+                                : AppColors.textHint)
+                            .withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -760,17 +765,21 @@ class _AreaGroupWidgetState extends State<_AreaGroupWidget> {
                       ? Icons.expand_more_rounded
                       : Icons.chevron_right_rounded,
                   size: 16,
-                  color: AppColors.textHint,
+                  color: AppColors.isDark(context)
+                      ? AppColors.darkTextHint
+                      : AppColors.textHint,
                 ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     widget.areaName.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.2,
-                      color: AppColors.textHint,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextHint
+                          : AppColors.textHint,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -798,6 +807,10 @@ class _AddProjectHint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hintColor = AppColors.isDark(context)
+        ? AppColors.darkTextHint
+        : AppColors.textHint;
+
     return InkWell(
       onTap: onAdd,
       borderRadius: BorderRadius.circular(8),
@@ -808,14 +821,14 @@ class _AddProjectHint extends StatelessWidget {
             Icon(
               Icons.add_rounded,
               size: 20,
-              color: AppColors.textHint.withValues(alpha: 0.7),
+              color: hintColor.withValues(alpha: 0.7),
             ),
             const SizedBox(width: 12),
             Text(
               'Add a project',
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textHint.withValues(alpha: 0.7),
+                color: hintColor.withValues(alpha: 0.7),
               ),
             ),
           ],
@@ -846,7 +859,9 @@ class _CollapseToggle extends StatelessWidget {
             isCollapsed
                 ? Icons.menu_rounded
                 : Icons.menu_open_rounded,
-            color: AppColors.textSecondary,
+            color: AppColors.isDark(context)
+                ? AppColors.darkTextSecondary
+                : AppColors.textSecondary,
             size: 22,
           ),
           onPressed: onToggle,

@@ -590,7 +590,9 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               // ── Divider ──────────────────────────────────────
               Container(
                 width: 1,
-                color: AppColors.divider,
+                color: AppColors.isDark(context)
+                    ? AppColors.darkDivider
+                    : AppColors.divider,
               ),
 
               // ── Content Area (Search bar + navigation shell) ──

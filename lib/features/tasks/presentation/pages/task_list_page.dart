@@ -52,7 +52,9 @@ class TaskListPage extends ConsumerWidget {
                 child: Text(
                   section,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: AppColors.textPrimary,
+                        color: AppColors.isDark(context)
+                            ? AppColors.darkTextPrimary
+                            : AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                 ),
@@ -109,7 +111,9 @@ class TaskListPage extends ConsumerWidget {
                           ).evaluate(animation);
                           return Material(
                             elevation: elevation,
-                            color: AppColors.surface,
+                            color: AppColors.isDark(context)
+                                ? AppColors.darkSurface
+                                : AppColors.surface,
                             borderRadius: BorderRadius.circular(8),
                             child: child,
                           );
@@ -151,7 +155,12 @@ class TaskListPage extends ConsumerWidget {
             ),
 
             // ── Inline Quick-Add ────────────────────────────────
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(
+              height: 1,
+              color: AppColors.isDark(context)
+                  ? AppColors.darkDivider
+                  : AppColors.divider,
+            ),
             InlineAddTask(
               onAdd: (title) {
                 ref.read(taskMutationsProvider.notifier).addTask(title);
