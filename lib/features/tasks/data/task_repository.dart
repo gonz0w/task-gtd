@@ -263,6 +263,21 @@ class TaskRepository {
   /// Soft-deletes a task (CRDT tombstone — never hard delete).
   Future<void> deleteTask(String id) => _taskDao.softDeleteTask(id);
 
+  /// Reorders tasks by updating sortOrder for each task ID in the new order.
+  ///
+  /// Accepts a list of task IDs in their new order.
+  /// Updates sortOrder: taskIds[0] → 0, taskIds[1] → 1, etc.
+  Future<void> reorderTasks(List<String> taskIds) {
+    return _taskDao.reorderTasks(taskIds);
+  }
+
+  /// Moves a task to a different project.
+  ///
+  /// Also updates status from 'inbox' to 'next_action' if applicable.
+  Future<void> moveTaskToProject(String taskId, String projectId) {
+    return _taskDao.moveTaskToProject(taskId, projectId);
+  }
+
   /// Watches the count of active tasks (for sidebar badge).
   Stream<int> watchTaskCount() => _taskDao.watchTaskCount();
 

@@ -94,4 +94,16 @@ class TaskMutations extends _$TaskMutations {
     final repo = ref.read(taskRepositoryProvider);
     await repo.deleteTask(id);
   }
+
+  /// Reorders tasks by updating sort order.
+  Future<void> reorderTasks(List<String> taskIds) async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.reorderTasks(taskIds);
+  }
+
+  /// Moves a task to a different project.
+  Future<void> moveTaskToProject(String taskId, String projectId) async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.moveTaskToProject(taskId, projectId);
+  }
 }

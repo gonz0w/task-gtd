@@ -7,19 +7,24 @@ import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_group.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_item.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 
 /// Full GTD sidebar with grouped sections and collapse toggle.
 ///
 /// Three groups per CONTEXT.md locked decision:
 /// 1. Top group (no header): Inbox, Today, Upcoming, Anytime, Someday,
-///    Waiting For, Logbook, Contexts, Tags
+///    Waiting For, Logbook, Contexts, Tags, Clarify
 /// 2. "Projects" group: dynamic project list from database
 /// 3. "Areas" group: collapsible area groups with their projects
 ///
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
 ///   4: Someday, 5: WaitingFor, 6: Logbook, 7: Contexts, 8: Tags,
-///   9+: dynamic projects (unassigned first, then area-grouped)
+///   9: Clarify, 10+: dynamic projects (unassigned first, then area-grouped)
+///
+/// Supports drag-and-drop: tasks can be dragged from the list to
+/// sidebar project items (moves task to that project) or to
+/// Someday/Waiting For items (changes task status).
 ///
 /// Collapses to an icon-only rail (~64px) and expands to ~260px
 /// with smooth animation via [AnimatedContainer].
@@ -66,10 +71,10 @@ class Sidebar extends ConsumerWidget {
   /// Collapsed sidebar width (icon-only rail).
   static const double collapsedWidth = 64;
 
-  /// Top group static item count (Inbox through Tags).
+  /// Top group static item count (Inbox through Clarify).
   /// Inbox=0, Today=1, Upcoming=2, Anytime=3, Someday=4,
-  /// WaitingFor=5, Logbook=6, Contexts=7, Tags=8
-  static const int _topGroupCount = 9;
+  /// WaitingFor=5, Logbook=6, Contexts=7, Tags=8, Clarify=9
+  static const int _topGroupCount = 10;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,17 +126,35 @@ class Sidebar extends ConsumerWidget {
                       icon: Icons.layers_rounded,
                       label: 'Anytime',
                     ),
-                    _buildItem(
-                      index: 4,
-                      icon: Icons.lightbulb_outline_rounded,
-                      label: 'Someday',
-                      count: somedayCount,
+                    // Someday — accepts task drops (sets status to 'someday')
+                    _SidebarDropTarget(
+                      onAcceptTask: (taskId) {
+                        ref
+                            .read(taskMutationsProvider.notifier)
+                            .updateTaskStatus(taskId, 'someday');
+                      },
+                      tooltipLabel: 'Move to Someday',
+                      child: _buildItem(
+                        index: 4,
+                        icon: Icons.lightbulb_outline_rounded,
+                        label: 'Someday',
+                        count: somedayCount,
+                      ),
                     ),
-                    _buildItem(
-                      index: 5,
-                      icon: Icons.hourglass_empty_rounded,
-                      label: 'Waiting For',
-                      count: waitingForCount,
+                    // Waiting For — accepts task drops (sets status to 'waiting_for')
+                    _SidebarDropTarget(
+                      onAcceptTask: (taskId) {
+                        ref
+                            .read(taskMutationsProvider.notifier)
+                            .updateTaskStatus(taskId, 'waiting_for');
+                      },
+                      tooltipLabel: 'Move to Waiting For',
+                      child: _buildItem(
+                        index: 5,
+                        icon: Icons.hourglass_empty_rounded,
+                        label: 'Waiting For',
+                        count: waitingForCount,
+                      ),
                     ),
                     _buildItem(
                       index: 6,
@@ -147,6 +170,12 @@ class Sidebar extends ConsumerWidget {
                       index: 8,
                       icon: Icons.label_outline_rounded,
                       label: 'Tags',
+                    ),
+                    _buildItem(
+                      index: 9,
+                      icon: Icons.bolt_rounded,
+                      label: 'Clarify',
+                      count: inboxCount,
                     ),
                   ],
                 ),
@@ -188,11 +217,84 @@ class Sidebar extends ConsumerWidget {
   }
 }
 
+/// DragTarget wrapper for sidebar items that accept task drops.
+///
+/// Shows visual feedback (warm blue border + background tint) when
+/// a task is being dragged over. Displays a tooltip with the target name.
+class _SidebarDropTarget extends StatefulWidget {
+  const _SidebarDropTarget({
+    required this.onAcceptTask,
+    required this.tooltipLabel,
+    required this.child,
+  });
+
+  final ValueChanged<String> onAcceptTask;
+  final String tooltipLabel;
+  final Widget child;
+
+  @override
+  State<_SidebarDropTarget> createState() => _SidebarDropTargetState();
+}
+
+class _SidebarDropTargetState extends State<_SidebarDropTarget> {
+  bool _isDragOver = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (_) {
+        setState(() => _isDragOver = true);
+        return true;
+      },
+      onLeave: (_) {
+        setState(() => _isDragOver = false);
+      },
+      onAcceptWithDetails: (details) {
+        setState(() => _isDragOver = false);
+        widget.onAcceptTask(details.data);
+      },
+      builder: (context, candidateData, rejectedData) {
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          decoration: BoxDecoration(
+            border: _isDragOver
+                ? Border.all(color: AppColors.primary, width: 2)
+                : null,
+            color: _isDragOver
+                ? AppColors.primary.withValues(alpha: 0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              widget.child,
+              if (_isDragOver)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: Text(
+                    widget.tooltipLabel,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Dynamic projects and areas sidebar section.
 ///
 /// Shows unassigned projects in a "Projects" group, then each area
 /// as a collapsible group with its projects underneath.
-class _ProjectsGroup extends StatelessWidget {
+/// Each project item is wrapped in a [DragTarget] to accept task drops.
+class _ProjectsGroup extends ConsumerWidget {
   const _ProjectsGroup({
     required this.projectsAsync,
     required this.areasAsync,
@@ -212,7 +314,7 @@ class _ProjectsGroup extends StatelessWidget {
   final int topGroupCount;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return projectsAsync.when(
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
@@ -315,8 +417,12 @@ class _ProjectsGroup extends StatelessWidget {
   }
 }
 
-/// A sidebar item for a project with task count badge and progress bar.
-class _ProjectSidebarItem extends StatelessWidget {
+/// A sidebar item for a project with task count badge, progress bar,
+/// and [DragTarget] for accepting task drops.
+///
+/// When a task is dragged over, shows a warm blue border highlight
+/// and "Move to [Project Name]" tooltip.
+class _ProjectSidebarItem extends ConsumerWidget {
   const _ProjectSidebarItem({
     required this.project,
     required this.isSelected,
@@ -332,39 +438,49 @@ class _ProjectSidebarItem extends StatelessWidget {
   final bool indented;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final progress = project.taskCount > 0
         ? project.completedCount / project.taskCount
         : 0.0;
 
     return Padding(
       padding: EdgeInsets.only(left: indented && !isCollapsed ? 12 : 0),
-      child: Column(
-        children: [
-          SidebarItem(
-            icon: Icons.folder_rounded,
-            label: project.name,
-            isSelected: isSelected,
-            isCollapsed: isCollapsed,
-            count: project.taskCount,
-            onTap: onTap,
-          ),
-          // Subtle progress bar under the project name
-          if (!isCollapsed && project.taskCount > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(1),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  backgroundColor: AppColors.divider.withValues(alpha: 0.5),
-                  valueColor:
-                      const AlwaysStoppedAnimation<Color>(AppColors.primary),
-                  minHeight: 2,
+      child: _SidebarDropTarget(
+        onAcceptTask: (taskId) {
+          ref
+              .read(taskMutationsProvider.notifier)
+              .moveTaskToProject(taskId, project.id);
+        },
+        tooltipLabel: 'Move to ${project.name}',
+        child: Column(
+          children: [
+            SidebarItem(
+              icon: Icons.folder_rounded,
+              label: project.name,
+              isSelected: isSelected,
+              isCollapsed: isCollapsed,
+              count: project.taskCount,
+              onTap: onTap,
+            ),
+            // Subtle progress bar under the project name
+            if (!isCollapsed && project.taskCount > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(1),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    backgroundColor:
+                        AppColors.divider.withValues(alpha: 0.5),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppColors.primary,
+                    ),
+                    minHeight: 2,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

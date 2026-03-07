@@ -293,6 +293,51 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
     );
   }
 
+  /// Updates sort order for a batch of task IDs.
+  ///
+  /// Assigns sequential sort orders (0, 1, 2, ...) to the given task IDs
+  /// in a single transaction for atomicity.
+  Future<void> reorderTasks(List<String> taskIds) {
+    return transaction(() async {
+      final now = DateTime.now();
+      final hlcValue = now.toIso8601String();
+
+      for (var i = 0; i < taskIds.length; i++) {
+        await (update(tasks)..where((t) => t.id.equals(taskIds[i]))).write(
+          TasksCompanion(
+            sortOrder: Value(i),
+            modified: Value(hlcValue),
+          ),
+        );
+      }
+    });
+  }
+
+  /// Updates the projectId of a task (for drag-to-project).
+  ///
+  /// Also updates status to 'next_action' if currently 'inbox'.
+  Future<void> moveTaskToProject(String taskId, String projectId) {
+    final now = DateTime.now();
+    final hlcValue = now.toIso8601String();
+
+    return transaction(() async {
+      final taskRow = await (select(tasks)
+            ..where((t) => t.id.equals(taskId)))
+          .getSingle();
+
+      final newStatus =
+          taskRow.status == 'inbox' ? 'next_action' : taskRow.status;
+
+      await (update(tasks)..where((t) => t.id.equals(taskId))).write(
+        TasksCompanion(
+          projectId: Value(projectId),
+          status: Value(newStatus),
+          modified: Value(hlcValue),
+        ),
+      );
+    });
+  }
+
   /// Watches the count of non-deleted, non-completed tasks.
   ///
   /// Used for sidebar count badges.

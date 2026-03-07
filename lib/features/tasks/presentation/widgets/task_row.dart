@@ -7,7 +7,7 @@ import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.
 
 /// Medium-density task row per CONTEXT.md.
 ///
-/// Layout: Leading checkbox | Title + notes preview |
+/// Layout: Drag handle | Leading checkbox | Title + notes preview |
 ///         Trailing (subtask badge + due date badge).
 ///
 /// Overdue styling: only the due date text changes to warm coral
@@ -22,12 +22,19 @@ import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.
 /// Subtask inline expand: A disclosure arrow appears when
 /// subtaskCount > 0. Clicking it expands subtasks inline below
 /// the parent task row.
+///
+/// Drag-and-drop: The row supports two drag modes:
+///   1. Within-list reordering via [ReorderableDragStartListener]
+///      (drag handle icon on the left)
+///   2. Cross-list dragging via [LongPressDraggable] to sidebar projects
+///      (long-press on the main row body)
 class TaskRow extends ConsumerStatefulWidget {
   const TaskRow({
     required this.task,
     required this.onToggleComplete,
     this.onTap,
     this.onDismissed,
+    this.dragIndex,
     super.key,
   });
 
@@ -42,6 +49,10 @@ class TaskRow extends ConsumerStatefulWidget {
 
   /// Called when the row is swiped to dismiss (soft-delete).
   final VoidCallback? onDismissed;
+
+  /// Index for ReorderableListView drag handle. Null if not in a
+  /// reorderable context.
+  final int? dragIndex;
 
   @override
   ConsumerState<TaskRow> createState() => _TaskRowState();
@@ -182,7 +193,46 @@ class _TaskRowState extends ConsumerState<TaskRow>
                   ),
                 ),
               ),
-              child: _buildDismissibleRow(theme, isChecked, hasStrikethrough),
+              child: LongPressDraggable<String>(
+                data: widget.task.id,
+                delay: const Duration(milliseconds: 300),
+                feedback: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(8),
+                  color: AppColors.surface,
+                  child: Opacity(
+                    opacity: 0.85,
+                    child: Container(
+                      width: 250,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Text(
+                        widget.task.title,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
+                childWhenDragging: Opacity(
+                  opacity: 0.3,
+                  child: _buildDismissibleRow(
+                    theme,
+                    isChecked,
+                    hasStrikethrough,
+                  ),
+                ),
+                child: _buildDismissibleRow(
+                  theme,
+                  isChecked,
+                  hasStrikethrough,
+                ),
+              ),
             );
           },
         ),
@@ -200,7 +250,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
     bool hasStrikethrough,
   ) {
     return Dismissible(
-      key: ValueKey(widget.task.id),
+      key: ValueKey('dismiss-${widget.task.id}'),
       direction: DismissDirection.endToStart,
       onDismissed: widget.onDismissed != null
           ? (_) => widget.onDismissed!()
@@ -228,11 +278,30 @@ class _TaskRowState extends ConsumerState<TaskRow>
           onTap: widget.onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: 16,
+              horizontal: 8,
               vertical: 8,
             ),
             child: Row(
               children: [
+                // ── Drag handle for reordering ────────────
+                if (widget.dragIndex != null)
+                  ReorderableDragStartListener(
+                    index: widget.dragIndex!,
+                    child: const MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: Icon(
+                          Icons.drag_indicator_rounded,
+                          size: 18,
+                          color: AppColors.textHint,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(width: 8),
+
                 // ── Disclosure arrow ──────────────────────
                 if (_hasSubtasks)
                   GestureDetector(

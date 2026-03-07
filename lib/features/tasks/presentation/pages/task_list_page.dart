@@ -13,6 +13,9 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 /// Shows loading spinner, error message, or task list with empty state.
 /// Includes [InlineAddTask] at the bottom for quick task creation.
 ///
+/// Uses [ReorderableListView] for drag-and-drop reordering within
+/// the list. Sort order is persisted via [TaskRepository.reorderTasks].
+///
 /// Tapping a task opens the TaskDetailPanel via [selectedTaskIdProvider].
 class TaskListPage extends ConsumerWidget {
   const TaskListPage({
@@ -77,13 +80,49 @@ class TaskListPage extends ConsumerWidget {
                     return _EmptyState(section: section);
                   }
 
-                  return ListView.builder(
+                  return ReorderableListView.builder(
                     padding: const EdgeInsets.only(bottom: 72),
                     itemCount: tasks.length,
+                    buildDefaultDragHandles: false,
+                    onReorder: (oldIndex, newIndex) {
+                      // ReorderableListView passes newIndex adjusted for
+                      // removal of the old item, so we need to adjust.
+                      final adjustedNewIndex =
+                          newIndex > oldIndex ? newIndex - 1 : newIndex;
+
+                      final taskIds =
+                          tasks.map((t) => t.id).toList();
+                      final movedId = taskIds.removeAt(oldIndex);
+                      taskIds.insert(adjustedNewIndex, movedId);
+
+                      ref
+                          .read(taskMutationsProvider.notifier)
+                          .reorderTasks(taskIds);
+                    },
+                    proxyDecorator: (child, index, animation) {
+                      return AnimatedBuilder(
+                        animation: animation,
+                        builder: (context, child) {
+                          final elevation = Tween<double>(
+                            begin: 0,
+                            end: 4,
+                          ).evaluate(animation);
+                          return Material(
+                            elevation: elevation,
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(8),
+                            child: child,
+                          );
+                        },
+                        child: child,
+                      );
+                    },
                     itemBuilder: (context, index) {
                       final task = tasks[index];
                       return TaskRow(
+                        key: ValueKey(task.id),
                         task: task,
+                        dragIndex: index,
                         onToggleComplete: (isCompleted) {
                           final notifier =
                               ref.read(taskMutationsProvider.notifier);
