@@ -134,6 +134,7 @@ class TaskListPage extends ConsumerWidget {
                         key: ValueKey(task.id),
                         task: task,
                         dragIndex: index,
+                        rowIndex: index,
                         onToggleComplete: (isCompleted) {
                           final notifier =
                               ref.read(taskMutationsProvider.notifier);

@@ -360,6 +360,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                         key: ValueKey(task.id),
                         task: task,
                         dragIndex: index,
+                        rowIndex: index,
                         projectId: widget.projectId,
                         pinnedNextActionId:
                             project.pinnedNextActionId,
@@ -401,6 +402,7 @@ class _ProjectTaskRow extends ConsumerWidget {
     required this.dragIndex,
     required this.projectId,
     this.pinnedNextActionId,
+    this.rowIndex = 0,
     super.key,
   });
 
@@ -408,6 +410,7 @@ class _ProjectTaskRow extends ConsumerWidget {
   final int dragIndex;
   final String projectId;
   final String? pinnedNextActionId;
+  final int rowIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -419,6 +422,7 @@ class _ProjectTaskRow extends ConsumerWidget {
           child: TaskRow(
             task: task,
             dragIndex: dragIndex,
+            rowIndex: rowIndex,
             onToggleComplete: (isCompleted) {
               final notifier =
                   ref.read(taskMutationsProvider.notifier);

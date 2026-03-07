@@ -137,7 +137,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                 separatorBuilder: (_, __) => const SizedBox(height: 2),
                 itemBuilder: (context, index) {
                   final tag = tags[index];
-                  return _TagTile(tag: tag);
+                  return _TagTile(tag: tag, rowIndex: index);
                 },
               );
             },
@@ -320,9 +320,10 @@ class _ColorPaletteRow extends StatelessWidget {
 /// Uses a custom styled row instead of ListTile for consistent
 /// warm aesthetic with the rest of the app.
 class _TagTile extends ConsumerStatefulWidget {
-  const _TagTile({required this.tag});
+  const _TagTile({required this.tag, this.rowIndex = 0});
 
   final TagModel tag;
+  final int rowIndex;
 
   @override
   ConsumerState<_TagTile> createState() => _TagTileState();
@@ -330,6 +331,7 @@ class _TagTile extends ConsumerStatefulWidget {
 
 class _TagTileState extends ConsumerState<_TagTile> {
   bool _isEditing = false;
+  bool _isHovered = false;
   late TextEditingController _editController;
 
   @override
@@ -388,14 +390,23 @@ class _TagTileState extends ConsumerState<_TagTile> {
       onDismissed: (_) {
         ref.read(tagMutationsProvider.notifier).deleteTag(widget.tag.id);
       },
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
           onTap: () {
             setState(() => _isEditing = true);
           },
-          child: Padding(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            decoration: BoxDecoration(
+              color: _isHovered
+                  ? AppColors.sidebarHov(context)
+                  : widget.rowIndex.isOdd
+                      ? AppColors.rowAlt(context)
+                      : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
             padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
             child: Row(
               children: [

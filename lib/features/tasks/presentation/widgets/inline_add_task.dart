@@ -73,12 +73,8 @@ class _InlineAddTaskState extends ConsumerState<InlineAddTask> {
         borderRadius: BorderRadius.circular(Spacing.md),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.md - 2),
-            child: Icon(Icons.add_rounded, size: 20, color: hintColor),
-          ),
+          Icon(Icons.add_rounded, size: 20, color: hintColor),
           const SizedBox(width: Spacing.sm),
           Expanded(
             child: InlineTokenDetector(

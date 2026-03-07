@@ -106,6 +106,7 @@ class ContextViewPage extends ConsumerWidget {
                   final task = tasks[index];
                   return _ContextTaskRow(
                     task: task,
+                    rowIndex: index,
                     projectName: task.projectId != null
                         ? projectNames[task.projectId!]
                         : null,
@@ -130,11 +131,13 @@ class _ContextTaskRow extends StatelessWidget {
     required this.task,
     required this.ref,
     this.projectName,
+    this.rowIndex = 0,
   });
 
   final TaskModel task;
   final String? projectName;
   final WidgetRef ref;
+  final int rowIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +147,7 @@ class _ContextTaskRow extends StatelessWidget {
       children: [
         TaskRow(
           task: task,
+          rowIndex: rowIndex,
           onToggleComplete: (isCompleted) {
             final notifier = ref.read(taskMutationsProvider.notifier);
             if (isCompleted) {

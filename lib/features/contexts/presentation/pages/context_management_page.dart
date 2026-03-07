@@ -120,7 +120,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
                 separatorBuilder: (_, __) => const SizedBox(height: 2),
                 itemBuilder: (context, index) {
                   final ctx = contexts[index];
-                  return _ContextTile(context: ctx);
+                  return _ContextTile(context: ctx, rowIndex: index);
                 },
               );
             },
@@ -192,9 +192,10 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
 /// Uses a custom styled row instead of ListTile for consistent
 /// warm aesthetic with the rest of the app.
 class _ContextTile extends ConsumerStatefulWidget {
-  const _ContextTile({required this.context});
+  const _ContextTile({required this.context, this.rowIndex = 0});
 
   final ContextModel context;
+  final int rowIndex;
 
   @override
   ConsumerState<_ContextTile> createState() => _ContextTileState();
@@ -202,6 +203,7 @@ class _ContextTile extends ConsumerStatefulWidget {
 
 class _ContextTileState extends ConsumerState<_ContextTile> {
   bool _isEditing = false;
+  bool _isHovered = false;
   late TextEditingController _editController;
 
   @override
@@ -256,14 +258,23 @@ class _ContextTileState extends ConsumerState<_ContextTile> {
             .read(contextMutationsProvider.notifier)
             .deleteContext(widget.context.id);
       },
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
           onTap: () {
             setState(() => _isEditing = true);
           },
-          child: Padding(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            decoration: BoxDecoration(
+              color: _isHovered
+                  ? AppColors.sidebarHov(context)
+                  : widget.rowIndex.isOdd
+                      ? AppColors.rowAlt(context)
+                      : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
             padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
             child: Row(
               children: [

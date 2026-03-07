@@ -43,6 +43,7 @@ class TaskRow extends ConsumerStatefulWidget {
     this.onTap,
     this.onDismissed,
     this.dragIndex,
+    this.rowIndex = 0,
     super.key,
   });
 
@@ -57,6 +58,9 @@ class TaskRow extends ConsumerStatefulWidget {
 
   /// Called when the row is swiped to dismiss (soft-delete).
   final VoidCallback? onDismissed;
+
+  /// Row index for alternating zebra stripe background.
+  final int rowIndex;
 
   /// Index for ReorderableListView drag handle. Null if not in a
   /// reorderable context.
@@ -275,10 +279,14 @@ class _TaskRowState extends ConsumerState<TaskRow>
       child: AnimatedBuilder(
         animation: _flashAnimation,
         builder: (context, child) {
+          final isAlternate = widget.rowIndex.isOdd;
+          final altColor = isAlternate
+              ? AppColors.rowAlt(context)
+              : Colors.transparent;
           return Container(
             color: _isAnimatingCompletion
                 ? _flashAnimation.value
-                : Colors.transparent,
+                : altColor,
             child: child,
           );
         },
