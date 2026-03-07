@@ -136,56 +136,56 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status | Test Command |
 |-------------|-------|--------|--------------|
-| CAP-01 | TBD | Pending | TBD |
-| CAP-02 | TBD | Pending | TBD |
-| CAP-03 | TBD | Pending | TBD |
-| CAP-04 | TBD | Pending | TBD |
-| CLR-01 | TBD | Pending | TBD |
-| CLR-02 | TBD | Pending | TBD |
-| CLR-03 | TBD | Pending | TBD |
-| CLR-04 | TBD | Pending | TBD |
-| ORG-01 | TBD | Pending | TBD |
-| ORG-02 | TBD | Pending | TBD |
-| ORG-03 | TBD | Pending | TBD |
-| ORG-04 | TBD | Pending | TBD |
-| ORG-05 | TBD | Pending | TBD |
-| ORG-06 | TBD | Pending | TBD |
-| ORG-07 | TBD | Pending | TBD |
-| ORG-08 | TBD | Pending | TBD |
-| ORG-09 | TBD | Pending | TBD |
-| ORG-10 | TBD | Pending | TBD |
-| TSK-01 | TBD | Pending | TBD |
-| TSK-02 | TBD | Pending | TBD |
-| TSK-03 | TBD | Pending | TBD |
-| TSK-04 | TBD | Pending | TBD |
-| TSK-05 | TBD | Pending | TBD |
-| TSK-06 | TBD | Pending | TBD |
-| TSK-07 | TBD | Pending | TBD |
-| TSK-08 | TBD | Pending | TBD |
-| ENG-01 | TBD | Pending | TBD |
-| ENG-02 | TBD | Pending | TBD |
-| ENG-03 | TBD | Pending | TBD |
-| ENG-04 | TBD | Pending | TBD |
-| SRC-01 | TBD | Pending | TBD |
-| SRC-02 | TBD | Pending | TBD |
-| SYN-01 | TBD | Pending | TBD |
-| SYN-02 | TBD | Pending | TBD |
-| SYN-03 | TBD | Pending | TBD |
-| DES-01 | TBD | Pending | TBD |
-| DES-02 | TBD | Pending | TBD |
-| DES-03 | TBD | Pending | TBD |
-| DES-04 | TBD | Pending | TBD |
-| PLT-01 | TBD | Pending | TBD |
-| PLT-02 | TBD | Pending | TBD |
-| PLT-03 | TBD | Pending | TBD |
-| PLT-04 | TBD | Pending | TBD |
-| PLT-05 | TBD | Pending | TBD |
-| PLT-06 | TBD | Pending | TBD |
+| CAP-01 | Phase 2 | Pending | TBD |
+| CAP-02 | Phase 2 | Pending | TBD |
+| CAP-03 | Phase 2 | Pending | TBD |
+| CAP-04 | Phase 2 | Pending | TBD |
+| CLR-01 | Phase 2 | Pending | TBD |
+| CLR-02 | Phase 2 | Pending | TBD |
+| CLR-03 | Phase 2 | Pending | TBD |
+| CLR-04 | Phase 2 | Pending | TBD |
+| ORG-01 | Phase 2 | Pending | TBD |
+| ORG-02 | Phase 3 | Pending | TBD |
+| ORG-03 | Phase 3 | Pending | TBD |
+| ORG-04 | Phase 3 | Pending | TBD |
+| ORG-05 | Phase 2 | Pending | TBD |
+| ORG-06 | Phase 2 | Pending | TBD |
+| ORG-07 | Phase 2 | Pending | TBD |
+| ORG-08 | Phase 2 | Pending | TBD |
+| ORG-09 | Phase 2 | Pending | TBD |
+| ORG-10 | Phase 2 | Pending | TBD |
+| TSK-01 | Phase 1 | Pending | TBD |
+| TSK-02 | Phase 1 | Pending | TBD |
+| TSK-03 | Phase 1 | Pending | TBD |
+| TSK-04 | Phase 2 | Pending | TBD |
+| TSK-05 | Phase 1 | Pending | TBD |
+| TSK-06 | Phase 1 | Pending | TBD |
+| TSK-07 | Phase 2 | Pending | TBD |
+| TSK-08 | Phase 2 | Pending | TBD |
+| ENG-01 | Phase 3 | Pending | TBD |
+| ENG-02 | Phase 3 | Pending | TBD |
+| ENG-03 | Phase 3 | Pending | TBD |
+| ENG-04 | Phase 3 | Pending | TBD |
+| SRC-01 | Phase 5 | Pending | TBD |
+| SRC-02 | Phase 5 | Pending | TBD |
+| SYN-01 | Phase 4 | Pending | TBD |
+| SYN-02 | Phase 4 | Pending | TBD |
+| SYN-03 | Phase 4 | Pending | TBD |
+| DES-01 | Phase 5 | Pending | TBD |
+| DES-02 | Phase 5 | Pending | TBD |
+| DES-03 | Phase 1 | Pending | TBD |
+| DES-04 | Phase 5 | Pending | TBD |
+| PLT-01 | Phase 1 | Pending | TBD |
+| PLT-02 | Phase 1 | Pending | TBD |
+| PLT-03 | Phase 5 | Pending | TBD |
+| PLT-04 | Phase 5 | Pending | TBD |
+| PLT-05 | Phase 5 | Pending | TBD |
+| PLT-06 | Phase 5 | Pending | TBD |
 
 **Coverage:**
-- v1 requirements: 42 total
-- Mapped to phases: 0
-- Unmapped: 42
+- v1 requirements: 45 total
+- Mapped to phases: 45
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-06*

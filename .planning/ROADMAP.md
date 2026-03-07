@@ -1,0 +1,153 @@
+# Roadmap: TaskGTD
+
+## Overview
+
+TaskGTD delivers a complete GTD desktop task manager across 5 phases covering 45 v1 requirements: foundation and data model → full GTD pipeline (capture through organize) → the Context + Eisenhower differentiating view → file-level CRDT sync → polish and platform hardening. Each phase delivers a coherent, testable capability. The CRDT-ready schema is baked in from Phase 1 per research guidance, and AI features (v2) are excluded from this roadmap.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Foundation + Data Model** - Running Flutter app with CRDT-ready SQLite schema, task CRUD, and navigation shell on Linux and macOS
+- [ ] **Phase 2: GTD Pipeline** - Complete capture → clarify → organize workflow with projects, contexts, areas, and all task capabilities
+- [ ] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant
+- [ ] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server
+- [ ] **Phase 5: Polish + Platform Hardening** - Search, theming, keyboard shortcuts, notifications, performance targets, and cross-platform QA
+
+## Phase Details
+
+### Phase 1: Foundation + Data Model
+**Goal**: A running Flutter desktop app with the complete database schema (CRDT-ready), basic task CRUD, list-based navigation shell, and verified launch on both Linux and macOS
+**Depends on**: Nothing (first phase)
+**Requirements**: TSK-01, TSK-02, TSK-03, TSK-05, TSK-06, DES-03, PLT-01, PLT-02
+**Success Criteria** (what must be TRUE):
+  1. App launches and renders a list-based navigation shell on both macOS and Linux
+  2. User can create, read, update, and delete tasks with titles, notes, due dates, and defer dates
+  3. Tasks support one level of subtasks (checklists within a task)
+  4. Tasks display overdue highlighting when past due date
+  5. SQLite database exists with all GTD entity tables and CRDT metadata columns (HLC timestamps, device IDs) from the first migration
+**Plans**: TBD
+
+Plans:
+- [ ] 01-01: TBD
+- [ ] 01-02: TBD
+
+#### Notes
+- CRDT metadata columns (HLC timestamps, device IDs) MUST be present from the first migration — retrofitting is effectively a rewrite (CP-1)
+- Separate DB files from day one: tasks.db, settings.db (TD-1)
+- Use NativeDatabase.createInBackground + WAL mode to avoid SQLite locking UI (PT-1)
+- Smoke-test Flutter launch on 3+ Linux distros before proceeding (CP-2)
+- List-based UI only — this is a constraint, not a phase goal, but the nav shell must enforce it from the start (DES-03)
+- Markdown notes support in task descriptions (TSK-06)
+
+### Phase 2: GTD Pipeline
+**Goal**: A complete, working GTD workflow — capture tasks in under 3 seconds, clarify through the GTD decision tree, organize into projects/contexts/areas with all task features — without any AI or Eisenhower ranking
+**Depends on**: Phase 1
+**Requirements**: CAP-01, CAP-02, CAP-03, CAP-04, CLR-01, CLR-02, CLR-03, CLR-04, ORG-01, ORG-05, ORG-06, ORG-07, ORG-08, ORG-09, ORG-10, TSK-04, TSK-07, TSK-08
+**Success Criteria** (what must be TRUE):
+  1. User can capture a task in under 3 seconds via quick-add with natural language date parsing, invokable from anywhere in the app via global hotkey
+  2. All new tasks land in the Inbox by default; user can process inbox items one at a time through the GTD decision tree (actionable? → next action / project / someday / reference / trash)
+  3. User can assign context, project, tags, due date, and defer date during clarify — or skip clarify and manually move items (power user shortcut)
+  4. Projects contain tasks, track completion progress, and surface their Next Action; Areas of Responsibility group projects
+  5. Someday/Maybe and Waiting For are dedicated views; completed tasks move to a Logbook archive
+**Plans**: TBD
+
+Plans:
+- [ ] 02-01: TBD
+- [ ] 02-02: TBD
+- [ ] 02-03: TBD
+
+#### Notes
+- Zero-friction capture is non-negotiable — GTD apps die when users lose trust in the inbox (CP-3)
+- The Clarify step must be explicit, not implicit — this is what separates a GTD app from a todo list (UX-4)
+- Natural language date parsing: "tomorrow", "next Monday", "in 3 days", etc.
+- Recurring tasks: "every Monday", "first of month", "every 2 weeks" (TSK-04)
+- Drag-and-drop reordering within lists and between projects (TSK-08)
+- Contexts are first-class entities here but Eisenhower assignment happens in Phase 3
+- CLR-03 partially — context and project assignment here, Eisenhower quadrant assignment deferred to Phase 3
+
+### Phase 3: Context + Eisenhower Engage
+**Goal**: Users can filter tasks by context to see what's available, with Eisenhower quadrant ranking driving sort order within each context view — the core UX differentiator
+**Depends on**: Phase 2
+**Requirements**: ORG-02, ORG-03, ORG-04, ENG-01, ENG-02, ENG-03, ENG-04
+**Success Criteria** (what must be TRUE):
+  1. User can filter any task view by one or more contexts, showing only tasks available in their current situation
+  2. Each task has an Eisenhower quadrant assignment; within context views, tasks sort by quadrant (Important+Urgent → Important → Urgent → Neither)
+  3. User can see all Next Actions across all projects in a single unified view
+  4. Deferred tasks are automatically hidden from all views until their start date arrives
+**Plans**: TBD
+
+Plans:
+- [ ] 03-01: TBD
+- [ ] 03-02: TBD
+
+#### Notes
+- This is what makes TaskGTD different from every competitor — ship it well
+- Progressive disclosure: Eisenhower ranking appears as sort order in lists, NOT as a visible 2×2 matrix (UX-1 cognitive overload)
+- Default quadrant assignment should be Q2 (Important, Not Urgent) to reduce decision fatigue
+- Context narrows (what CAN you do), Eisenhower ranks (what SHOULD you do) — this is the core innovation
+- CLR-03 Eisenhower quadrant assignment completes here (was partially in Phase 2)
+
+### Phase 4: Sync Infrastructure
+**Goal**: Two devices can edit tasks independently (including offline) and converge to a consistent state via file-level sync without any backend server
+**Depends on**: Phase 3
+**Requirements**: SYN-01, SYN-02, SYN-03
+**Success Criteria** (what must be TRUE):
+  1. App data syncs between devices via iCloud (macOS) or Syncthing (Linux) using file-level sync — no backend server or user accounts required
+  2. Concurrent edits on different devices resolve automatically via CRDT-based conflict resolution
+  3. A device that goes offline and edits tasks independently merges correctly when reconnected
+**Plans**: TBD
+
+Plans:
+- [ ] 04-01: TBD
+- [ ] 04-02: TBD
+
+#### Notes
+- Sync is the hardest technical challenge — CRDT schema was baked in at Phase 1, this phase builds the sync engine
+- iCloud is architecturally broken for app data (CP-1) — use file-per-device CRDT operation log pattern (Tonsky), never sync raw SQLite
+- Each device writes to its own directory; file sync replicates; merge engine applies CRDT resolution
+- Test with actual iCloud Drive before fully committing (iCloud sync flag from research)
+- drift_crdt 2.2.x migration limitations — evaluate custom HLC columns on plain Drift as alternative
+- Conflict resolution UI (ADV-04) is v2 — this phase handles auto-resolution only
+
+### Phase 5: Polish + Platform Hardening
+**Goal**: The app feels polished, professional, and reliable — warm Wunderlist-inspired design, comprehensive keyboard shortcuts, search, notifications, and verified performance on both platforms
+**Depends on**: Phase 4
+**Requirements**: SRC-01, SRC-02, DES-01, DES-02, DES-04, PLT-03, PLT-04, PLT-05, PLT-06
+**Success Criteria** (what must be TRUE):
+  1. User can search all tasks and notes by keyword with instant results and highlighted matched terms
+  2. App has warm, friendly Wunderlist-inspired theming with dark mode and light mode switching
+  3. Keyboard shortcuts exist for all core actions (capture, navigate, complete, move, search)
+  4. App launches in under 2 seconds cold start and uses under 200MB memory at baseline
+  5. OS-native notifications fire for due task reminders; multi-level undo (Ctrl+Z) works for all destructive actions
+**Plans**: TBD
+
+Plans:
+- [ ] 05-01: TBD
+- [ ] 05-02: TBD
+- [ ] 05-03: TBD
+
+#### Notes
+- Polish comes last because it's applied to stable features
+- Wunderlist-inspired: warm colors, friendly typography, approachable — not clinical or enterprise (DES-01)
+- Linux multi-distro testing: Ubuntu, Fedora, Arch × X11/Wayland — budget 30%+ extra QA time (CP-2)
+- Startup time optimization: profile cold start, lazy-load non-critical features (PT-4)
+- flex_color_scheme for theming infrastructure
+- Search is keyword-only in v1; semantic/vector search is v2 (SEM-01)
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Foundation + Data Model | 0/0 | Not started | - |
+| 2. GTD Pipeline | 0/0 | Not started | - |
+| 3. Context + Eisenhower Engage | 0/0 | Not started | - |
+| 4. Sync Infrastructure | 0/0 | Not started | - |
+| 5. Polish + Platform Hardening | 0/0 | Not started | - |
