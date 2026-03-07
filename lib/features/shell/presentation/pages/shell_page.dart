@@ -566,27 +566,37 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           LogicalKeyboardKey.space,
           control: true,
         ): _toggleCompleteSelectedTask,
-        const SingleActivator(LogicalKeyboardKey.delete): () {
-          if (!_isEditingText() && selectedTaskId != null) {
-            _deleteSelectedTask();
-          }
-        },
-        const SingleActivator(LogicalKeyboardKey.backspace): () {
-          if (!_isEditingText() && selectedTaskId != null) {
-            _deleteSelectedTask();
-          }
-        },
         const SingleActivator(LogicalKeyboardKey.escape): _deselectTask,
-
-        // ── Move Shortcut ────────────────────────────────────
-        const SingleActivator(LogicalKeyboardKey.keyM): () {
-          if (!_isEditingText() && selectedTaskId != null) {
-            _showMoveDestinationPicker(selectedTaskId);
-          }
-        },
       },
+      // Bare keys (backspace, delete, m) are handled in Focus.onKeyEvent
+      // so they don't get consumed when a TextField has focus.
       child: Focus(
         autofocus: true,
+        onKeyEvent: (node, event) {
+          // Only handle KeyDown events (not KeyUp/KeyRepeat)
+          if (event is! KeyDownEvent) return KeyEventResult.ignored;
+          // Never intercept when editing text
+          if (_isEditingText()) return KeyEventResult.ignored;
+
+          final key = event.logicalKey;
+
+          if (key == LogicalKeyboardKey.backspace ||
+              key == LogicalKeyboardKey.delete) {
+            if (selectedTaskId != null) {
+              _deleteSelectedTask();
+              return KeyEventResult.handled;
+            }
+          }
+
+          if (key == LogicalKeyboardKey.keyM) {
+            if (selectedTaskId != null) {
+              _showMoveDestinationPicker(selectedTaskId);
+              return KeyEventResult.handled;
+            }
+          }
+
+          return KeyEventResult.ignored;
+        },
         child: Scaffold(
           body: Row(
             children: [
@@ -641,15 +651,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
             ],
           ),
 
-          // ── FAB: visual affordance for capture ──────────────
-          floatingActionButton: Tooltip(
-            message: shortcutHint('Quick capture', 'N'),
-            child: FloatingActionButton(
-              onPressed: _showQuickCapture,
-              backgroundColor: AppColors.primary,
-              child: const Icon(Icons.add_rounded, color: Colors.white),
-            ),
-          ),
+          // Quick capture: keyboard-only (Ctrl+N system / Ctrl+Shift+N in-app)
+          // FAB removed — keyboard shortcut is the primary affordance.
         ),
       ),
     );
