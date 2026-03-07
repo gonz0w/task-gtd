@@ -12,7 +12,7 @@ See: .planning/PROJECT.md (updated 2026-03-06)
 Phase: 5 of 5 (Polish + Platform Hardening)
 Plan: 3 of 4 in current phase
 Status: Executing Phase 5
-Last activity: 2026-03-07 - Completed quick task 2: Remove FAB, fix snackbar, inline date picker
+Last activity: 2026-03-07 - Completed quick task 3: Modernize Tags & Contexts pages
 
 Progress: [██████████████████████████████████████████████████████████████████████████████████████████████████] 97%
 
@@ -140,6 +140,10 @@ Recent decisions affecting current work:
 - [quick-02]: Snackbar: 3s duration, 64px bottom margin, left: 280px, rounded shape, SnackBarThemeData in both themes
 - [quick-02]: Inline _DateSection with AnimatedSize expand/collapse replaces showDatePicker modal for due/defer dates
 - [quick-02]: _InlineDatePicker: quick-pick chips (Today, Tomorrow, Next Week, In 3 days) + compact calendar grid
+- [quick-03]: isDark ternary for all text/divider colors on Tags and Contexts pages
+- [quick-03]: surfaceContainerLow rounded container for add inputs (matching InlineAddTask)
+- [quick-03]: AnimatedContainer color palette with glow shadow for selected swatch
+- [quick-03]: Material+InkWell tiles replacing ListTile for consistent warm aesthetic
 
 ### Pending Todos
 
@@ -157,9 +161,10 @@ None yet.
 |---|-------------|------|--------|-----------|
 | 1 | Fix dark mode dropdown readability, input field backspace and styling, sidebar counts accuracy | 2026-03-07 | adf29bf | .planning/quick/1-fix-dark-mode-dropdown-readability-input |
 | 2 | Remove FAB, fix snackbar (compact/3s/positioned), inline date picker panels | 2026-03-07 | 0d50460 | .planning/quick/2-remove-fab-fix-snackbar-inline-datepicker |
+| 3 | Modernize Tags & Contexts pages — dark mode, modern inputs, refined tiles | 2026-03-07 | 45a8b5e | .planning/quick/3-modernize-tags-contexts-pages |
 
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed quick-fix-02 — Removed FAB, compact undo toast, inline date picker panels
+Stopped at: Completed quick-fix-03 — Modernized Tags & Contexts pages with dark mode and refined aesthetic
 Resume file: None
