@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 ## Current Position
 
 Phase: 7 of 9 (Transitions + Motion)
-Plan: 1 of 4 in current phase
+Plan: 2 of 4 in current phase
 Status: In progress
-Last activity: 2026-03-07 — Completed 07-01 page transition infrastructure
+Last activity: 2026-03-07 — Completed 07-02 list stagger + insert/remove animations
 
-Progress: [██████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 10%
+Progress: [████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 12%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 26
+- Total plans completed: 27
 - Average duration: 10 min
-- Total execution time: 4.15 hours
+- Total execution time: 4.28 hours
 
 **By Phase:**
 
@@ -33,11 +33,11 @@ Progress: [██████████░░░░░░░░░░░░░
 | 04-sync-infrastructure | 3/3 | 35 min | 12 min |
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
 | 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
-| 07-transitions-motion | 1/4 | 3 min | 3 min |
+| 07-transitions-motion | 2/4 | 11 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-01 (3 min), 06-05 (11 min), 06-04 (10 min), 06-03 (3 min), 06-02 (2 min)
-- Trend: steady at ~6 min/plan
+- Last 5 plans: 07-02 (8 min), 07-01 (3 min), 06-05 (11 min), 06-04 (10 min), 06-03 (3 min)
+- Trend: steady at ~7 min/plan
 
 *Updated after each plan completion*
 
@@ -173,6 +173,11 @@ Recent decisions affecting current work:
 - [07-01]: dialogScaleTransitionBuilder as standalone function for dialog transition reuse (95%→100% scale+fade)
 - [07-01]: NoTransitionPage with Duration.zero for instant-switch cases
 - [07-01]: state.pageKey on all CustomTransitionPage instances enables rapid-nav interrupt
+- [07-02]: Per-item .animate() with calculated delay instead of list extension (avoids key conflicts with ReorderableListView)
+- [07-02]: _hasAnimated flag pattern in ConsumerStatefulWidget for one-time stagger on navigation entry
+- [07-02]: Insert animation via previous task ID set tracking (diff detects new IDs)
+- [07-02]: Non-completion removal relies on existing Dismissible swipe (acceptable for v1.1)
+- [07-02]: AnimatedSwitcher on Next Actions and Context View for filter crossfade
 
 ### Pending Todos
 
@@ -195,5 +200,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 07-01-PLAN.md — page transition infrastructure
-Resume file: .planning/phases/07-transitions-motion/07-02-PLAN.md (wave 1)
+Stopped at: Completed 07-02-PLAN.md — list stagger + insert/remove animations
+Resume file: .planning/phases/07-transitions-motion/07-03-PLAN.md (wave 2)

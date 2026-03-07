@@ -98,8 +98,8 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 
 - [x] **MOT-01**: Page navigation uses smooth animated transitions (fade-through for lateral navigation, shared-axis for drill-down) at 250-300ms
 - [x] **MOT-02**: Task completion shows a satisfying multi-stage animation (checkbox fill, text strikethrough sweep, row fade-collapse)
-- [ ] **MOT-03**: List items animate on insert and remove with slide+fade effects
-- [ ] **MOT-04**: List items stagger-animate on view transitions with 50-80ms cascading delays
+- [x] **MOT-03**: List items animate on insert and remove with slide+fade effects
+- [x] **MOT-04**: List items stagger-animate on view transitions with 50-80ms cascading delays
 - [ ] **MOT-05**: Inbox zero and review completion trigger a celebration effect (confetti/particle burst)
 
 ### Component Warmth
@@ -243,8 +243,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REV-08 | Phase 8 | Pending | TBD |
 | MOT-01 | Phase 7 | Complete | 07-01 |
 | MOT-02 | Phase 7 | Complete | 07-01 (pre-existing) |
-| MOT-03 | Phase 7 | Pending | TBD |
-| MOT-04 | Phase 7 | Pending | TBD |
+| MOT-03 | Phase 7 | Complete | 07-02 |
+| MOT-04 | Phase 7 | Complete | 07-02 |
 | MOT-05 | Phase 7 | Pending | TBD |
 | WRM-01 | Phase 6 | In Progress | 06-02: theme radii set; 06-04: dialog 18px, sidebar 8px, detail panel 14px applied |
 | WRM-02 | Phase 6 | In Progress | 06-01: shadow tokens; 06-02: elevation 0; 06-04: cardShadow on detail panel |
