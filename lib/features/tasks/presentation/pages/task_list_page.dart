@@ -45,12 +45,20 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
   /// Set to true after first data build to avoid replaying on stream updates.
   bool _hasAnimated = false;
 
+  /// Tracks task IDs from the previous build to detect newly inserted tasks.
+  Set<String> _previousTaskIds = {};
+
+  /// Set of task IDs that were just inserted and need entrance animation.
+  Set<String> _newlyInsertedIds = {};
+
   @override
   void didUpdateWidget(TaskListPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Reset animation flag when navigating to a different section
     if (oldWidget.section != widget.section) {
       _hasAnimated = false;
+      _previousTaskIds = {};
+      _newlyInsertedIds = {};
     }
   }
 
@@ -104,6 +112,7 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
                 ),
                 data: (tasks) {
                   if (tasks.isEmpty) {
+                    _previousTaskIds = {};
                     return _EmptyState(section: widget.section);
                   }
 
@@ -114,6 +123,13 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
                       if (mounted) _hasAnimated = true;
                     });
                   }
+
+                  // Detect newly inserted tasks (only after initial load)
+                  final currentIds = tasks.map((t) => t.id).toSet();
+                  if (_hasAnimated && _previousTaskIds.isNotEmpty) {
+                    _newlyInsertedIds = currentIds.difference(_previousTaskIds);
+                  }
+                  _previousTaskIds = currentIds;
 
                   return ReorderableListView.builder(
                     padding: EdgeInsets.only(bottom: Spacing.xxxl + Spacing.xl),
@@ -204,6 +220,30 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
                               ),
                         );
                       }
+
+                      // Animate newly inserted tasks (added via inline-add)
+                      if (_newlyInsertedIds.contains(task.id)) {
+                        // Clear this ID so it only animates once
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _newlyInsertedIds.remove(task.id);
+                        });
+                        return KeyedSubtree(
+                          key: ValueKey(task.id),
+                          child: row
+                              .animate()
+                              .fadeIn(
+                                duration: 200.ms,
+                                curve: Curves.easeOut,
+                              )
+                              .slideY(
+                                begin: -0.15,
+                                end: 0,
+                                duration: 200.ms,
+                                curve: Curves.easeOut,
+                              ),
+                        );
+                      }
+
                       return row;
                     },
                   );
