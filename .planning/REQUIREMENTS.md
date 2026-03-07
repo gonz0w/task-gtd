@@ -54,8 +54,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Search
 
-- [ ] **SRC-01**: User can search all tasks and notes by keyword with instant results
-- [ ] **SRC-02**: Search results highlight matched terms and link to source tasks
+- [x] **SRC-01**: User can search all tasks and notes by keyword with instant results
+- [x] **SRC-02**: Search results highlight matched terms and link to source tasks
 
 ### Sync
 
@@ -166,8 +166,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ENG-02 | Phase 3 | Complete | TBD |
 | ENG-03 | Phase 3 | Complete | TBD |
 | ENG-04 | Phase 3 | Complete | TBD |
-| SRC-01 | Phase 5 | Pending | TBD |
-| SRC-02 | Phase 5 | Pending | TBD |
+| SRC-01 | Phase 5 | Complete | TBD |
+| SRC-02 | Phase 5 | Complete | TBD |
 | SYN-01 | Phase 4 | Complete | 04-03 |
 | SYN-02 | Phase 4 | Complete | TBD |
 | SYN-03 | Phase 4 | Complete | TBD |

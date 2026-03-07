@@ -125,6 +125,9 @@ Recent decisions affecting current work:
 - [05-02]: Settings stored in main tasks.db (not separate settings.db) — key-value table avoids multi-DB complexity
 - [05-02]: SegmentedButton for theme toggle (Light/Dark/System) — clean Material 3 pattern
 - [05-02]: Settings at sidebar branch index 12 below Areas with divider separator
+- [05-01]: SearchFocusTrigger counter-increment provider for cross-widget Ctrl+K focus coordination
+- [05-01]: CompositedTransformFollower + OverlayEntry for popover positioning anchored to search bar
+- [05-01]: UNION ALL single SQL query for all 5 entity types — single DB round-trip
 - [05-02]: flex_color_scheme v8 — deprecated useTextTheme removed, useMaterial3 is default
 
 ### Pending Todos
@@ -140,5 +143,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 05-02-PLAN.md — Theming & Settings (Phase 5: 2/4)
+Stopped at: Completed 05-01-PLAN.md — Keyword Search (Phase 5: 2/4 — search + theming complete)
 Resume file: None
