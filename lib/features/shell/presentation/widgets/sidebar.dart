@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/areas/domain/area_model.dart';
 import 'package:task_gtd/features/areas/presentation/providers/area_providers.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
+import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_group.dart';
@@ -15,13 +17,13 @@ import 'package:task_gtd/features/tasks/presentation/providers/task_list_provide
 /// Full GTD sidebar with grouped sections and collapse toggle.
 ///
 /// Three groups per CONTEXT.md locked decision:
-/// 1. Top group (no header): Inbox, Today, Upcoming, Anytime, Someday,
+/// 1. Top group (no header): Inbox, Today, Upcoming, Next Actions, Someday,
 ///    Waiting For, Logbook, Contexts, Tags, Clarify
 /// 2. "Projects" group: dynamic project list from database
 /// 3. "Areas" group: collapsible area groups with their projects
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: WaitingFor, 6: Logbook, 7: Contexts, 8: Tags,
 ///   9: Clarify, 10+: dynamic projects (unassigned first, then area-grouped)
 ///
@@ -37,6 +39,7 @@ class Sidebar extends ConsumerWidget {
     required this.onItemSelected,
     required this.isCollapsed,
     required this.onToggleCollapse,
+    this.currentLocation = '',
     this.inboxCount = 0,
     this.somedayCount = 0,
     this.waitingForCount = 0,
@@ -55,6 +58,10 @@ class Sidebar extends ConsumerWidget {
 
   /// Callback to toggle the collapsed state.
   final VoidCallback onToggleCollapse;
+
+  /// The current router location path (e.g., '/contexts/abc123').
+  /// Used to highlight context sub-items in the sidebar.
+  final String currentLocation;
 
   /// Task count for the Inbox badge.
   final int inboxCount;
@@ -75,7 +82,7 @@ class Sidebar extends ConsumerWidget {
   static const double collapsedWidth = 64;
 
   /// Top group static item count (Inbox through Clarify).
-  /// Inbox=0, Today=1, Upcoming=2, Anytime=3, Someday=4,
+  /// Inbox=0, Today=1, Upcoming=2, NextActions=3, Someday=4,
   /// WaitingFor=5, Logbook=6, Contexts=7, Tags=8, Clarify=9
   static const int _topGroupCount = 10;
 
@@ -126,8 +133,8 @@ class Sidebar extends ConsumerWidget {
                     ),
                     _buildItem(
                       index: 3,
-                      icon: Icons.layers_rounded,
-                      label: 'Anytime',
+                      icon: Icons.playlist_play_rounded,
+                      label: 'Next Actions',
                     ),
                     // Someday — accepts task drops (sets status to 'someday')
                     _SidebarDropTarget(
@@ -182,6 +189,12 @@ class Sidebar extends ConsumerWidget {
                     ),
                   ],
                 ),
+
+                // ── Context Sub-items ───────────────────────
+                if (!isCollapsed)
+                  _ContextsSubgroup(
+                    currentLocation: currentLocation,
+                  ),
 
                 // ── Projects & Areas Group ─────────────────
                 _ProjectsGroup(
@@ -287,6 +300,129 @@ class _SidebarDropTargetState extends State<_SidebarDropTarget> {
             ],
           ),
         );
+      },
+    );
+  }
+}
+
+/// Collapsible subgroup listing individual contexts with count badges.
+///
+/// Each context item shows "@{name}" and a task count badge. Tapping
+/// navigates to the context-filtered task view at `/contexts/:contextId`.
+/// Hidden when the sidebar is collapsed (icon-only rail).
+class _ContextsSubgroup extends ConsumerStatefulWidget {
+  const _ContextsSubgroup({required this.currentLocation});
+
+  final String currentLocation;
+
+  @override
+  ConsumerState<_ContextsSubgroup> createState() =>
+      _ContextsSubgroupState();
+}
+
+class _ContextsSubgroupState extends ConsumerState<_ContextsSubgroup> {
+  bool _isExpanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final contextsAsync = ref.watch(contextListProvider);
+
+    return contextsAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (contexts) {
+        if (contexts.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Collapsible header
+            InkWell(
+              onTap: () {
+                setState(() => _isExpanded = !_isExpanded);
+              },
+              child: Padding(
+                padding: const EdgeInsets.only(
+                  left: 20,
+                  right: 16,
+                  top: 4,
+                  bottom: 4,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _isExpanded
+                          ? Icons.expand_more_rounded
+                          : Icons.chevron_right_rounded,
+                      size: 14,
+                      color: AppColors.textHint,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'CONTEXTS',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.0,
+                        color: AppColors.textHint.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Context items
+            if (_isExpanded)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(
+                  children: contexts.map((ctx) {
+                    return _ContextSubItem(
+                      contextModel: ctx,
+                      isSelected: widget.currentLocation ==
+                          '/contexts/${ctx.id}',
+                    );
+                  }).toList(),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Individual context item in the sidebar subgroup.
+///
+/// Shows "@{name}" with a task count badge from [contextTaskCountProvider].
+/// Navigates to `/contexts/:contextId` on tap.
+class _ContextSubItem extends ConsumerWidget {
+  const _ContextSubItem({
+    required this.contextModel,
+    required this.isSelected,
+  });
+
+  final ContextModel contextModel;
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final countAsync =
+        ref.watch(contextTaskCountProvider(contextModel.id));
+    final count = countAsync.when(
+      data: (c) => c,
+      loading: () => 0,
+      error: (_, __) => 0,
+    );
+
+    return SidebarItem(
+      icon: Icons.place_rounded,
+      label: '@${contextModel.name}',
+      isSelected: isSelected,
+      isCollapsed: false,
+      count: count,
+      onTap: () {
+        context.go('/contexts/${contextModel.id}');
       },
     );
   }

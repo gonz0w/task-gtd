@@ -440,6 +440,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                 onItemSelected: _onItemSelected,
                 isCollapsed: _isCollapsed,
                 onToggleCollapse: _onToggleCollapse,
+                currentLocation: GoRouterState.of(context).uri.path,
                 inboxCount: inboxCount,
                 somedayCount: somedayCount,
                 waitingForCount: waitingForCount,
