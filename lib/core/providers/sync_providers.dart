@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/providers/database_provider.dart';
+import 'package:task_gtd/core/sync/changeset_engine.dart';
+import 'package:task_gtd/core/sync/file_transport.dart';
 import 'package:task_gtd/core/sync/hlc_service.dart';
 import 'package:task_gtd/core/sync/node_identity.dart';
 import 'package:task_gtd/core/sync/sync_directory.dart';
+import 'package:task_gtd/core/sync/sync_orchestrator.dart';
 import 'package:task_gtd/core/sync/sync_state.dart';
-import 'package:task_gtd/core/sync/file_transport.dart';
 
 part 'sync_providers.g.dart';
 
@@ -33,4 +38,72 @@ FileTransport fileTransport(Ref ref) {
 @riverpod
 SyncState syncState(Ref ref) {
   return SyncState(NodeIdentity.cachedNodeId);
+}
+
+/// Provides the [ChangesetEngine] for CRDT changeset export/merge.
+@riverpod
+ChangesetEngine changesetEngine(Ref ref) {
+  final db = ref.watch(databaseProvider);
+  final hlc = ref.watch(hlcServiceProvider);
+  return ChangesetEngine(db, hlc);
+}
+
+/// Provides the [SyncOrchestrator] singleton for coordinating sync.
+///
+/// Lifecycle managed by Riverpod — disposed when no longer watched.
+@riverpod
+SyncOrchestrator syncOrchestrator(Ref ref) {
+  final orchestrator = SyncOrchestrator(
+    changesetEngine: ref.watch(changesetEngineProvider),
+    fileTransport: ref.watch(fileTransportProvider),
+    syncDirectory: ref.watch(syncDirectoryProvider),
+    syncState: ref.watch(syncStateProvider),
+    hlcService: ref.watch(hlcServiceProvider),
+    localNodeId: NodeIdentity.cachedNodeId,
+  );
+
+  ref.onDispose(orchestrator.dispose);
+
+  return orchestrator;
+}
+
+/// Exposes [SyncStatus] as a stream provider for UI binding.
+@riverpod
+Stream<SyncStatus> syncStatus(Ref ref) {
+  final orchestrator = ref.watch(syncOrchestratorProvider);
+  final controller = StreamController<SyncStatus>();
+
+  // Emit current value immediately
+  controller.add(orchestrator.status.value);
+
+  // Listen for changes
+  void listener() {
+    if (!controller.isClosed) {
+      controller.add(orchestrator.status.value);
+    }
+  }
+
+  orchestrator.status.addListener(listener);
+
+  ref.onDispose(() {
+    orchestrator.status.removeListener(listener);
+    controller.close();
+  });
+
+  return controller.stream;
+}
+
+/// Whether sync is enabled (sync directory exists and is accessible).
+///
+/// Returns false if sync is not configured (e.g., no iCloud Drive on
+/// macOS, no sync folder on Linux).
+@riverpod
+Future<bool> syncEnabled(Ref ref) async {
+  final syncDir = ref.watch(syncDirectoryProvider);
+  try {
+    final dir = await syncDir.getSyncDir();
+    return dir.existsSync();
+  } catch (e) {
+    return false;
+  }
 }

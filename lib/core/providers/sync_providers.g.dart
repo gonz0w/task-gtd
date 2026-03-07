@@ -200,3 +200,197 @@ final class SyncStateProvider
 }
 
 String _$syncStateHash() => r'877562741d4d54f0a77a158943756d26ccf63f5b';
+
+/// Provides the [ChangesetEngine] for CRDT changeset export/merge.
+
+@ProviderFor(changesetEngine)
+final changesetEngineProvider = ChangesetEngineProvider._();
+
+/// Provides the [ChangesetEngine] for CRDT changeset export/merge.
+
+final class ChangesetEngineProvider
+    extends
+        $FunctionalProvider<ChangesetEngine, ChangesetEngine, ChangesetEngine>
+    with $Provider<ChangesetEngine> {
+  /// Provides the [ChangesetEngine] for CRDT changeset export/merge.
+  ChangesetEngineProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'changesetEngineProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$changesetEngineHash();
+
+  @$internal
+  @override
+  $ProviderElement<ChangesetEngine> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ChangesetEngine create(Ref ref) {
+    return changesetEngine(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ChangesetEngine value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ChangesetEngine>(value),
+    );
+  }
+}
+
+String _$changesetEngineHash() => r'd8c5fe1068d6bbd6ac2e68f8c9a30aca4d5172d2';
+
+/// Provides the [SyncOrchestrator] singleton for coordinating sync.
+///
+/// Lifecycle managed by Riverpod — disposed when no longer watched.
+
+@ProviderFor(syncOrchestrator)
+final syncOrchestratorProvider = SyncOrchestratorProvider._();
+
+/// Provides the [SyncOrchestrator] singleton for coordinating sync.
+///
+/// Lifecycle managed by Riverpod — disposed when no longer watched.
+
+final class SyncOrchestratorProvider
+    extends
+        $FunctionalProvider<
+          SyncOrchestrator,
+          SyncOrchestrator,
+          SyncOrchestrator
+        >
+    with $Provider<SyncOrchestrator> {
+  /// Provides the [SyncOrchestrator] singleton for coordinating sync.
+  ///
+  /// Lifecycle managed by Riverpod — disposed when no longer watched.
+  SyncOrchestratorProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncOrchestratorProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncOrchestratorHash();
+
+  @$internal
+  @override
+  $ProviderElement<SyncOrchestrator> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SyncOrchestrator create(Ref ref) {
+    return syncOrchestrator(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncOrchestrator value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncOrchestrator>(value),
+    );
+  }
+}
+
+String _$syncOrchestratorHash() => r'a01e349302f8ad7d8c2f0e410c9c80e73989a479';
+
+/// Exposes [SyncStatus] as a stream provider for UI binding.
+
+@ProviderFor(syncStatus)
+final syncStatusProvider = SyncStatusProvider._();
+
+/// Exposes [SyncStatus] as a stream provider for UI binding.
+
+final class SyncStatusProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SyncStatus>,
+          SyncStatus,
+          Stream<SyncStatus>
+        >
+    with $FutureModifier<SyncStatus>, $StreamProvider<SyncStatus> {
+  /// Exposes [SyncStatus] as a stream provider for UI binding.
+  SyncStatusProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncStatusProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncStatusHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<SyncStatus> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<SyncStatus> create(Ref ref) {
+    return syncStatus(ref);
+  }
+}
+
+String _$syncStatusHash() => r'50c70babbfaa86514225c5ffefa9615b14ae53b7';
+
+/// Whether sync is enabled (sync directory exists and is accessible).
+///
+/// Returns false if sync is not configured (e.g., no iCloud Drive on
+/// macOS, no sync folder on Linux).
+
+@ProviderFor(syncEnabled)
+final syncEnabledProvider = SyncEnabledProvider._();
+
+/// Whether sync is enabled (sync directory exists and is accessible).
+///
+/// Returns false if sync is not configured (e.g., no iCloud Drive on
+/// macOS, no sync folder on Linux).
+
+final class SyncEnabledProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// Whether sync is enabled (sync directory exists and is accessible).
+  ///
+  /// Returns false if sync is not configured (e.g., no iCloud Drive on
+  /// macOS, no sync folder on Linux).
+  SyncEnabledProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncEnabledProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncEnabledHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    return syncEnabled(ref);
+  }
+}
+
+String _$syncEnabledHash() => r'1f0ed63f1dce8f7117e18575a71ba833141b4925';
