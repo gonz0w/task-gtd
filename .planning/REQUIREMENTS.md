@@ -23,16 +23,16 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Organize
 
-- [ ] **ORG-01**: Contexts are first-class entities (not just tags) — user can create, edit, delete contexts (@computer, @home, @errands, etc.)
+- [x] **ORG-01**: Contexts are first-class entities (not just tags) — user can create, edit, delete contexts (@computer, @home, @errands, etc.)
 - [ ] **ORG-02**: User can filter any task view by one or more contexts
 - [ ] **ORG-03**: Each task has an Eisenhower quadrant assignment (Urgent+Important, Important, Urgent, Neither)
 - [ ] **ORG-04**: Context-filtered views rank tasks by Eisenhower quadrant (the core UX innovation)
-- [ ] **ORG-05**: User can create projects that contain tasks and track completion progress
-- [ ] **ORG-06**: User can create Areas of Responsibility (Work, Home, Health) that group projects
+- [x] **ORG-05**: User can create projects that contain tasks and track completion progress
+- [x] **ORG-06**: User can create Areas of Responsibility (Work, Home, Health) that group projects
 - [ ] **ORG-07**: Each project surfaces its Next Action (first incomplete task or user-marked)
 - [x] **ORG-08**: User can move tasks to a dedicated Someday/Maybe list, separate from active work
 - [x] **ORG-09**: User can mark tasks as Waiting For with who/when delegated, shown in a dedicated view
-- [ ] **ORG-10**: User can assign tags for flexible secondary categorization beyond contexts
+- [x] **ORG-10**: User can assign tags for flexible secondary categorization beyond contexts
 
 ### Tasks
 
@@ -144,16 +144,16 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CLR-02 | Phase 2 | Pending | TBD |
 | CLR-03 | Phase 2 | Pending | TBD |
 | CLR-04 | Phase 2 | Pending | TBD |
-| ORG-01 | Phase 2 | Pending | TBD |
+| ORG-01 | Phase 2 | Complete | TBD |
 | ORG-02 | Phase 3 | Pending | TBD |
 | ORG-03 | Phase 3 | Pending | TBD |
 | ORG-04 | Phase 3 | Pending | TBD |
-| ORG-05 | Phase 2 | Pending | TBD |
-| ORG-06 | Phase 2 | Pending | TBD |
+| ORG-05 | Phase 2 | Complete | TBD |
+| ORG-06 | Phase 2 | Complete | TBD |
 | ORG-07 | Phase 2 | Pending | TBD |
 | ORG-08 | Phase 2 | Complete | 02-06 |
 | ORG-09 | Phase 2 | Complete | 02-06 |
-| ORG-10 | Phase 2 | Pending | TBD |
+| ORG-10 | Phase 2 | Complete | TBD |
 | TSK-01 | Phase 1 | Complete | 01-03 |
 | TSK-02 | Phase 1 | Complete | 01-03 |
 | TSK-03 | Phase 1 | Complete | 01-03 |
