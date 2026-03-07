@@ -19,9 +19,9 @@ Progress: [████████████████░░░░░░░
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 28
+- Total plans completed: 29
 - Average duration: 10 min
-- Total execution time: 4.40 hours
+- Total execution time: 4.53 hours
 
 **By Phase:**
 
@@ -33,11 +33,11 @@ Progress: [████████████████░░░░░░░
 | 04-sync-infrastructure | 3/3 | 35 min | 12 min |
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
 | 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
-| 07-transitions-motion | 3/4 | 18 min | 6 min |
+| 07-transitions-motion | 4/4 | 26 min | 7 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-03 (7 min), 07-02 (8 min), 07-01 (3 min), 06-05 (11 min), 06-04 (10 min)
-- Trend: steady at ~8 min/plan
+- Last 5 plans: 07-04 (8 min), 07-03 (7 min), 07-02 (8 min), 07-01 (3 min), 06-05 (11 min)
+- Trend: steady at ~7 min/plan
 
 *Updated after each plan completion*
 
@@ -183,6 +183,11 @@ Recent decisions affecting current work:
 - [07-03]: CelebrationOverlay uses TweenSequence glow pulse (40% fade-in, 60% fade-out)
 - [07-03]: _hasReceivedInitialProgress flag prevents project celebration on page load when already 100%
 - [07-03]: Confetti warm palette: amber, coral, success green, amber-light, warning
+- [07-04]: AppScrollBehavior on MaterialApp.router (global) over ScrollConfiguration widget wrapper
+- [07-04]: ThemeData.focusColor for ListTile focus — no focusColor param on ListTileThemeData
+- [07-04]: Hide go_router NoTransitionPage via import hide to resolve name conflict with custom version
+- [07-04]: SidebarItem Focus widget with onFocusChange + onKeyEvent for Enter/Space activation
+- [07-04]: shouldReduceMotion helper in separate motion.dart (shared utility for all animation code)
 
 ### Pending Todos
 
@@ -205,5 +210,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 07-03-PLAN.md — warm empty states + tiered celebrations
-Resume file: .planning/phases/07-transitions-motion/07-04-PLAN.md (wave 2)
+Stopped at: 07-04-PLAN.md Task 1 complete — checkpoint:human-verify pending (Task 2)
+Resume file: .planning/phases/07-transitions-motion/07-04-PLAN.md (Task 2 checkpoint)

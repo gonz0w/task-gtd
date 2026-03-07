@@ -115,9 +115,9 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 
 - [x] **CON-01**: All views use a consistent 4px spacing grid (4, 8, 12, 16, 24, 32, 48) with spacing constants replacing hardcoded values
 - [x] **CON-02**: Typography follows a consistent type scale with maximum 3-4 font weights and consistent line heights across all views
-- [ ] **CON-03**: Scroll physics use platform-appropriate behavior (bouncing on macOS, clamping on Linux)
+- [x] **CON-03**: Scroll physics use platform-appropriate behavior (bouncing on macOS, clamping on Linux)
 - [x] **CON-04**: Empty views display friendly illustrated/icon-based empty states with encouraging copy
-- [ ] **CON-05**: All interactive elements show visible keyboard focus indicators that match the warm aesthetic
+- [x] **CON-05**: All interactive elements show visible keyboard focus indicators that match the warm aesthetic
 
 ## v2 Requirements
 
@@ -254,9 +254,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WRM-06 | Phase 6 | In Progress | 06-03: density toggle; 06-04: sidebar 12px padding, detail panel tighter gaps |
 | CON-01 | Phase 6 | In Progress | 06-01: spacing constants; 06-04: 85+ Spacing refs across 10 core files |
 | CON-02 | Phase 6 | In Progress | 06-01: type scale defined in app_theme.dart |
-| CON-03 | Phase 7 | Pending | TBD |
+| CON-03 | Phase 7 | Complete | 07-04: AppScrollBehavior (bounce macOS, clamp Linux) on MaterialApp.router |
 | CON-04 | Phase 7 | Complete | 07-03 |
-| CON-05 | Phase 7 | Pending | TBD |
+| CON-05 | Phase 7 | Complete | 07-04: warm amber focusColor on ThemeData, focus borders on all buttons, keyboard focus ring on SidebarItem |
 
 **Coverage:**
 - v1.0 requirements: 45 total (42 complete, 3 pending from Phase 5)
