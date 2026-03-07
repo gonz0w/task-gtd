@@ -246,13 +246,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MOT-03 | Phase 7 | Pending | TBD |
 | MOT-04 | Phase 7 | Pending | TBD |
 | MOT-05 | Phase 7 | Pending | TBD |
-| WRM-01 | Phase 6 | In Progress | 06-02: theme radii set (cards 14, buttons 10, inputs 8, dialogs 18) |
-| WRM-02 | Phase 6 | In Progress | 06-01: shadow tokens; 06-02: elevation 0 on cards/dialogs |
-| WRM-03 | Phase 6 | In Progress | 06-01: warm palette defined, no pure black/white |
+| WRM-01 | Phase 6 | In Progress | 06-02: theme radii set; 06-04: dialog 18px, sidebar 8px, detail panel 14px applied |
+| WRM-02 | Phase 6 | In Progress | 06-01: shadow tokens; 06-02: elevation 0; 06-04: cardShadow on detail panel |
+| WRM-03 | Phase 6 | In Progress | 06-01: warm palette; 06-04: no pure white/black in 10 core files, isDark-aware |
 | WRM-04 | Phase 6 | Complete | 06-02: NoSplash.splashFactory + hover color shift on all buttons |
 | WRM-05 | Phase 6 | Complete | 06-02: filled inputs, no unfocused border, warm focus glow ring |
-| WRM-06 | Phase 6 | In Progress | 06-03: density toggle (comfortable/compact) persists to SQLite, drives WarmthTheme tokens |
-| CON-01 | Phase 6 | In Progress | 06-01: spacing constants defined in spacing.dart |
+| WRM-06 | Phase 6 | In Progress | 06-03: density toggle; 06-04: sidebar 12px padding, detail panel tighter gaps |
+| CON-01 | Phase 6 | In Progress | 06-01: spacing constants; 06-04: 85+ Spacing refs across 10 core files |
 | CON-02 | Phase 6 | In Progress | 06-01: type scale defined in app_theme.dart |
 | CON-03 | Phase 7 | Pending | TBD |
 | CON-04 | Phase 7 | Pending | TBD |
