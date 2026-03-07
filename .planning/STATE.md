@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-06)
 
 **Core value:** Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
-**Current focus:** Phase 4 — Sync Infrastructure
+**Current focus:** Phase 5 — Polish + Platform Hardening
 
 ## Current Position
 
-Phase: 4 of 5 (Sync Infrastructure)
-Plan: 2 of 3 in current phase
-Status: In Progress
-Last activity: 2026-03-07 — Completed 04-02-PLAN.md (File-based sync transport)
+Phase: 5 of 5 (Polish + Platform Hardening)
+Plan: 0 of 0 in current phase
+Status: Phase 4 Complete — Awaiting Phase 5 planning
+Last activity: 2026-03-07 — Completed 04-03-PLAN.md (App integration, sync status UI, integration tests)
 
-Progress: [█████████████████████████████████████████████████████████████████████████████████] 85%
+Progress: [██████████████████████████████████████████████████████████████████████████████████████████] 90%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 17
+- Total plans completed: 18
 - Average duration: 10 min
-- Total execution time: 2.9 hours
+- Total execution time: 3.2 hours
 
 **By Phase:**
 
@@ -30,11 +30,11 @@ Progress: [███████████████████████
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
 | 02-gtd-pipeline | 7/7 | 76 min | 11 min |
 | 03-context-eisenhower-engage | 3/3 | 24 min | 8 min |
-| 04-sync-infrastructure | 2/3 | 17 min | 9 min |
+| 04-sync-infrastructure | 3/3 | 35 min | 12 min |
 
 **Recent Trend:**
-- Last 5 plans: 04-02 (6 min), 04-01 (11 min), 03-03 (10 min), 03-02 (8 min), 03-01 (6 min)
-- Trend: steady, fast
+- Last 5 plans: 04-03 (18 min), 04-02 (6 min), 04-01 (11 min), 03-03 (10 min), 03-02 (8 min)
+- Trend: steady, 04-03 slower due to checkpoint verification
 
 *Updated after each plan completion*
 
@@ -117,6 +117,10 @@ Recent decisions affecting current work:
 - [04-02]: SyncState stored in app support dir (not sync dir) — device-specific progress
 - [04-02]: 30s periodic polling as fallback where file watching is unreliable (iCloud Drive)
 - [04-02]: Completer-based concurrency lock serializes sync cycles
+- [04-03]: Sync providers need keepAlive: true — auto-dispose kills Ref during async init
+- [04-03]: SyncDirectory.getSyncDir() detects-only, never auto-creates sync folder
+- [04-03]: ref.mounted guards after async gaps prevent use-after-dispose in lifecycle
+- [04-03]: Settings/sync-enable UI deferred to Phase 5 — Phase 4 is infrastructure only
 
 ### Pending Todos
 
@@ -131,5 +135,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 04-02-PLAN.md — File-based sync transport (Phase 4: 2/3)
+Stopped at: Completed 04-03-PLAN.md — App integration, sync status UI, integration tests (Phase 4: 3/3 — Phase Complete)
 Resume file: None

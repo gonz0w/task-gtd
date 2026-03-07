@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation + Data Model** - Running Flutter app with CRDT-ready SQLite schema, task CRUD, and navigation shell on Linux and macOS
 - [x] **Phase 2: GTD Pipeline** - Complete capture → clarify → organize workflow with projects, contexts, areas, and all task capabilities
 - [x] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant (completed 2026-03-07)
-- [ ] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server
+- [x] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server (completed 2026-03-07)
 - [ ] **Phase 5: Polish + Platform Hardening** - Search, theming, keyboard shortcuts, notifications, performance targets, and cross-platform QA
 
 ## Phase Details
@@ -113,7 +113,7 @@ Plans:
 Plans:
 - [x] 04-01-PLAN.md — CRDT sync engine core (HLC service, node identity, changeset export/import/merge)
 - [x] 04-02-PLAN.md — File sync transport + platform integration (sync directory, file I/O, watcher, orchestrator)
-- [ ] 04-03-PLAN.md — App integration, sync status UI, integration tests, human verification
+- [x] 04-03-PLAN.md — App integration, sync status UI, integration tests, human verification
 
 #### Notes
 - Sync is the hardest technical challenge — CRDT schema was baked in at Phase 1, this phase builds the sync engine
@@ -158,5 +158,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Foundation + Data Model | 5/5 | Complete | 2026-03-07 |
 | 2. GTD Pipeline | 7/7 | Complete | 2026-03-07 |
 | 3. Context + Eisenhower Engage | 3/3 | Complete   | 2026-03-07 |
-| 4. Sync Infrastructure | 2/3 | In Progress | - |
+| 4. Sync Infrastructure | 3/3 | Complete | 2026-03-07 |
 | 5. Polish + Platform Hardening | 0/0 | Not started | - |

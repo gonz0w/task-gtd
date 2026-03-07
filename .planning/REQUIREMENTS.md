@@ -59,7 +59,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Sync
 
-- [ ] **SYN-01**: App data syncs between devices via file-level sync (iCloud on macOS, Syncthing on Linux)
+- [x] **SYN-01**: App data syncs between devices via file-level sync (iCloud on macOS, Syncthing on Linux)
 - [x] **SYN-02**: Data model uses CRDT-based conflict resolution for concurrent edits
 - [x] **SYN-03**: Sync operates without a backend server — no user accounts or authentication required
 
@@ -168,7 +168,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ENG-04 | Phase 3 | Complete | TBD |
 | SRC-01 | Phase 5 | Pending | TBD |
 | SRC-02 | Phase 5 | Pending | TBD |
-| SYN-01 | Phase 4 | Pending | TBD |
+| SYN-01 | Phase 4 | Complete | 04-03 |
 | SYN-02 | Phase 4 | Complete | TBD |
 | SYN-03 | Phase 4 | Complete | TBD |
 | DES-01 | Phase 5 | Pending | TBD |
