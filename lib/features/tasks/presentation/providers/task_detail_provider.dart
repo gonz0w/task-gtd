@@ -1,0 +1,67 @@
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/features/tasks/data/task_repository.dart';
+import 'package:task_gtd/features/tasks/domain/task_model.dart';
+
+part 'task_detail_provider.g.dart';
+
+/// Provides a reactive stream of a single task by its [taskId].
+///
+/// Used by the detail panel to watch the currently selected task
+/// and update the UI when any field changes.
+@riverpod
+Stream<TaskModel?> taskDetail(Ref ref, String taskId) {
+  final repo = ref.watch(taskRepositoryProvider);
+  return repo.watchTaskById(taskId);
+}
+
+/// Notifier for task detail mutations (update fields, delete).
+///
+/// Provides methods for modifying a specific task while [taskDetail]
+/// handles reactive reads.
+@riverpod
+class TaskDetailNotifier extends _$TaskDetailNotifier {
+  @override
+  FutureOr<void> build(String taskId) {
+    // No state to maintain — mutations are fire-and-forget.
+    // The taskDetail stream provider handles reactive updates.
+  }
+
+  /// Updates the task title.
+  Future<void> updateTitle(String title) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final stream = ref.read(taskDetailProvider(taskId).future);
+    final task = await stream;
+    if (task == null) return;
+    await repo.updateTask(task.copyWith(title: title));
+  }
+
+  /// Updates the task due date.
+  Future<void> updateDueDate(DateTime? date) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final task = await ref.read(taskDetailProvider(taskId).future);
+    if (task == null) return;
+    await repo.updateTask(task.copyWith(dueDate: date));
+  }
+
+  /// Updates the task defer date.
+  Future<void> updateDeferDate(DateTime? date) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final task = await ref.read(taskDetailProvider(taskId).future);
+    if (task == null) return;
+    await repo.updateTask(task.copyWith(deferDate: date));
+  }
+
+  /// Updates the task notes (markdown content).
+  Future<void> updateNotes(String markdownContent) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final task = await ref.read(taskDetailProvider(taskId).future);
+    if (task == null) return;
+    await repo.updateTask(task.copyWith(notes: markdownContent));
+  }
+
+  /// Soft-deletes the task (CRDT tombstone).
+  Future<void> deleteTask() async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.deleteTask(taskId);
+  }
+}

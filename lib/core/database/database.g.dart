@@ -1522,6 +1522,7 @@ abstract class _$TasksDatabase extends GeneratedDatabase {
   late final $TasksTable tasks = $TasksTable(this);
   late final $SubtasksTable subtasks = $SubtasksTable(this);
   late final TaskDao taskDao = TaskDao(this as TasksDatabase);
+  late final SubtaskDao subtaskDao = SubtaskDao(this as TasksDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
