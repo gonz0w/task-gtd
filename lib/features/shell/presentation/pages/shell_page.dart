@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/providers/undo_providers.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/floating_capture_window.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dialog.dart';
@@ -16,6 +17,7 @@ import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/search/presentation/providers/search_providers.dart';
 import 'package:task_gtd/features/search/presentation/widgets/search_bar_widget.dart';
+import 'package:task_gtd/features/shell/presentation/widgets/shortcut_cheat_sheet.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -59,6 +61,11 @@ class SelectedTaskId extends _$SelectedTaskId {
 ///
 /// Global hotkey (Ctrl+N) triggers quick capture from anywhere.
 /// In-app shortcut (Ctrl+Shift+N) works as backup.
+///
+/// Comprehensive keyboard shortcuts:
+/// - Navigation: Ctrl+1-6 for view switching
+/// - Actions: Ctrl+D (complete), Delete (delete), M (move), Escape (deselect)
+/// - Global: Ctrl+K (search), Ctrl+Z (undo), Ctrl+/ (cheat sheet), Ctrl+, (settings)
 class ShellPage extends ConsumerStatefulWidget {
   const ShellPage({required this.navigationShell, super.key});
 
@@ -153,6 +160,57 @@ class _ShellPageState extends ConsumerState<ShellPage> {
         initialLocation: index == widget.navigationShell.currentIndex,
       );
     }
+  }
+
+  // ── Undo shortcut ──────────────────────────────────────────────
+
+  /// Undoes the last action from the shared undo stack.
+  Future<void> _undoLastAction() async {
+    final undoSvc = ref.read(undoServiceProvider);
+    await undoSvc.undo();
+  }
+
+  // ── Task action shortcuts ──────────────────────────────────────
+
+  /// Completes or uncompletes the currently selected task.
+  Future<void> _toggleCompleteSelectedTask() async {
+    final selectedId = ref.read(selectedTaskIdProvider);
+    if (selectedId == null) return;
+
+    final notifier = ref.read(taskMutationsProvider.notifier);
+    await notifier.completeTask(selectedId);
+  }
+
+  /// Deletes the currently selected task.
+  Future<void> _deleteSelectedTask() async {
+    final selectedId = ref.read(selectedTaskIdProvider);
+    if (selectedId == null) return;
+
+    final notifier = ref.read(taskMutationsProvider.notifier);
+    await notifier.deleteTask(selectedId);
+    ref.read(selectedTaskIdProvider.notifier).deselect();
+  }
+
+  /// Deselects the currently selected task (closes the detail panel).
+  void _deselectTask() {
+    ref.read(selectedTaskIdProvider.notifier).deselect();
+  }
+
+  // ── Navigation shortcuts ────────────────────────────────────────
+
+  /// Navigates to a specific branch index.
+  void _navigateToBranch(int index) {
+    final branchCount = widget.navigationShell.route.branches.length;
+    if (index < branchCount) {
+      widget.navigationShell.goBranch(index);
+    }
+  }
+
+  // ── Settings shortcut ───────────────────────────────────────────
+
+  /// Navigates to the Settings page (branch index 12).
+  void _openSettings() {
+    _navigateToBranch(12);
   }
 
   /// Shows a dialog to create a new project.
@@ -417,20 +475,94 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     final selectedTaskId = ref.watch(selectedTaskIdProvider);
 
     return CallbackShortcuts(
-      // In-app shortcut: Ctrl+Shift+N as backup for quick capture.
-      // Keyboard "m" for Move — opens destination picker when a task is selected.
       bindings: {
+        // ── Quick Capture (in-app backup) ──────────────────────
         const SingleActivator(
           LogicalKeyboardKey.keyN,
           control: true,
           shift: true,
         ): _showQuickCapture,
+
+        // ── Search Focus ─────────────────────────────────────
         const SingleActivator(
           LogicalKeyboardKey.keyK,
           control: true,
         ): () {
           ref.read(searchFocusTriggerProvider.notifier).trigger();
         },
+        const SingleActivator(
+          LogicalKeyboardKey.keyF,
+          control: true,
+        ): () {
+          ref.read(searchFocusTriggerProvider.notifier).trigger();
+        },
+
+        // ── Undo ─────────────────────────────────────────────
+        const SingleActivator(
+          LogicalKeyboardKey.keyZ,
+          control: true,
+        ): _undoLastAction,
+
+        // ── Keyboard Shortcut Cheat Sheet ────────────────────
+        const SingleActivator(
+          LogicalKeyboardKey.slash,
+          control: true,
+        ): () => ShortcutCheatSheet.show(context),
+
+        // ── Settings ─────────────────────────────────────────
+        const SingleActivator(
+          LogicalKeyboardKey.comma,
+          control: true,
+        ): _openSettings,
+
+        // ── Navigation Shortcuts ─────────────────────────────
+        const SingleActivator(
+          LogicalKeyboardKey.digit1,
+          control: true,
+        ): () => _navigateToBranch(0), // Inbox
+        const SingleActivator(
+          LogicalKeyboardKey.digit2,
+          control: true,
+        ): () => _navigateToBranch(1), // Today
+        const SingleActivator(
+          LogicalKeyboardKey.digit3,
+          control: true,
+        ): () => _navigateToBranch(2), // Upcoming
+        const SingleActivator(
+          LogicalKeyboardKey.digit4,
+          control: true,
+        ): () => _navigateToBranch(3), // Next Actions
+        const SingleActivator(
+          LogicalKeyboardKey.digit5,
+          control: true,
+        ): () => _navigateToBranch(4), // Someday
+        const SingleActivator(
+          LogicalKeyboardKey.digit6,
+          control: true,
+        ): () => _navigateToBranch(6), // Logbook
+
+        // ── Task Action Shortcuts ────────────────────────────
+        const SingleActivator(
+          LogicalKeyboardKey.keyD,
+          control: true,
+        ): _toggleCompleteSelectedTask,
+        const SingleActivator(
+          LogicalKeyboardKey.space,
+          control: true,
+        ): _toggleCompleteSelectedTask,
+        const SingleActivator(LogicalKeyboardKey.delete): () {
+          if (selectedTaskId != null) {
+            _deleteSelectedTask();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.backspace): () {
+          if (selectedTaskId != null) {
+            _deleteSelectedTask();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.escape): _deselectTask,
+
+        // ── Move Shortcut ────────────────────────────────────
         const SingleActivator(LogicalKeyboardKey.keyM): () {
           if (selectedTaskId != null) {
             _showMoveDestinationPicker(selectedTaskId);
@@ -492,11 +624,13 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           ),
 
           // ── FAB: visual affordance for capture ──────────────
-          floatingActionButton: FloatingActionButton(
-            onPressed: _showQuickCapture,
-            tooltip: 'Quick capture (Ctrl+N)',
-            backgroundColor: AppColors.primary,
-            child: const Icon(Icons.add_rounded, color: Colors.white),
+          floatingActionButton: Tooltip(
+            message: shortcutHint('Quick capture', 'N'),
+            child: FloatingActionButton(
+              onPressed: _showQuickCapture,
+              backgroundColor: AppColors.primary,
+              child: const Icon(Icons.add_rounded, color: Colors.white),
+            ),
           ),
         ),
       ),
