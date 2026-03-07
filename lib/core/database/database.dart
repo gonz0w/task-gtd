@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:task_gtd/core/database/daos/area_dao.dart';
 import 'package:task_gtd/core/database/daos/context_dao.dart';
 import 'package:task_gtd/core/database/daos/project_dao.dart';
+import 'package:task_gtd/core/database/daos/search_dao.dart';
 import 'package:task_gtd/core/database/daos/settings_dao.dart';
 import 'package:task_gtd/core/database/daos/subtask_dao.dart';
 import 'package:task_gtd/core/database/daos/tag_dao.dart';
@@ -30,6 +31,7 @@ part 'database.g.dart';
     AreaDao,
     ContextDao,
     TagDao,
+    SearchDao,
     SettingsDao,
   ],
 )

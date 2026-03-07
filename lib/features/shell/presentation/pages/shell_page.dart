@@ -14,6 +14,8 @@ import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/search/presentation/providers/search_providers.dart';
+import 'package:task_gtd/features/search/presentation/widgets/search_bar_widget.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -423,6 +425,12 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           control: true,
           shift: true,
         ): _showQuickCapture,
+        const SingleActivator(
+          LogicalKeyboardKey.keyK,
+          control: true,
+        ): () {
+          ref.read(searchFocusTriggerProvider.notifier).trigger();
+        },
         const SingleActivator(LogicalKeyboardKey.keyM): () {
           if (selectedTaskId != null) {
             _showMoveDestinationPicker(selectedTaskId);
@@ -453,9 +461,14 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                 color: AppColors.divider,
               ),
 
-              // ── Content Area ─────────────────────────────────
+              // ── Content Area (Search bar + navigation shell) ──
               Expanded(
-                child: widget.navigationShell,
+                child: Column(
+                  children: [
+                    const SearchBarWidget(),
+                    Expanded(child: widget.navigationShell),
+                  ],
+                ),
               ),
 
               // ── Detail Panel (slides in from right) ──────────

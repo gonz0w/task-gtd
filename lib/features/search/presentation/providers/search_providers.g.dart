@@ -8,6 +8,77 @@ part of 'search_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Notifier for triggering search bar focus from global shortcuts.
+///
+/// Incrementing the counter triggers a listener in [SearchBarWidget]
+/// to request focus. This avoids passing GlobalKeys across the tree.
+
+@ProviderFor(SearchFocusTrigger)
+final searchFocusTriggerProvider = SearchFocusTriggerProvider._();
+
+/// Notifier for triggering search bar focus from global shortcuts.
+///
+/// Incrementing the counter triggers a listener in [SearchBarWidget]
+/// to request focus. This avoids passing GlobalKeys across the tree.
+final class SearchFocusTriggerProvider
+    extends $NotifierProvider<SearchFocusTrigger, int> {
+  /// Notifier for triggering search bar focus from global shortcuts.
+  ///
+  /// Incrementing the counter triggers a listener in [SearchBarWidget]
+  /// to request focus. This avoids passing GlobalKeys across the tree.
+  SearchFocusTriggerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'searchFocusTriggerProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$searchFocusTriggerHash();
+
+  @$internal
+  @override
+  SearchFocusTrigger create() => SearchFocusTrigger();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$searchFocusTriggerHash() =>
+    r'c7a4920d450fa1ffcc774552b582e5b6654eca17';
+
+/// Notifier for triggering search bar focus from global shortcuts.
+///
+/// Incrementing the counter triggers a listener in [SearchBarWidget]
+/// to request focus. This avoids passing GlobalKeys across the tree.
+
+abstract class _$SearchFocusTrigger extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
 /// Notifier holding the current search query string.
 ///
 /// The UI updates this on each keystroke; the searchResults provider

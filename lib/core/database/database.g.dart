@@ -5002,6 +5002,7 @@ abstract class _$TasksDatabase extends GeneratedDatabase {
   late final AreaDao areaDao = AreaDao(this as TasksDatabase);
   late final ContextDao contextDao = ContextDao(this as TasksDatabase);
   late final TagDao tagDao = TagDao(this as TasksDatabase);
+  late final SearchDao searchDao = SearchDao(this as TasksDatabase);
   late final SettingsDao settingsDao = SettingsDao(this as TasksDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
