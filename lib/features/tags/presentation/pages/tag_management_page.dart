@@ -21,7 +21,7 @@ const _tagColorPresets = <String, Color>{
 /// Management page for tags with colors.
 ///
 /// Lists all tags with name and color swatch, allows add/edit/delete.
-/// Color selection uses a simple preset palette.
+/// Color selection uses a preset palette with modern styling.
 class TagManagementPage extends ConsumerStatefulWidget {
   const TagManagementPage({super.key});
 
@@ -56,6 +56,13 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
   @override
   Widget build(BuildContext context) {
     final tagsAsync = ref.watch(tagListProvider);
+    final isDark = AppColors.isDark(context);
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final hintColor = isDark ? AppColors.darkTextHint : AppColors.textHint;
+    final secondaryColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final dividerColor = isDark ? AppColors.darkDivider : AppColors.divider;
 
     return Column(
       children: [
@@ -67,7 +74,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
             child: Text(
               'Tags',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppColors.textPrimary,
+                    color: textColor,
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -84,7 +91,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: secondaryColor),
                 ),
               ),
             ),
@@ -97,21 +104,21 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                       Icon(
                         Icons.label_outline_rounded,
                         size: 48,
-                        color: AppColors.textHint.withValues(alpha: 0.5),
+                        color: hintColor.withValues(alpha: 0.5),
                       ),
                       const SizedBox(height: 16),
                       Text(
                         'No tags yet',
                         style:
                             Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: secondaryColor,
                                 ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Add tags to categorize your tasks',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppColors.textHint,
+                              color: hintColor,
                             ),
                       ),
                     ],
@@ -119,9 +126,13 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                 );
               }
 
-              return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 72),
+              return ListView.separated(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 itemCount: tags.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 2),
                 itemBuilder: (context, index) {
                   final tag = tags[index];
                   return _TagTile(tag: tag);
@@ -132,84 +143,80 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
         ),
 
         // ── Add Tag Input ───────────────────────────────────
-        const Divider(height: 1, color: AppColors.divider),
+        Divider(height: 1, color: dividerColor),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  // Color swatch indicator
-                  Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: _selectedColor != null
-                          ? _tagColorPresets[_selectedColor] ??
-                              AppColors.textHint
-                          : AppColors.textHint,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _addController,
-                      focusNode: _addFocusNode,
-                      decoration: const InputDecoration(
-                        hintText: 'Add tag (e.g., urgent, research)',
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      style: const TextStyle(fontSize: 14),
-                      onSubmitted: (_) => _addTag(),
-                    ),
-                  ),
-                  IconButton(
-                    icon:
-                        const Icon(Icons.add_rounded, color: AppColors.primary),
-                    onPressed: _addTag,
-                    tooltip: 'Add tag',
-                  ),
-                ],
-              ),
               // Color palette row
-              SizedBox(
-                height: 32,
+              _ColorPaletteRow(
+                selectedColor: _selectedColor,
+                isDark: isDark,
+                onColorSelected: (color) {
+                  setState(() {
+                    _selectedColor =
+                        _selectedColor == color ? null : color;
+                  });
+                },
+              ),
+              const SizedBox(height: 8),
+              // Input container — modern rounded style
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Row(
-                  children: _tagColorPresets.entries.map((entry) {
-                    final isSelected = entry.key == _selectedColor;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _selectedColor =
-                                _selectedColor == entry.key ? null : entry.key;
-                          });
-                        },
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            color: entry.value,
-                            shape: BoxShape.circle,
-                            border: isSelected
-                                ? Border.all(
-                                    color: AppColors.textPrimary, width: 2)
-                                : null,
-                          ),
-                          child: isSelected
-                              ? const Icon(
-                                  Icons.check,
-                                  size: 14,
-                                  color: Colors.white,
-                                )
-                              : null,
-                        ),
+                  children: [
+                    // Color swatch indicator
+                    Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color: _selectedColor != null
+                            ? _tagColorPresets[_selectedColor] ?? hintColor
+                            : hintColor.withValues(alpha: 0.4),
+                        shape: BoxShape.circle,
                       ),
-                    );
-                  }).toList(),
+                      child: _selectedColor == null
+                          ? Icon(Icons.palette_outlined,
+                              size: 11, color: hintColor)
+                          : null,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _addController,
+                        focusNode: _addFocusNode,
+                        decoration: InputDecoration(
+                          hintText: 'Add a new tag...',
+                          hintStyle: TextStyle(
+                            color: hintColor,
+                            fontSize: 14,
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          isDense: true,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        style: TextStyle(fontSize: 14, color: textColor),
+                        onSubmitted: (_) => _addTag(),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.add_rounded,
+                          color: AppColors.primary, size: 20),
+                      onPressed: _addTag,
+                      tooltip: 'Add tag',
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -220,7 +227,74 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
   }
 }
 
+/// Color palette row for tag color selection.
+///
+/// Shows preset colors as rounded circles with subtle selection state.
+class _ColorPaletteRow extends StatelessWidget {
+  const _ColorPaletteRow({
+    required this.selectedColor,
+    required this.isDark,
+    required this.onColorSelected,
+  });
+
+  final String? selectedColor;
+  final bool isDark;
+  final ValueChanged<String> onColorSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+
+    return SizedBox(
+      height: 36,
+      child: Row(
+        children: _tagColorPresets.entries.map((entry) {
+          final isSelected = entry.key == selectedColor;
+          return Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: GestureDetector(
+              onTap: () => onColorSelected(entry.key),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: isSelected ? 28 : 24,
+                height: isSelected ? 28 : 24,
+                decoration: BoxDecoration(
+                  color: entry.value,
+                  shape: BoxShape.circle,
+                  border: isSelected
+                      ? Border.all(color: borderColor, width: 2.5)
+                      : null,
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: entry.value.withValues(alpha: 0.4),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: isSelected
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 14,
+                        color: Colors.white,
+                      )
+                    : null,
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
 /// Individual tag tile with color swatch and swipe-to-dismiss.
+///
+/// Uses a custom styled row instead of ListTile for consistent
+/// warm aesthetic with the rest of the app.
 class _TagTile extends ConsumerStatefulWidget {
   const _TagTile({required this.tag});
 
@@ -266,55 +340,78 @@ class _TagTileState extends ConsumerState<_TagTile> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final textColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final tagColor = _parseColor(widget.tag.color);
+
     return Dismissible(
       key: ValueKey(widget.tag.id),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
-        color: AppColors.overdue.withValues(alpha: 0.15),
+        decoration: BoxDecoration(
+          color: AppColors.overdue.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
         child: const Icon(
           Icons.delete_outline_rounded,
           color: AppColors.overdue,
+          size: 20,
         ),
       ),
       onDismissed: (_) {
         ref.read(tagMutationsProvider.notifier).deleteTag(widget.tag.id);
       },
-      child: ListTile(
-        leading: Container(
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(
-            color: _parseColor(widget.tag.color),
-            shape: BoxShape.circle,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () {
+            setState(() => _isEditing = true);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Row(
+              children: [
+                // Color dot
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: tagColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                // Name or edit field
+                Expanded(
+                  child: _isEditing
+                      ? TextField(
+                          controller: _editController,
+                          autofocus: true,
+                          style: TextStyle(fontSize: 14, color: textColor),
+                          decoration: const InputDecoration(
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          onSubmitted: (_) => _saveEdit(),
+                          onTapOutside: (_) => _saveEdit(),
+                        )
+                      : Text(
+                          widget.tag.name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: textColor,
+                          ),
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
-        title: _isEditing
-            ? TextField(
-                controller: _editController,
-                autofocus: true,
-                style: const TextStyle(fontSize: 14),
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
-                ),
-                onSubmitted: (_) => _saveEdit(),
-                onTapOutside: (_) => _saveEdit(),
-              )
-            : Text(
-                widget.tag.name,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-        onTap: () {
-          setState(() => _isEditing = true);
-        },
-        dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 2),
       ),
     );
   }
