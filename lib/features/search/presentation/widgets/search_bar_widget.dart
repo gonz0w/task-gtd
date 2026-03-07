@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/search/presentation/providers/search_providers.dart';
 import 'package:task_gtd/features/search/presentation/widgets/search_results_popover.dart';
 
@@ -114,7 +115,7 @@ class _SearchBarWidgetState extends ConsumerState<SearchBarWidget> {
       link: _layerLink,
       child: Container(
         height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.xs),
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkSurface : AppColors.surface,
           border: Border(
@@ -178,7 +179,7 @@ class _SearchBarWidgetState extends ConsumerState<SearchBarWidget> {
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              contentPadding: const EdgeInsets.symmetric(vertical: Spacing.sm),
               isDense: true,
             ),
           ),

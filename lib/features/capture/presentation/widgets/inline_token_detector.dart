@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/tags/domain/tag_model.dart';
@@ -559,13 +560,13 @@ class _TokenDropdownOverlay extends ConsumerWidget {
           elevation: isDark ? 8 : 4,
           borderRadius: BorderRadius.circular(8),
           color: isDark ? AppColors.darkSurface : AppColors.surface,
-          shadowColor: Colors.black26,
+          shadowColor: AppColors.shadowTint,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 220),
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
                 shrinkWrap: true,
                 itemCount: items.length,
                 itemBuilder: (context, index) {
@@ -582,8 +583,8 @@ class _TokenDropdownOverlay extends ConsumerWidget {
                                   .withValues(alpha: 0.2))
                           : null,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                        horizontal: Spacing.md,
+                        vertical: Spacing.sm,
                       ),
                       child: item.isCreateNew
                           ? Row(
@@ -593,7 +594,7 @@ class _TokenDropdownOverlay extends ConsumerWidget {
                                   size: 16,
                                   color: AppColors.primary,
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: Spacing.sm),
                                 Text(
                                   'Create "${item.name}"',
                                   style: const TextStyle(
@@ -611,7 +612,7 @@ class _TokenDropdownOverlay extends ConsumerWidget {
                                     width: 12,
                                     height: 12,
                                     margin:
-                                        const EdgeInsets.only(right: 8),
+                                        const EdgeInsets.only(right: Spacing.sm),
                                     decoration: BoxDecoration(
                                       color: _parseColor(item.color!),
                                       shape: BoxShape.circle,
@@ -627,7 +628,7 @@ class _TokenDropdownOverlay extends ConsumerWidget {
                                         ? AppColors.darkTextSecondary
                                         : AppColors.textSecondary,
                                   ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: Spacing.sm),
                                 Expanded(
                                   child: Text(
                                     isTag

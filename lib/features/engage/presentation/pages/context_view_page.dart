@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
@@ -64,7 +65,7 @@ class ContextViewPage extends ConsumerWidget {
       children: [
         // -- Section Header -------------------------------------------
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, Spacing.sm),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -85,7 +86,7 @@ class ContextViewPage extends ConsumerWidget {
             ),
             error: (error, stack) => Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(Spacing.xl),
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
@@ -161,7 +162,7 @@ class _ContextTaskRow extends StatelessWidget {
         // Project name badge
         if (projectName != null)
           Padding(
-            padding: const EdgeInsets.only(left: 68, bottom: 4),
+            padding: const EdgeInsets.only(left: 68, bottom: Spacing.xs),
             child: Text(
               'in $projectName',
               style: TextStyle(
@@ -193,14 +194,14 @@ class _ContextEmptyState extends StatelessWidget {
             size: 48,
             color: AppColors.textHint.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.lg),
           Text(
             'No tasks in this context',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.textSecondary,
                 ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: Spacing.xs),
           Text(
             'Assign tasks to $contextName to see them here',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(

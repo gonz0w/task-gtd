@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -44,7 +45,7 @@ class _NewlyAvailableSectionState extends ConsumerState<NewlyAvailableSection> {
                 setState(() => _isExpanded = !_isExpanded);
               },
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.lg, Spacing.xl, Spacing.sm),
                 child: Row(
                   children: [
                     Icon(
@@ -54,7 +55,7 @@ class _NewlyAvailableSectionState extends ConsumerState<NewlyAvailableSection> {
                       size: 20,
                       color: AppColors.textSecondary,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Spacing.sm),
                     Text(
                       'Became available today (${tasks.length})',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -129,10 +130,10 @@ class _NewlyAvailableTaskRow extends ConsumerWidget {
           top: 6,
           right: 12,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFFD4816B).withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(4),
+              color: AppColors.warmCoral.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(Spacing.xs),
             ),
             child: const Text(
               'NEW',
@@ -140,7 +141,7 @@ class _NewlyAvailableTaskRow extends ConsumerWidget {
                 fontSize: 9,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.5,
-                color: Color(0xFFD4816B), // warm coral
+                color: AppColors.warmCoral,
               ),
             ),
           ),

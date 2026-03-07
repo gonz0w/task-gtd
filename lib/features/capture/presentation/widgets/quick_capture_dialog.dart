@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/capture/domain/date_parser.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/capture/presentation/providers/capture_providers.dart';
@@ -170,14 +171,14 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
         }
       },
       child: Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         backgroundColor: surface,
-        elevation: isDark ? 8 : 4,
-        shadowColor: Colors.black38,
+        elevation: 0,
+        shadowColor: AppColors.shadowTint,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 500, minWidth: 400),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(Spacing.xl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -207,11 +208,11 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
                     ),
                     border: InputBorder.none,
                     contentPadding:
-                        const EdgeInsets.symmetric(vertical: 8),
+                        const EdgeInsets.symmetric(vertical: Spacing.sm),
                   ),
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: Spacing.sm),
 
                 // ── Parsed Date Chip ────────────────────────
                 if (_parsedDate != null && _dateAccepted)
@@ -229,7 +230,7 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
 
                 // ── Optional Fields ─────────────────────────
                 if (_optionalExpanded) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Spacing.sm),
                   _OptionalFields(
                     notesController: _notesController,
                     manualDueDate: _manualDueDate,
@@ -243,7 +244,7 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
                   ),
                 ],
 
-                const SizedBox(height: 16),
+                const SizedBox(height: Spacing.lg),
 
                 // ── Bottom Row ──────────────────────────────
                 Row(
@@ -258,7 +259,7 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
                       ),
                       child: const Text('Cancel'),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Spacing.sm),
                     FilledButton.icon(
                       onPressed:
                           _titleController.text.trim().isEmpty || _isSubmitting
@@ -270,7 +271,7 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.surface,
                               ),
                             )
                           : const Icon(Icons.inbox_rounded, size: 18),
@@ -317,7 +318,7 @@ class _DateChip extends StatelessWidget {
         backgroundColor: AppColors.primaryLight.withValues(alpha: 0.15),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.xs),
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
     );
@@ -358,7 +359,7 @@ class _OptionalFieldsToggle extends StatelessWidget {
       onTap: onToggle,
       borderRadius: BorderRadius.circular(6),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
         child: Row(
           children: [
             Icon(
@@ -368,7 +369,7 @@ class _OptionalFieldsToggle extends StatelessWidget {
               size: 20,
               color: color,
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: Spacing.xs),
             Text(
               isExpanded ? 'Less options' : 'More options',
               style: TextStyle(
@@ -422,7 +423,7 @@ class _OptionalFields extends StatelessWidget {
           onPick: onPickDueDate,
           onClear: onClearDueDate,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Spacing.xs),
 
         // Defer date picker.
         _DatePickerRow(
@@ -432,7 +433,7 @@ class _OptionalFields extends StatelessWidget {
           onPick: onPickDeferDate,
           onClear: onClearDeferDate,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Spacing.sm),
 
         // Notes field.
         TextField(
@@ -459,7 +460,7 @@ class _OptionalFields extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: AppColors.primary, width: 1.5),
             ),
-            contentPadding: const EdgeInsets.all(12),
+            contentPadding: const EdgeInsets.all(Spacing.md),
           ),
         ),
       ],
@@ -492,7 +493,7 @@ class _DatePickerRow extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 18, color: secondaryColor),
-        const SizedBox(width: 8),
+        const SizedBox(width: Spacing.sm),
         Text(
           label,
           style: TextStyle(
@@ -500,7 +501,7 @@ class _DatePickerRow extends StatelessWidget {
             color: secondaryColor,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: Spacing.sm),
         if (date != null) ...[
           Text(
             DateFormat('MMM d, yyyy').format(date!),

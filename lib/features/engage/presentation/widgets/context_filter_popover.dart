@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 
@@ -100,7 +101,7 @@ class _ContextFilterDialog extends ConsumerWidget {
           data: (contexts) {
             if (contexts.isEmpty) {
               return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
+                padding: EdgeInsets.symmetric(vertical: Spacing.lg),
                 child: Text(
                   'No contexts available.\nCreate contexts to filter tasks.',
                   textAlign: TextAlign.center,
@@ -114,7 +115,7 @@ class _ContextFilterDialog extends ConsumerWidget {
               children: [
                 // ── Hint text ─────────────────────────────
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: Spacing.sm),
                   child: Text(
                     selectedIds.isEmpty
                         ? 'Showing all contexts'

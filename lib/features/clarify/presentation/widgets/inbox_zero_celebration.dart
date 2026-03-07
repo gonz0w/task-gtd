@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 
 /// Celebration state shown when the inbox is empty.
 ///
@@ -89,7 +90,7 @@ class _InboxZeroCelebrationState extends State<InboxZeroCelebration>
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: Spacing.xl),
 
           // ── Celebration text ───────────────────────────────
           FadeTransition(
@@ -97,21 +98,25 @@ class _InboxZeroCelebrationState extends State<InboxZeroCelebration>
             child: Text(
               'Inbox Zero!',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppColors.textPrimary,
+                    color: AppColors.isDark(context)
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
             ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: Spacing.sm),
 
           FadeTransition(
             opacity: _opacityAnimation,
-            child: const Text(
+            child: Text(
               'All clear! Everything has been processed.',
               style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textSecondary,
+                color: AppColors.isDark(context)
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
               ),
             ),
           ),

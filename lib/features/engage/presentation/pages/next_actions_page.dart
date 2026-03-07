@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
@@ -72,14 +73,16 @@ class NextActionsPage extends ConsumerWidget {
       children: [
         // ── Header: title + filter button ─────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 16, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.lg, Spacing.sm),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   'Next Actions',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: AppColors.textPrimary,
+                        color: AppColors.isDark(context)
+                            ? AppColors.darkTextPrimary
+                            : AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                 ),
@@ -96,7 +99,7 @@ class NextActionsPage extends ConsumerWidget {
                 const Center(child: CircularProgressIndicator()),
             error: (error, stack) => Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(Spacing.xl),
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
@@ -177,7 +180,7 @@ class _QuadrantSection extends ConsumerWidget {
       children: [
         // ── Section header ────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.lg, Spacing.xl, Spacing.sm),
           child: Row(
             children: [
               Icon(
@@ -185,18 +188,20 @@ class _QuadrantSection extends ConsumerWidget {
                 size: 18,
                 color: quadrant.color,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Spacing.sm),
               Text(
                 quadrant.label,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.textPrimary,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Spacing.sm),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
+                  horizontal: Spacing.sm,
                   vertical: 2,
                 ),
                 decoration: BoxDecoration(
@@ -256,7 +261,7 @@ class _QuadrantSection extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(
                     left: 68,
-                    bottom: 4,
+                    bottom: Spacing.xs,
                   ),
                   child: Row(
                     children: [
@@ -267,15 +272,19 @@ class _QuadrantSection extends ConsumerWidget {
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.divider
+                            color: (AppColors.isDark(context)
+                                    ? AppColors.darkDivider
+                                    : AppColors.divider)
                                 .withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             projectName,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
-                              color: AppColors.textHint,
+                              color: AppColors.isDark(context)
+                                  ? AppColors.darkTextHint
+                                  : AppColors.textHint,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -287,7 +296,9 @@ class _QuadrantSection extends ConsumerWidget {
                           '@$contextName',
                           style: TextStyle(
                             fontSize: 10,
-                            color: AppColors.textHint
+                            color: (AppColors.isDark(context)
+                                    ? AppColors.darkTextHint
+                                    : AppColors.textHint)
                                 .withValues(alpha: 0.8),
                             fontWeight: FontWeight.w400,
                           ),
@@ -300,9 +311,11 @@ class _QuadrantSection extends ConsumerWidget {
         }),
 
         // ── Section divider ──────────────────────────────
-        const Divider(
+        Divider(
           height: 1,
-          color: AppColors.divider,
+          color: AppColors.isDark(context)
+              ? AppColors.darkDivider
+              : AppColors.divider,
           indent: 24,
           endIndent: 24,
         ),
