@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
+import 'package:task_gtd/features/tasks/presentation/pages/logbook_page.dart';
+import 'package:task_gtd/features/tasks/presentation/pages/someday_page.dart';
 import 'package:task_gtd/features/tasks/presentation/pages/task_list_page.dart';
+import 'package:task_gtd/features/tasks/presentation/pages/waiting_for_page.dart';
 
 part 'app_router.g.dart';
 
@@ -12,6 +15,11 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 ///
 /// Uses [StatefulShellRoute.indexedStack] so each GTD section
 /// preserves its own navigation state independently.
+///
+/// Branch index mapping:
+///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+///   4: Someday, 5: Waiting For, 6: Logbook,
+///   7: Projects, 8: Areas
 @riverpod
 GoRouter appRouter(Ref ref) {
   return GoRouter(
@@ -64,8 +72,15 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/someday',
-                builder: (context, state) =>
-                    const TaskListPage(section: 'Someday'),
+                builder: (context, state) => const SomedayPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/waiting-for',
+                builder: (context, state) => const WaitingForPage(),
               ),
             ],
           ),
@@ -73,8 +88,7 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/logbook',
-                builder: (context, state) =>
-                    const TaskListPage(section: 'Logbook'),
+                builder: (context, state) => const LogbookPage(),
               ),
             ],
           ),

@@ -12,6 +12,11 @@ part of 'app_router.dart';
 ///
 /// Uses [StatefulShellRoute.indexedStack] so each GTD section
 /// preserves its own navigation state independently.
+///
+/// Branch index mapping:
+///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+///   4: Someday, 5: Waiting For, 6: Logbook,
+///   7: Projects, 8: Areas
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
@@ -20,6 +25,11 @@ final appRouterProvider = AppRouterProvider._();
 ///
 /// Uses [StatefulShellRoute.indexedStack] so each GTD section
 /// preserves its own navigation state independently.
+///
+/// Branch index mapping:
+///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+///   4: Someday, 5: Waiting For, 6: Logbook,
+///   7: Projects, 8: Areas
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
@@ -28,6 +38,11 @@ final class AppRouterProvider
   ///
   /// Uses [StatefulShellRoute.indexedStack] so each GTD section
   /// preserves its own navigation state independently.
+  ///
+  /// Branch index mapping:
+  ///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+  ///   4: Someday, 5: Waiting For, 6: Logbook,
+  ///   7: Projects, 8: Areas
   AppRouterProvider._()
     : super(
         from: null,
@@ -61,4 +76,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'986e573e79a59ae2d4a26a72299edf287f7d187f';
+String _$appRouterHash() => r'3c0281a4fdd17b9e53de0728c0842a246a81c991';

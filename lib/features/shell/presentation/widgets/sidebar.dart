@@ -6,9 +6,15 @@ import 'package:task_gtd/features/shell/presentation/widgets/sidebar_item.dart';
 /// Full GTD sidebar with grouped sections and collapse toggle.
 ///
 /// Three groups per CONTEXT.md locked decision:
-/// 1. Top group (no header): Inbox, Today, Upcoming, Anytime, Someday, Logbook
+/// 1. Top group (no header): Inbox, Today, Upcoming, Anytime, Someday,
+///    Waiting For, Logbook
 /// 2. "Projects" group: placeholder empty section
 /// 3. "Areas" group: placeholder empty section
+///
+/// Branch index mapping:
+///   0: Inbox, 1: Today, 2: Upcoming, 3: Anytime,
+///   4: Someday, 5: Waiting For, 6: Logbook,
+///   7: Projects, 8: Areas
 ///
 /// Collapses to an icon-only rail (~64px) and expands to ~260px
 /// with smooth animation via [AnimatedContainer].
@@ -19,6 +25,8 @@ class Sidebar extends StatelessWidget {
     required this.isCollapsed,
     required this.onToggleCollapse,
     this.inboxCount = 0,
+    this.somedayCount = 0,
+    this.waitingForCount = 0,
     super.key,
   });
 
@@ -36,6 +44,12 @@ class Sidebar extends StatelessWidget {
 
   /// Task count for the Inbox badge.
   final int inboxCount;
+
+  /// Task count for the Someday badge.
+  final int somedayCount;
+
+  /// Task count for the Waiting For badge.
+  final int waitingForCount;
 
   /// Expanded sidebar width.
   static const double expandedWidth = 260;
@@ -93,9 +107,16 @@ class Sidebar extends StatelessWidget {
                       index: 4,
                       icon: Icons.lightbulb_outline_rounded,
                       label: 'Someday',
+                      count: somedayCount,
                     ),
                     _buildItem(
                       index: 5,
+                      icon: Icons.person_outline_rounded,
+                      label: 'Waiting For',
+                      count: waitingForCount,
+                    ),
+                    _buildItem(
+                      index: 6,
                       icon: Icons.menu_book_rounded,
                       label: 'Logbook',
                     ),
@@ -108,7 +129,7 @@ class Sidebar extends StatelessWidget {
                   isCollapsed: isCollapsed,
                   children: [
                     _buildItem(
-                      index: 6,
+                      index: 7,
                       icon: Icons.folder_rounded,
                       label: 'Projects',
                       isDisabled: true,
@@ -122,7 +143,7 @@ class Sidebar extends StatelessWidget {
                   isCollapsed: isCollapsed,
                   children: [
                     _buildItem(
-                      index: 7,
+                      index: 8,
                       icon: Icons.grid_view_rounded,
                       label: 'Areas',
                       isDisabled: true,

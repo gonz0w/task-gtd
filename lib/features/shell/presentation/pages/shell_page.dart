@@ -10,6 +10,7 @@ import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/floating_capture_window.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dialog.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_detail_panel.dart';
 
@@ -151,6 +152,19 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           error: (_, __) => 0,
         );
 
+    // Watch section counts for sidebar badges
+    final somedayCount = ref.watch(somedayCountProvider).when(
+          data: (count) => count,
+          loading: () => 0,
+          error: (_, __) => 0,
+        );
+
+    final waitingForCount = ref.watch(waitingForCountProvider).when(
+          data: (count) => count,
+          loading: () => 0,
+          error: (_, __) => 0,
+        );
+
     // Watch selected task ID for detail panel
     final selectedTaskId = ref.watch(selectedTaskIdProvider);
 
@@ -175,6 +189,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                 isCollapsed: _isCollapsed,
                 onToggleCollapse: _onToggleCollapse,
                 inboxCount: inboxCount,
+                somedayCount: somedayCount,
+                waitingForCount: waitingForCount,
               ),
 
               // ── Divider ──────────────────────────────────────
