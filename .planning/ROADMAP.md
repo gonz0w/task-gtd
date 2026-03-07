@@ -89,7 +89,7 @@ Plans:
 **Plans**: 3 plans in 2 waves
 
 Plans:
-- [ ] 03-01-PLAN.md — Eisenhower data layer + assignment UI (schema v4, enum, detail panel dropdown, task row inline icon)
+- [x] 03-01-PLAN.md — Eisenhower data layer + assignment UI (schema v4, enum, detail panel dropdown, task row inline icon)
 - [ ] 03-02-PLAN.md — Context view page + sidebar navigation (context-filtered task list, Eisenhower sort, count badges)
 - [ ] 03-03-PLAN.md — Next Actions unified view + deferred reveal (quadrant-grouped view, multi-context filter, "Became available today")
 
@@ -155,7 +155,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation + Data Model | 5/5 | Complete | 2026-03-07 |
-| 2. GTD Pipeline | 3/7 | In progress | - |
-| 3. Context + Eisenhower Engage | 0/3 | Not started | - |
+| 2. GTD Pipeline | 7/7 | Complete | 2026-03-07 |
+| 3. Context + Eisenhower Engage | 1/3 | In progress | - |
 | 4. Sync Infrastructure | 0/0 | Not started | - |
 | 5. Polish + Platform Hardening | 0/0 | Not started | - |

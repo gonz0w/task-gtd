@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-03-06)
 
 **Core value:** Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
-**Current focus:** Phase 2 — GTD Pipeline
+**Current focus:** Phase 3 — Context + Eisenhower Engage
 
 ## Current Position
 
-Phase: 2 of 5 (GTD Pipeline)
-Plan: 7 of 7 in current phase
-Status: Phase Complete
-Last activity: 2026-03-07 — Completed 02-04-PLAN.md (GTD clarify workflow + power user bypass)
+Phase: 3 of 5 (Context + Eisenhower Engage)
+Plan: 1 of 3 in current phase
+Status: In Progress
+Last activity: 2026-03-07 — Completed 03-01-PLAN.md (Eisenhower data layer + assignment UI)
 
-Progress: [████████████████████████████████████████████████████████████] 60%
+Progress: [█████████████████████████████████████████████████████████████████] 65%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 12
+- Total plans completed: 13
 - Average duration: 11 min
-- Total execution time: 2.2 hours
+- Total execution time: 2.3 hours
 
 **By Phase:**
 
@@ -29,9 +29,10 @@ Progress: [███████████████████████
 |-------|-------|-------|----------|
 | 01-foundation-data-model | 5/5 | 60 min | 12 min |
 | 02-gtd-pipeline | 7/7 | 76 min | 11 min |
+| 03-context-eisenhower-engage | 1/3 | 6 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 02-06 (9 min), 02-02 (9 min), 02-05 (11 min), 02-07 (14 min), 02-04 (16 min)
+- Last 5 plans: 03-01 (6 min), 02-06 (9 min), 02-02 (9 min), 02-05 (11 min), 02-07 (14 min)
 - Trend: steady, fast
 
 *Updated after each plan completion*
@@ -93,6 +94,10 @@ Recent decisions affecting current work:
 - [02-04]: Clarify sidebar item at branch index 9, updated topGroupCount to 10
 - [02-04]: ProjectDropTarget as ConsumerStatefulWidget with context picker dialog on drop
 - [02-04]: AsyncValue.asData?.value for Riverpod 3.x (not .valueOrNull)
+- [03-01]: Eisenhower icon colors: coral (q1), blue (q2), amber/gold (q3), muted gray (q4) — warm Wunderlist aesthetic
+- [03-01]: watchTasksByContext sorts by eisenhowerQuadrant ASC then sortOrder ASC (progressive disclosure via sort order)
+- [03-01]: watchNextActionTasks sorts by eisenhowerQuadrant ASC then dueDate ASC (nulls last)
+- [03-01]: Inline Eisenhower icon placed before recurrence indicator in task row trailing section
 
 ### Pending Todos
 
@@ -107,5 +112,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 02-04-PLAN.md — GTD clarify workflow + power user bypass (Phase 2 complete: 7/7)
+Stopped at: Completed 03-01-PLAN.md — Eisenhower data layer + assignment UI (Phase 3: 1/3)
 Resume file: None
