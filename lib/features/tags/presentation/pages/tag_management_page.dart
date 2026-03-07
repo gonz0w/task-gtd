@@ -33,6 +33,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
   final _addController = TextEditingController();
   final _addFocusNode = FocusNode();
   String? _selectedColor;
+  bool _showPalette = false;
 
   @override
   void dispose() {
@@ -149,18 +150,6 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Color palette row
-              _ColorPaletteRow(
-                selectedColor: _selectedColor,
-                isDark: isDark,
-                onColorSelected: (color) {
-                  setState(() {
-                    _selectedColor =
-                        _selectedColor == color ? null : color;
-                  });
-                },
-              ),
-              const SizedBox(height: 8),
               // Input container — modern rounded style
               Container(
                 padding:
@@ -171,20 +160,33 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                 ),
                 child: Row(
                   children: [
-                    // Color swatch indicator
-                    Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: _selectedColor != null
-                            ? _tagColorPresets[_selectedColor] ?? hintColor
-                            : hintColor.withValues(alpha: 0.4),
-                        shape: BoxShape.circle,
+                    // Palette toggle — tap to show/hide color picker
+                    GestureDetector(
+                      onTap: () =>
+                          setState(() => _showPalette = !_showPalette),
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: _selectedColor != null
+                              ? _tagColorPresets[_selectedColor] ?? hintColor
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                          border: _selectedColor == null
+                              ? Border.all(
+                                  color: hintColor.withValues(alpha: 0.5),
+                                  width: 1.5,
+                                )
+                              : null,
+                        ),
+                        child: Icon(
+                          Icons.palette_outlined,
+                          size: 12,
+                          color: _selectedColor != null
+                              ? Colors.white
+                              : hintColor,
+                        ),
                       ),
-                      child: _selectedColor == null
-                          ? Icon(Icons.palette_outlined,
-                              size: 11, color: hintColor)
-                          : null,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -218,6 +220,27 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                     ),
                   ],
                 ),
+              ),
+              // Color palette — slides in when palette icon tapped
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                child: _showPalette
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: _ColorPaletteRow(
+                          selectedColor: _selectedColor,
+                          isDark: isDark,
+                          onColorSelected: (color) {
+                            setState(() {
+                              _selectedColor =
+                                  _selectedColor == color ? null : color;
+                            });
+                          },
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
             ],
           ),
