@@ -18,32 +18,37 @@ part 'sync_providers.g.dart';
 ///
 /// Uses [NodeIdentity.cachedNodeId] which must be resolved during
 /// app bootstrap (before ProviderScope is created).
-@riverpod
+/// keepAlive: true — used by changeset engine and sync orchestrator.
+@Riverpod(keepAlive: true)
 HlcService hlcService(Ref ref) {
   return HlcService(NodeIdentity.cachedNodeId);
 }
 
 /// Provides the [SyncDirectory] for platform-specific sync folder management.
-@riverpod
+/// keepAlive: true — used by file transport and sync orchestrator.
+@Riverpod(keepAlive: true)
 SyncDirectory syncDirectory(Ref ref) {
   return SyncDirectory();
 }
 
 /// Provides the [FileTransport] for reading/writing changeset files.
-@riverpod
+/// keepAlive: true — used by sync orchestrator.
+@Riverpod(keepAlive: true)
 FileTransport fileTransport(Ref ref) {
   final syncDir = ref.watch(syncDirectoryProvider);
   return FileTransport(syncDir);
 }
 
 /// Provides the [SyncState] for tracking per-remote-node sync progress.
-@riverpod
+/// keepAlive: true — used by sync orchestrator.
+@Riverpod(keepAlive: true)
 SyncState syncState(Ref ref) {
   return SyncState(NodeIdentity.cachedNodeId);
 }
 
 /// Provides the [ChangesetEngine] for CRDT changeset export/merge.
-@riverpod
+/// keepAlive: true — used by sync orchestrator.
+@Riverpod(keepAlive: true)
 ChangesetEngine changesetEngine(Ref ref) {
   final db = ref.watch(databaseProvider);
   final hlc = ref.watch(hlcServiceProvider);
@@ -52,8 +57,9 @@ ChangesetEngine changesetEngine(Ref ref) {
 
 /// Provides the [SyncOrchestrator] singleton for coordinating sync.
 ///
-/// Lifecycle managed by Riverpod — disposed when no longer watched.
-@riverpod
+/// keepAlive: true — the orchestrator owns a ValueNotifier and timers
+/// that must survive for the app lifetime alongside [SyncLifecycle].
+@Riverpod(keepAlive: true)
 SyncOrchestrator syncOrchestrator(Ref ref) {
   final orchestrator = SyncOrchestrator(
     changesetEngine: ref.watch(changesetEngineProvider),
@@ -103,8 +109,7 @@ Stream<SyncStatus> syncStatus(Ref ref) {
 Future<bool> syncEnabled(Ref ref) async {
   final syncDir = ref.watch(syncDirectoryProvider);
   try {
-    final dir = await syncDir.getSyncDir();
-    return dir.existsSync();
+    return await syncDir.exists();
   } catch (e) {
     return false;
   }
@@ -114,7 +119,11 @@ Future<bool> syncEnabled(Ref ref) async {
 ///
 /// Manages sync initialization, debounced exports on database writes,
 /// and app lifecycle integration (import on resume, export on pause).
-@riverpod
+///
+/// keepAlive: true — this is a long-lived singleton that must survive
+/// across the app lifetime; auto-dispose would kill the Ref before
+/// async initialization completes.
+@Riverpod(keepAlive: true)
 SyncLifecycle syncLifecycle(Ref ref) {
   final lifecycle = SyncLifecycle(ref);
   ref.onDispose(lifecycle.dispose);

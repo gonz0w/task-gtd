@@ -26,7 +26,10 @@ class SyncDirectory {
 
   Directory? _cachedSyncDir;
 
-  /// Returns the platform-appropriate sync directory, creating it if needed.
+  /// Returns the platform-appropriate sync directory path.
+  ///
+  /// Does NOT create the directory — call [ensureSyncDir] for that.
+  /// The directory may not exist; callers should check [exists] first.
   ///
   /// - macOS: iCloud Drive path (with fallback to app support).
   /// - Linux: `~/.local/share/task-gtd/sync/`.
@@ -42,18 +45,34 @@ class SyncDirectory {
       syncDir = await _getLinuxSyncDir();
     }
 
-    if (!await syncDir.exists()) {
-      await syncDir.create(recursive: true);
-    }
-
     _cachedSyncDir = syncDir;
     return syncDir;
   }
 
+  /// Whether the sync directory exists on disk.
+  Future<bool> exists() async {
+    final dir = await getSyncDir();
+    return dir.existsSync();
+  }
+
+  /// Creates the sync directory if it doesn't exist.
+  ///
+  /// Call this only when sync is explicitly enabled by the user
+  /// or when exporting changesets for the first time.
+  Future<Directory> ensureSyncDir() async {
+    final dir = await getSyncDir();
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
   /// Returns the device-specific subdirectory `syncDir/<nodeId>/`,
   /// creating it if needed.
+  ///
+  /// Uses [ensureSyncDir] so the parent sync directory is also created.
   Future<Directory> getDeviceDir(String nodeId) async {
-    final syncDir = await getSyncDir();
+    final syncDir = await ensureSyncDir();
     final deviceDir = Directory(p.join(syncDir.path, nodeId));
     if (!await deviceDir.exists()) {
       await deviceDir.create(recursive: true);

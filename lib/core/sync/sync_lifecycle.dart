@@ -46,6 +46,12 @@ class SyncLifecycle with WidgetsBindingObserver {
       // Check if sync is enabled
       final isEnabled = await _ref.read(syncEnabledProvider.future);
 
+      // Guard: provider may have been disposed during the await above
+      if (!_ref.mounted) {
+        debugPrint('SyncLifecycle: Ref disposed during init — aborting');
+        return;
+      }
+
       if (!isEnabled) {
         debugPrint('SyncLifecycle: Sync disabled — no sync directory found');
         return;
@@ -60,6 +66,12 @@ class SyncLifecycle with WidgetsBindingObserver {
       } catch (e) {
         debugPrint('SyncLifecycle: Initial import failed — $e');
         // Continue anyway — periodic sync will retry
+      }
+
+      // Guard: provider may have been disposed during the import await
+      if (!_ref.mounted) {
+        debugPrint('SyncLifecycle: Ref disposed during import — aborting');
+        return;
       }
 
       // Start periodic sync (30-second interval)

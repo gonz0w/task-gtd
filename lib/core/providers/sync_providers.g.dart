@@ -12,6 +12,7 @@ part of 'sync_providers.dart';
 ///
 /// Uses [NodeIdentity.cachedNodeId] which must be resolved during
 /// app bootstrap (before ProviderScope is created).
+/// keepAlive: true — used by changeset engine and sync orchestrator.
 
 @ProviderFor(hlcService)
 final hlcServiceProvider = HlcServiceProvider._();
@@ -20,6 +21,7 @@ final hlcServiceProvider = HlcServiceProvider._();
 ///
 /// Uses [NodeIdentity.cachedNodeId] which must be resolved during
 /// app bootstrap (before ProviderScope is created).
+/// keepAlive: true — used by changeset engine and sync orchestrator.
 
 final class HlcServiceProvider
     extends $FunctionalProvider<HlcService, HlcService, HlcService>
@@ -28,13 +30,14 @@ final class HlcServiceProvider
   ///
   /// Uses [NodeIdentity.cachedNodeId] which must be resolved during
   /// app bootstrap (before ProviderScope is created).
+  /// keepAlive: true — used by changeset engine and sync orchestrator.
   HlcServiceProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'hlcServiceProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -61,26 +64,29 @@ final class HlcServiceProvider
   }
 }
 
-String _$hlcServiceHash() => r'b11cfa09829e12aa5275f795d614229dfc9f5a9d';
+String _$hlcServiceHash() => r'b8db1672bfe51605295288c16bc219c4d4f9361e';
 
 /// Provides the [SyncDirectory] for platform-specific sync folder management.
+/// keepAlive: true — used by file transport and sync orchestrator.
 
 @ProviderFor(syncDirectory)
 final syncDirectoryProvider = SyncDirectoryProvider._();
 
 /// Provides the [SyncDirectory] for platform-specific sync folder management.
+/// keepAlive: true — used by file transport and sync orchestrator.
 
 final class SyncDirectoryProvider
     extends $FunctionalProvider<SyncDirectory, SyncDirectory, SyncDirectory>
     with $Provider<SyncDirectory> {
   /// Provides the [SyncDirectory] for platform-specific sync folder management.
+  /// keepAlive: true — used by file transport and sync orchestrator.
   SyncDirectoryProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'syncDirectoryProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -107,26 +113,29 @@ final class SyncDirectoryProvider
   }
 }
 
-String _$syncDirectoryHash() => r'90963a4d2aa3648c6a10cafeea44a1602ff8c501';
+String _$syncDirectoryHash() => r'7ee4ee352dd302211c7d455650828be10aedddef';
 
 /// Provides the [FileTransport] for reading/writing changeset files.
+/// keepAlive: true — used by sync orchestrator.
 
 @ProviderFor(fileTransport)
 final fileTransportProvider = FileTransportProvider._();
 
 /// Provides the [FileTransport] for reading/writing changeset files.
+/// keepAlive: true — used by sync orchestrator.
 
 final class FileTransportProvider
     extends $FunctionalProvider<FileTransport, FileTransport, FileTransport>
     with $Provider<FileTransport> {
   /// Provides the [FileTransport] for reading/writing changeset files.
+  /// keepAlive: true — used by sync orchestrator.
   FileTransportProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'fileTransportProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -153,26 +162,29 @@ final class FileTransportProvider
   }
 }
 
-String _$fileTransportHash() => r'a77bfb6f21e6c4d9797455be9ca2872fba5ee3c7';
+String _$fileTransportHash() => r'6ba6b004424eb9e6f317980edf5e4918b1121f29';
 
 /// Provides the [SyncState] for tracking per-remote-node sync progress.
+/// keepAlive: true — used by sync orchestrator.
 
 @ProviderFor(syncState)
 final syncStateProvider = SyncStateProvider._();
 
 /// Provides the [SyncState] for tracking per-remote-node sync progress.
+/// keepAlive: true — used by sync orchestrator.
 
 final class SyncStateProvider
     extends $FunctionalProvider<SyncState, SyncState, SyncState>
     with $Provider<SyncState> {
   /// Provides the [SyncState] for tracking per-remote-node sync progress.
+  /// keepAlive: true — used by sync orchestrator.
   SyncStateProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'syncStateProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -199,27 +211,30 @@ final class SyncStateProvider
   }
 }
 
-String _$syncStateHash() => r'877562741d4d54f0a77a158943756d26ccf63f5b';
+String _$syncStateHash() => r'3597ae51d3537bbc97af83bc6b1c3dbf85a04ab0';
 
 /// Provides the [ChangesetEngine] for CRDT changeset export/merge.
+/// keepAlive: true — used by sync orchestrator.
 
 @ProviderFor(changesetEngine)
 final changesetEngineProvider = ChangesetEngineProvider._();
 
 /// Provides the [ChangesetEngine] for CRDT changeset export/merge.
+/// keepAlive: true — used by sync orchestrator.
 
 final class ChangesetEngineProvider
     extends
         $FunctionalProvider<ChangesetEngine, ChangesetEngine, ChangesetEngine>
     with $Provider<ChangesetEngine> {
   /// Provides the [ChangesetEngine] for CRDT changeset export/merge.
+  /// keepAlive: true — used by sync orchestrator.
   ChangesetEngineProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'changesetEngineProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -246,18 +261,20 @@ final class ChangesetEngineProvider
   }
 }
 
-String _$changesetEngineHash() => r'd8c5fe1068d6bbd6ac2e68f8c9a30aca4d5172d2';
+String _$changesetEngineHash() => r'5d65b947a037a5c32b99209d1505c0e4519a62af';
 
 /// Provides the [SyncOrchestrator] singleton for coordinating sync.
 ///
-/// Lifecycle managed by Riverpod — disposed when no longer watched.
+/// keepAlive: true — the orchestrator owns a ValueNotifier and timers
+/// that must survive for the app lifetime alongside [SyncLifecycle].
 
 @ProviderFor(syncOrchestrator)
 final syncOrchestratorProvider = SyncOrchestratorProvider._();
 
 /// Provides the [SyncOrchestrator] singleton for coordinating sync.
 ///
-/// Lifecycle managed by Riverpod — disposed when no longer watched.
+/// keepAlive: true — the orchestrator owns a ValueNotifier and timers
+/// that must survive for the app lifetime alongside [SyncLifecycle].
 
 final class SyncOrchestratorProvider
     extends
@@ -269,14 +286,15 @@ final class SyncOrchestratorProvider
     with $Provider<SyncOrchestrator> {
   /// Provides the [SyncOrchestrator] singleton for coordinating sync.
   ///
-  /// Lifecycle managed by Riverpod — disposed when no longer watched.
+  /// keepAlive: true — the orchestrator owns a ValueNotifier and timers
+  /// that must survive for the app lifetime alongside [SyncLifecycle].
   SyncOrchestratorProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'syncOrchestratorProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -303,7 +321,7 @@ final class SyncOrchestratorProvider
   }
 }
 
-String _$syncOrchestratorHash() => r'a01e349302f8ad7d8c2f0e410c9c80e73989a479';
+String _$syncOrchestratorHash() => r'6b0e7739d3945f2e03adf508903cac699d68dff0';
 
 /// Exposes [SyncStatus] as a stream provider for UI binding.
 
@@ -393,12 +411,16 @@ final class SyncEnabledProvider
   }
 }
 
-String _$syncEnabledHash() => r'1f0ed63f1dce8f7117e18575a71ba833141b4925';
+String _$syncEnabledHash() => r'11db9c690b5c2010e2030179f4909bd8e88ec902';
 
 /// Provides the [SyncLifecycle] singleton.
 ///
 /// Manages sync initialization, debounced exports on database writes,
 /// and app lifecycle integration (import on resume, export on pause).
+///
+/// keepAlive: true — this is a long-lived singleton that must survive
+/// across the app lifetime; auto-dispose would kill the Ref before
+/// async initialization completes.
 
 @ProviderFor(syncLifecycle)
 final syncLifecycleProvider = SyncLifecycleProvider._();
@@ -407,6 +429,10 @@ final syncLifecycleProvider = SyncLifecycleProvider._();
 ///
 /// Manages sync initialization, debounced exports on database writes,
 /// and app lifecycle integration (import on resume, export on pause).
+///
+/// keepAlive: true — this is a long-lived singleton that must survive
+/// across the app lifetime; auto-dispose would kill the Ref before
+/// async initialization completes.
 
 final class SyncLifecycleProvider
     extends $FunctionalProvider<SyncLifecycle, SyncLifecycle, SyncLifecycle>
@@ -415,13 +441,17 @@ final class SyncLifecycleProvider
   ///
   /// Manages sync initialization, debounced exports on database writes,
   /// and app lifecycle integration (import on resume, export on pause).
+  ///
+  /// keepAlive: true — this is a long-lived singleton that must survive
+  /// across the app lifetime; auto-dispose would kill the Ref before
+  /// async initialization completes.
   SyncLifecycleProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'syncLifecycleProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -448,7 +478,7 @@ final class SyncLifecycleProvider
   }
 }
 
-String _$syncLifecycleHash() => r'064e41b449cda9a399d8237e1ba82b768ed89f77';
+String _$syncLifecycleHash() => r'ed54678cf77f0dea59fbc3e32330bb758039ac44';
 
 /// Returns a callback that repositories call after mutations.
 ///
