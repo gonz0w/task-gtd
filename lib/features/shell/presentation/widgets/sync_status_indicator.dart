@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/providers/sync_providers.dart';
 import 'package:task_gtd/core/sync/sync_orchestrator.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 
 /// Sync status indicator displayed at the bottom of the sidebar.
 ///
@@ -91,8 +92,8 @@ class SyncStatusIndicator extends ConsumerWidget {
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: isCollapsed ? 8 : 16,
-          vertical: 12,
+          horizontal: isCollapsed ? Spacing.sm : Spacing.lg,
+          vertical: Spacing.md,
         ),
         child: Row(
           mainAxisAlignment:
@@ -101,7 +102,7 @@ class SyncStatusIndicator extends ConsumerWidget {
           children: [
             _buildDot(state),
             if (!isCollapsed) ...[
-              const SizedBox(width: 10),
+              const SizedBox(width: Spacing.sm),
               Flexible(
                 child: Text(
                   state.label,

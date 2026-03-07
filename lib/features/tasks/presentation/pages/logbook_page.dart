@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
@@ -24,7 +25,7 @@ class LogbookPage extends ConsumerWidget {
       children: [
         // ── Section Header ──────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, Spacing.sm),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -43,7 +44,7 @@ class LogbookPage extends ConsumerWidget {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, stack) => Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(Spacing.xl),
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
@@ -58,7 +59,7 @@ class LogbookPage extends ConsumerWidget {
 
               final groups = _groupByDate(tasks);
               return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.only(bottom: Spacing.xl),
                 itemCount: groups.length,
                 itemBuilder: (context, index) {
                   final group = groups[index];
@@ -176,11 +177,13 @@ class _DateGroup extends StatelessWidget {
       children: [
         // ── Date header ─────────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.lg, Spacing.xl, Spacing.sm),
           child: Text(
             label,
             style: theme.textTheme.titleSmall?.copyWith(
-              color: AppColors.textSecondary,
+              color: AppColors.isDark(context)
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.5,
             ),
@@ -198,9 +201,12 @@ class _DateGroup extends StatelessWidget {
 
         // ── Divider ─────────────────────────────────────────
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
           child: Divider(
-            color: AppColors.divider.withValues(alpha: 0.5),
+            color: (AppColors.isDark(context)
+                    ? AppColors.darkDivider
+                    : AppColors.divider)
+                .withValues(alpha: 0.5),
             height: 1,
           ),
         ),
@@ -231,7 +237,7 @@ class _LogbookTaskRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
         child: Row(
           children: [
             // ── Checkbox (checked) ────────────────────────────
@@ -243,7 +249,7 @@ class _LogbookTaskRow extends StatelessWidget {
                 onChanged: (_) => onUncomplete(),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: Spacing.md),
 
             // ── Title (strikethrough) + project chip ──────────
             Expanded(
@@ -253,7 +259,9 @@ class _LogbookTaskRow extends StatelessWidget {
                     child: Text(
                       task.title,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: AppColors.isDark(context)
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
                         decoration: TextDecoration.lineThrough,
                       ),
                       maxLines: 1,
@@ -261,20 +269,22 @@ class _LogbookTaskRow extends StatelessWidget {
                     ),
                   ),
                   if (task.projectId != null) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Spacing.sm),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
+                        horizontal: Spacing.sm,
+                        vertical: Spacing.xs,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.sidebarBackground,
+                        color: AppColors.sidebarBg(context),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         'Project',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.textHint,
+                          color: AppColors.isDark(context)
+                              ? AppColors.darkTextHint
+                              : AppColors.textHint,
                           fontSize: 11,
                         ),
                       ),
@@ -287,11 +297,13 @@ class _LogbookTaskRow extends StatelessWidget {
             // ── Completion date ───────────────────────────────
             if (task.completedAt != null)
               Padding(
-                padding: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.only(left: Spacing.sm),
                 child: Text(
                   _formatCompletionDate(task.completedAt!),
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.textHint,
+                    color: AppColors.isDark(context)
+                        ? AppColors.darkTextHint
+                        : AppColors.textHint,
                     fontSize: 12,
                   ),
                 ),
@@ -332,14 +344,14 @@ class _EmptyState extends StatelessWidget {
             size: 48,
             color: AppColors.textHint.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.lg),
           Text(
             'No completed tasks yet',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.textSecondary,
                 ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: Spacing.xs),
           Text(
             "Complete some tasks and they'll appear here.",
             style: Theme.of(context).textTheme.bodySmall?.copyWith(

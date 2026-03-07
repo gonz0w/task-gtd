@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 
@@ -52,7 +53,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
       children: [
         // ── Section Header ──────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, Spacing.sm),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -71,7 +72,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, stack) => Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(Spacing.xl),
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
@@ -90,7 +91,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
                         size: 48,
                         color: hintColor.withValues(alpha: 0.5),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: Spacing.lg),
                       Text(
                         'No contexts yet',
                         style:
@@ -98,7 +99,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
                                   color: secondaryColor,
                                 ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: Spacing.xs),
                       Text(
                         'Add contexts like @computer, @home, @errands',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -112,8 +113,8 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
 
               return ListView.separated(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+                  horizontal: Spacing.lg,
+                  vertical: Spacing.sm,
                 ),
                 itemCount: contexts.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 2),
@@ -129,10 +130,10 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
         // ── Add Context Input ───────────────────────────────
         Divider(height: 1, color: dividerColor),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, Spacing.md),
           child: Container(
             padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.xs),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(12),
@@ -147,7 +148,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
                     color: AppColors.primary.withValues(alpha: 0.7),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: Spacing.sm),
                 Expanded(
                   child: TextField(
                     controller: _addController,
@@ -164,7 +165,7 @@ class _ContextManagementPageState extends ConsumerState<ContextManagementPage> {
                       filled: false,
                       isDense: true,
                       contentPadding:
-                          const EdgeInsets.symmetric(vertical: 10),
+                          const EdgeInsets.symmetric(vertical: Spacing.sm),
                     ),
                     style: TextStyle(fontSize: 14, color: textColor),
                     onSubmitted: (_) => _addContext(),
@@ -239,7 +240,7 @@ class _ContextTileState extends ConsumerState<_ContextTile> {
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
+        padding: const EdgeInsets.only(right: Spacing.xl),
         decoration: BoxDecoration(
           color: AppColors.overdue.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(8),
@@ -263,7 +264,7 @@ class _ContextTileState extends ConsumerState<_ContextTile> {
             setState(() => _isEditing = true);
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
             child: Row(
               children: [
                 // @ prefix badge
@@ -275,7 +276,7 @@ class _ContextTileState extends ConsumerState<_ContextTile> {
                     color: AppColors.primary.withValues(alpha: 0.6),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: Spacing.sm),
                 // Name or edit field
                 Expanded(
                   child: _isEditing

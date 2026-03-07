@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -27,7 +28,7 @@ class SomedayPage extends ConsumerWidget {
       children: [
         // ── Section Header ──────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, Spacing.sm),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -46,7 +47,7 @@ class SomedayPage extends ConsumerWidget {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, stack) => Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(Spacing.xl),
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
@@ -60,7 +61,7 @@ class SomedayPage extends ConsumerWidget {
               }
 
               return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 72),
+                padding: const EdgeInsets.only(bottom: Spacing.xxxl),
                 itemCount: tasks.length,
                 itemBuilder: (context, index) {
                   final task = tasks[index];
@@ -120,16 +121,19 @@ class _SomedayTaskRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
         child: Row(
           children: [
             // ── Lightbulb icon ─────────────────────────────
             Icon(
               Icons.lightbulb_outline_rounded,
               size: 20,
-              color: AppColors.textHint.withValues(alpha: 0.7),
+              color: (AppColors.isDark(context)
+                      ? AppColors.darkTextHint
+                      : AppColors.textHint)
+                  .withValues(alpha: 0.7),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: Spacing.md),
 
             // ── Title + notes preview ─────────────────────
             Expanded(
@@ -140,7 +144,9 @@ class _SomedayTaskRow extends StatelessWidget {
                   Text(
                     task.title,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textPrimary,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -151,7 +157,9 @@ class _SomedayTaskRow extends StatelessWidget {
                       child: Text(
                         task.notes,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.textHint,
+                          color: AppColors.isDark(context)
+                              ? AppColors.darkTextHint
+                              : AppColors.textHint,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -163,18 +171,20 @@ class _SomedayTaskRow extends StatelessWidget {
 
             // ── Creation date ─────────────────────────────
             Padding(
-              padding: const EdgeInsets.only(left: 8),
+              padding: const EdgeInsets.only(left: Spacing.sm),
               child: Text(
                 _formatDate(task.createdAt),
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
+                  color: AppColors.isDark(context)
+                      ? AppColors.darkTextHint
+                      : AppColors.textHint,
                   fontSize: 12,
                 ),
               ),
             ),
 
             // ── Move to Active button ─────────────────────
-            const SizedBox(width: 8),
+            const SizedBox(width: Spacing.sm),
             Tooltip(
               message: 'Move to Inbox for re-clarifying',
               child: IconButton(
@@ -187,8 +197,8 @@ class _SomedayTaskRow extends StatelessWidget {
                 splashRadius: 18,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(
-                  minWidth: 32,
-                  minHeight: 32,
+                  minWidth: Spacing.xxl,
+                  minHeight: Spacing.xxl,
                 ),
               ),
             ),
@@ -240,7 +250,7 @@ class _SomedayInlineAddState extends State<_SomedayInlineAdd> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
       child: Row(
         children: [
           const Icon(
@@ -248,7 +258,7 @@ class _SomedayInlineAddState extends State<_SomedayInlineAdd> {
             size: 20,
             color: AppColors.textHint,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: Spacing.md),
           Expanded(
             child: TextField(
               controller: _controller,
@@ -261,7 +271,7 @@ class _SomedayInlineAddState extends State<_SomedayInlineAdd> {
                 ),
                 border: InputBorder.none,
                 isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 8),
+                contentPadding: EdgeInsets.symmetric(vertical: Spacing.sm),
               ),
               style: const TextStyle(
                 fontSize: 14,
@@ -289,14 +299,14 @@ class _EmptyState extends StatelessWidget {
             size: 48,
             color: AppColors.textHint.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.lg),
           Text(
             'Your Someday/Maybe list is empty',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.textSecondary,
                 ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: Spacing.xs),
           Text(
             'During clarify, route non-actionable ideas here.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(

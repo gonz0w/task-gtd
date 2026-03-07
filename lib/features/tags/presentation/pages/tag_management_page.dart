@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/tags/domain/tag_model.dart';
 import 'package:task_gtd/features/tags/presentation/providers/tag_providers.dart';
 
@@ -69,7 +70,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
       children: [
         // ── Section Header ──────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, Spacing.sm),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -88,7 +89,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, stack) => Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(Spacing.xl),
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
@@ -107,7 +108,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                         size: 48,
                         color: hintColor.withValues(alpha: 0.5),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: Spacing.lg),
                       Text(
                         'No tags yet',
                         style:
@@ -115,7 +116,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                                   color: secondaryColor,
                                 ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: Spacing.xs),
                       Text(
                         'Add tags to categorize your tasks',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -129,8 +130,8 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
 
               return ListView.separated(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+                  horizontal: Spacing.lg,
+                  vertical: Spacing.sm,
                 ),
                 itemCount: tags.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 2),
@@ -146,14 +147,14 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
         // ── Add Tag Input ───────────────────────────────────
         Divider(height: 1, color: dividerColor),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.lg, Spacing.md, Spacing.lg, Spacing.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Input container — modern rounded style
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.xs),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(12),
@@ -183,12 +184,12 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                           Icons.palette_outlined,
                           size: 12,
                           color: _selectedColor != null
-                              ? Colors.white
+                              ? AppColors.surface
                               : hintColor,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: TextField(
                         controller: _addController,
@@ -205,7 +206,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                           filled: false,
                           isDense: true,
                           contentPadding:
-                              const EdgeInsets.symmetric(vertical: 10),
+                              const EdgeInsets.symmetric(vertical: Spacing.sm),
                         ),
                         style: TextStyle(fontSize: 14, color: textColor),
                         onSubmitted: (_) => _addTag(),
@@ -228,7 +229,7 @@ class _TagManagementPageState extends ConsumerState<TagManagementPage> {
                 alignment: Alignment.topCenter,
                 child: _showPalette
                     ? Padding(
-                        padding: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.only(top: Spacing.sm),
                         child: _ColorPaletteRow(
                           selectedColor: _selectedColor,
                           isDark: isDark,
@@ -275,7 +276,7 @@ class _ColorPaletteRow extends StatelessWidget {
         children: _tagColorPresets.entries.map((entry) {
           final isSelected = entry.key == selectedColor;
           return Padding(
-            padding: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsets.only(right: Spacing.xs),
             child: GestureDetector(
               onTap: () => onColorSelected(entry.key),
               child: AnimatedContainer(
@@ -302,7 +303,7 @@ class _ColorPaletteRow extends StatelessWidget {
                     ? const Icon(
                         Icons.check_rounded,
                         size: 14,
-                        color: Colors.white,
+                        color: AppColors.surface,
                       )
                     : null,
               ),
@@ -373,7 +374,7 @@ class _TagTileState extends ConsumerState<_TagTile> {
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
+        padding: const EdgeInsets.only(right: Spacing.xl),
         decoration: BoxDecoration(
           color: AppColors.overdue.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(8),
@@ -395,7 +396,7 @@ class _TagTileState extends ConsumerState<_TagTile> {
             setState(() => _isEditing = true);
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
             child: Row(
               children: [
                 // Color dot
@@ -407,7 +408,7 @@ class _TagTileState extends ConsumerState<_TagTile> {
                     shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: Spacing.md),
                 // Name or edit field
                 Expanded(
                   child: _isEditing

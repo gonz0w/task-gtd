@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_engine.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 
@@ -190,15 +191,15 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
             ),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
+              horizontal: Spacing.md,
+              vertical: Spacing.sm,
             ),
           ),
           style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
           onSubmitted: _handleNaturalLanguage,
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: Spacing.lg),
 
         // ── Frequency selector ─────────────────────────────────
         Text(
@@ -208,7 +209,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: Spacing.sm),
         SegmentedButton<_FrequencyOption>(
           segments: const [
             ButtonSegment(
@@ -246,7 +247,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: Spacing.md),
 
         // ── Interval input ──────────────────────────────────────
         Row(
@@ -257,7 +258,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Spacing.sm),
             SizedBox(
               width: 50,
               child: TextField(
@@ -266,8 +267,8 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
                 decoration: InputDecoration(
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
+                    horizontal: Spacing.sm,
+                    vertical: Spacing.sm,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(6),
@@ -289,7 +290,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
                 },
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Spacing.sm),
             Text(
               _frequency.pluralLabel(_interval),
               style: theme.textTheme.bodySmall?.copyWith(
@@ -301,7 +302,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
 
         // ── Day selection (weekly only) ─────────────────────────
         if (_frequency == _FrequencyOption.weekly) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: Spacing.md),
           Text(
             'On days',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -309,7 +310,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: Spacing.sm),
           _DayChips(
             selectedDays: _selectedDays,
             onChanged: (days) {
@@ -325,7 +326,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
 
         // ── Month day selection (monthly only) ──────────────────
         if (_frequency == _FrequencyOption.monthly) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: Spacing.md),
           Row(
             children: [
               Text(
@@ -334,7 +335,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Spacing.sm),
               SizedBox(
                 width: 50,
                 child: TextField(
@@ -343,8 +344,8 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
                   decoration: InputDecoration(
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
+                      horizontal: Spacing.sm,
+                      vertical: Spacing.sm,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(6),
@@ -366,7 +367,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
                   },
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Spacing.sm),
               Text(
                 'of the month',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -377,7 +378,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
           ),
         ],
 
-        const SizedBox(height: 16),
+        const SizedBox(height: Spacing.lg),
 
         // ── Type toggle ─────────────────────────────────────────
         Text(
@@ -387,7 +388,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: Spacing.sm),
         _TypeToggle(
           type: _recurrenceType,
           onChanged: (type) {
@@ -396,7 +397,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
           },
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: Spacing.lg),
 
         // ── Preview ─────────────────────────────────────────────
         _OccurrencePreview(
@@ -404,7 +405,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
           dueDate: widget.dueDate,
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: Spacing.md),
 
         // ── Summary + Clear ─────────────────────────────────────
         Row(
@@ -414,7 +415,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
               size: 16,
               color: AppColors.primary,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: Spacing.sm),
             Expanded(
               child: Text(
                 displayText,
@@ -430,7 +431,7 @@ class _RecurrencePickerState extends State<RecurrencePicker> {
               label: const Text('Clear'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.textSecondary,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
                 textStyle: const TextStyle(fontSize: 12),
                 visualDensity: VisualDensity.compact,
               ),
@@ -524,7 +525,7 @@ class _DayChips extends StatelessWidget {
         final (day, label) = entry;
         final isSelected = selectedDays.contains(day);
         return Padding(
-          padding: const EdgeInsets.only(right: 4),
+          padding: const EdgeInsets.only(right: Spacing.xs),
           child: InkWell(
             onTap: () {
               final updated = Set<int>.from(selectedDays);
@@ -552,7 +553,7 @@ class _DayChips extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
+                  color: isSelected ? AppColors.surface : AppColors.textSecondary,
                 ),
               ),
             ),
@@ -587,7 +588,7 @@ class _TypeToggle extends StatelessWidget {
           onTap: () => onChanged(RecurrenceType.fixed),
           theme: theme,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Spacing.xs),
         _TypeOption(
           title: 'After completion',
           subtitle: 'Repeats based on when you complete it',
@@ -621,7 +622,7 @@ class _TypeOption extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: Spacing.xs, horizontal: Spacing.xs),
         child: Row(
           children: [
             Icon(
@@ -631,7 +632,7 @@ class _TypeOption extends StatelessWidget {
               size: 18,
               color: isSelected ? AppColors.primary : AppColors.textHint,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Spacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,7 +694,7 @@ class _OccurrencePreview extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Spacing.xs),
         ...previews.map((date) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 2),
@@ -704,7 +705,7 @@ class _OccurrencePreview extends StatelessWidget {
                   size: 5,
                   color: AppColors.textHint,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: Spacing.sm),
                 Text(
                   _formatPreviewDate(date),
                   style: theme.textTheme.bodySmall?.copyWith(

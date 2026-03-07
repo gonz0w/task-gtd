@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 
 /// Settings page with theme switching and notification config.
@@ -23,7 +24,7 @@ class SettingsPage extends ConsumerWidget {
         title: const Text('Settings'),
       ),
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.xl, vertical: Spacing.lg),
         children: [
           // ── Appearance Section ──────────────────────────────
           Text(
@@ -32,7 +33,7 @@ class SettingsPage extends ConsumerWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Spacing.md),
           _ThemeModeSelector(
             currentMode: themeModeAsync.asData?.value ?? ThemeMode.system,
             onChanged: (mode) {
@@ -41,14 +42,14 @@ class SettingsPage extends ConsumerWidget {
                   .setThemeMode(mode);
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.lg),
           Text(
             'List Density',
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Spacing.sm),
           _DensityModeSelector(
             currentMode: densityModeAsync.asData?.value ?? 'comfortable',
             onChanged: (mode) {
@@ -57,16 +58,16 @@ class SettingsPage extends ConsumerWidget {
                   .setDensityMode(mode);
             },
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: Spacing.xs),
           Text(
             'Comfortable shows fewer items with more breathing room',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: Spacing.xxl),
           Divider(color: theme.dividerColor),
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.lg),
           // ── Notifications Section ──────────────────────────
           Text(
             'Notifications',
@@ -74,7 +75,7 @@ class SettingsPage extends ConsumerWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Spacing.md),
           _ReminderOffsetSelector(
             currentOffset: reminderOffsetAsync.asData?.value ??
                 const Duration(minutes: 15),
@@ -84,7 +85,7 @@ class SettingsPage extends ConsumerWidget {
                   .setReminderOffset(offset);
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Spacing.sm),
           Text(
             'How far in advance to remind you of tasks with due dates',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -195,7 +196,7 @@ class _ReminderOffsetSelector extends StatelessWidget {
       decoration: const InputDecoration(
         labelText: 'Reminder timing',
         border: OutlineInputBorder(),
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        contentPadding: EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.md),
       ),
       items: _options.entries.map((entry) {
         return DropdownMenuItem<Duration>(

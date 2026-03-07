@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
@@ -94,7 +95,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
           children: [
             // ── Header Section ──────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -139,7 +140,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                       ),
                     ),
 
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Spacing.sm),
 
                   // Progress bar
                   progressAsync.when(
@@ -169,7 +170,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                               minHeight: 4,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: Spacing.xs),
                           Text(
                             '${progress.completed} of ${progress.total} tasks complete',
                             style: theme.textTheme.bodySmall
@@ -182,7 +183,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                     },
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: Spacing.lg),
 
                   // ── Next Action Card ─────────────────────
                   nextActionAsync.when(
@@ -199,10 +200,10 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                                   nextAction.id;
 
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 16),
+                        margin: const EdgeInsets.only(bottom: Spacing.lg),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                          horizontal: Spacing.lg,
+                          vertical: Spacing.md,
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
@@ -228,7 +229,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                               '⚡',
                               style: TextStyle(fontSize: 18),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: Spacing.sm),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment:
@@ -244,7 +245,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: Spacing.xs),
                                   Text(
                                     nextAction.title,
                                     style: theme
@@ -316,7 +317,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                   }
 
                   return ReorderableListView.builder(
-                    padding: const EdgeInsets.only(bottom: 72),
+                    padding: const EdgeInsets.only(bottom: Spacing.xxxl),
                     itemCount: tasks.length,
                     buildDefaultDragHandles: false,
                     onReorder: (oldIndex, newIndex) {
@@ -461,10 +462,10 @@ class _ProjectTaskRow extends ConsumerWidget {
             }
           },
           iconSize: 16,
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(Spacing.sm),
           constraints: const BoxConstraints(
-            minWidth: 32,
-            minHeight: 32,
+            minWidth: Spacing.xxl,
+            minHeight: Spacing.xxl,
           ),
         ),
       ],
@@ -487,14 +488,14 @@ class _ProjectEmptyState extends StatelessWidget {
             size: 48,
             color: AppColors.textHint.withValues(alpha: 0.5),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Spacing.lg),
           Text(
             'This project has no tasks yet',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   color: AppColors.textSecondary,
                 ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: Spacing.xs),
           Text(
             'Add some tasks to get started',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
