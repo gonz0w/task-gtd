@@ -37,7 +37,6 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
         tasks.deferDate.isNull() |
             tasks.deferDate.isSmallerOrEqualValue(now),
       )
-      ..groupBy([tasks.id])
       ..orderBy([OrderingTerm.asc(tasks.sortOrder)]);
 
     return query.watch().map((rows) {

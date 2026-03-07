@@ -4,6 +4,7 @@ import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/task_creation_form.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 
 /// Task list page that displays tasks for a given GTD [section].
@@ -25,84 +26,101 @@ class TaskListPage extends ConsumerWidget {
       taskListProvider(section: section.toLowerCase()),
     );
 
-    return Column(
+    return Stack(
       children: [
-        // ── Section Header ──────────────────────────────────
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              section,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-          ),
-        ),
-
-        // ── Task List ───────────────────────────────────────
-        Expanded(
-          child: taskListAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(),
-            ),
-            error: (error, stack) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+        Column(
+          children: [
+            // ── Section Header ──────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
                 child: Text(
-                  'Something went wrong.\n$error',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  section,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
               ),
             ),
-            data: (tasks) {
-              if (tasks.isEmpty) {
-                return _EmptyState(section: section);
-              }
 
-              return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 8),
-                itemCount: tasks.length,
-                itemBuilder: (context, index) {
-                  final task = tasks[index];
-                  return TaskRow(
-                    task: task,
-                    onToggleComplete: (isCompleted) {
-                      final notifier =
-                          ref.read(taskMutationsProvider.notifier);
-                      if (isCompleted) {
-                        notifier.completeTask(task.id);
-                      } else {
-                        notifier.uncompleteTask(task.id);
-                      }
-                    },
-                    onDismissed: () {
-                      ref
-                          .read(taskMutationsProvider.notifier)
-                          .deleteTask(task.id);
-                    },
-                    onTap: () {
-                      // Open detail panel with the selected task
-                      ref
-                          .read(selectedTaskIdProvider.notifier)
-                          .select(task.id);
+            // ── Task List ───────────────────────────────────────
+            Expanded(
+              child: taskListAsync.when(
+                loading: () => const Center(
+                  child: CircularProgressIndicator(),
+                ),
+                error: (error, stack) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Something went wrong.\n$error',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
+                ),
+                data: (tasks) {
+                  if (tasks.isEmpty) {
+                    return _EmptyState(section: section);
+                  }
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 72),
+                    itemCount: tasks.length,
+                    itemBuilder: (context, index) {
+                      final task = tasks[index];
+                      return TaskRow(
+                        task: task,
+                        onToggleComplete: (isCompleted) {
+                          final notifier =
+                              ref.read(taskMutationsProvider.notifier);
+                          if (isCompleted) {
+                            notifier.completeTask(task.id);
+                          } else {
+                            notifier.uncompleteTask(task.id);
+                          }
+                        },
+                        onDismissed: () {
+                          ref
+                              .read(taskMutationsProvider.notifier)
+                              .deleteTask(task.id);
+                        },
+                        onTap: () {
+                          // Open detail panel with the selected task
+                          ref
+                              .read(selectedTaskIdProvider.notifier)
+                              .select(task.id);
+                        },
+                      );
                     },
                   );
                 },
-              );
-            },
-          ),
+              ),
+            ),
+
+            // ── Inline Quick-Add ────────────────────────────────
+            const Divider(height: 1, color: AppColors.divider),
+            InlineAddTask(
+              onAdd: (title) {
+                ref.read(taskMutationsProvider.notifier).addTask(title);
+              },
+            ),
+          ],
         ),
 
-        // ── Inline Quick-Add ────────────────────────────────
-        const Divider(height: 1, color: AppColors.divider),
-        InlineAddTask(
-          onAdd: (title) {
-            ref.read(taskMutationsProvider.notifier).addTask(title);
-          },
+        // ── FAB for Detailed Creation Form ──────────────────
+        Positioned(
+          right: 16,
+          bottom: 64,
+          child: FloatingActionButton(
+            onPressed: () => showTaskCreationForm(context),
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            tooltip: 'Create task with details',
+            child: const Icon(Icons.add),
+          ),
         ),
       ],
     );

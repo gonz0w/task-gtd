@@ -12,6 +12,12 @@ import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.
 /// Overdue styling: only the due date text changes to warm coral
 /// ([AppColors.overdue]). No row background tint, no icons.
 ///
+/// Completion animation: When checkbox is toggled to complete:
+///   1. Checkbox fills with scale animation
+///   2. Title gets strikethrough text decoration
+///   3. Brief background flash (subtle green tint)
+///   4. After ~1000ms, the row slides out to the right
+///
 /// Subtask inline expand: A disclosure arrow appears when
 /// subtaskCount > 0. Clicking it expands subtasks inline below
 /// the parent task row.
@@ -40,8 +46,20 @@ class TaskRow extends ConsumerStatefulWidget {
   ConsumerState<TaskRow> createState() => _TaskRowState();
 }
 
-class _TaskRowState extends ConsumerState<TaskRow> {
+class _TaskRowState extends ConsumerState<TaskRow>
+    with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
+
+  /// Controls the completion animation sequence.
+  late final AnimationController _completionController;
+  late final Animation<double> _checkScaleAnimation;
+  late final Animation<Color?> _flashAnimation;
+
+  /// Whether we're currently playing the completion animation.
+  bool _isAnimatingCompletion = false;
+
+  /// Whether to show the strikethrough decoration during animation.
+  bool _showStrikethrough = false;
 
   bool get _isOverdue =>
       widget.task.dueDate != null &&
@@ -51,150 +69,287 @@ class _TaskRowState extends ConsumerState<TaskRow> {
   bool get _hasSubtasks => widget.task.subtaskCount > 0;
 
   @override
+  void initState() {
+    super.initState();
+
+    // Total animation: ~1200ms
+    // 0-200ms: checkbox scale pulse
+    // 0-300ms: background flash
+    // 100ms: strikethrough appears
+    // 800ms-1200ms: slide out
+    _completionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+
+    // Checkbox scale: pulse from 1.0 → 1.3 → 1.0 in first 200ms
+    _checkScaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1, end: 1.3)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.3, end: 1)
+            .chain(CurveTween(curve: Curves.easeIn)),
+        weight: 50,
+      ),
+    ]).animate(
+      CurvedAnimation(
+        parent: _completionController,
+        curve: const Interval(0, 0.17), // 0-200ms of 1200ms
+      ),
+    );
+
+    // Background flash: subtle green tint in first 300ms
+    _flashAnimation = ColorTween(
+      begin: Colors.transparent,
+      end: AppColors.success.withValues(alpha: 0.08),
+    ).animate(
+      CurvedAnimation(
+        parent: _completionController,
+        curve: const Interval(0, 0.25, curve: Curves.easeInOut),
+      ),
+    );
+
+    _completionController
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          // Animation done — fire the actual completion callback
+          widget.onToggleComplete(true);
+          setState(() {
+            _isAnimatingCompletion = false;
+            _showStrikethrough = false;
+          });
+          _completionController.reset();
+        }
+      })
+      // Show strikethrough after a short delay into the animation
+      ..addListener(() {
+        if (_completionController.value > 0.08 &&
+            !_showStrikethrough &&
+            _isAnimatingCompletion) {
+          setState(() => _showStrikethrough = true);
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _completionController.dispose();
+    super.dispose();
+  }
+
+  void _handleCheckboxToggle(bool? value) {
+    final completing = value ?? false;
+
+    if (completing && !_isAnimatingCompletion) {
+      // Start completion animation
+      setState(() => _isAnimatingCompletion = true);
+      _completionController.forward();
+    } else if (!completing) {
+      // Uncomplete immediately (no animation needed)
+      widget.onToggleComplete(false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isChecked = widget.task.isCompleted || _isAnimatingCompletion;
+    final hasStrikethrough =
+        widget.task.isCompleted || _showStrikethrough;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         // ── Main task row ───────────────────────────────────
-        Dismissible(
-          key: ValueKey(widget.task.id),
-          direction: DismissDirection.endToStart,
-          onDismissed: widget.onDismissed != null
-              ? (_) => widget.onDismissed!()
-              : null,
-          background: Container(
-            alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 20),
-            color: AppColors.overdue.withValues(alpha: 0.15),
-            child: const Icon(
-              Icons.delete_outline,
-              color: AppColors.overdue,
-            ),
-          ),
-          child: InkWell(
-            onTap: widget.onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8,
+        AnimatedBuilder(
+          animation: _completionController,
+          builder: (context, child) {
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: Offset.zero,
+                end: const Offset(1.5, 0),
+              ).animate(
+                CurvedAnimation(
+                  parent: _completionController,
+                  curve: const Interval(
+                    0.67,
+                    1,
+                    curve: Curves.easeInCubic,
+                  ),
+                ),
               ),
-              child: Row(
-                children: [
-                  // ── Disclosure arrow ──────────────────────
-                  if (_hasSubtasks)
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _isExpanded = !_isExpanded;
-                        });
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 4),
-                        child: AnimatedRotation(
-                          turns: _isExpanded ? 0.25 : 0,
-                          duration:
-                              const Duration(milliseconds: 200),
-                          child: const Icon(
-                            Icons.chevron_right,
-                            size: 18,
-                            color: AppColors.textHint,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 22),
-
-                  // ── Checkbox ──────────────────────────────
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: Checkbox(
-                      value: widget.task.isCompleted,
-                      onChanged: (value) =>
-                          widget.onToggleComplete(value ?? false),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-
-                  // ── Title + notes preview ─────────────────
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          widget.task.title,
-                          style:
-                              theme.textTheme.bodyMedium?.copyWith(
-                            color: AppColors.textPrimary,
-                            decoration: widget.task.isCompleted
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        if (widget.task.notes.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              widget.task.notes,
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(
-                                color: AppColors.textHint,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  // ── Trailing: subtask badge + due date ────
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Subtask count badge
-                      if (_hasSubtasks) ...[
-                        Text(
-                          '${widget.task.subtaskCompleted}/'
-                          '${widget.task.subtaskCount}',
-                          style:
-                              theme.textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-
-                      // Due date badge
-                      if (widget.task.dueDate != null)
-                        Text(
-                          _formatDueDate(widget.task.dueDate!),
-                          style: TextStyle(
-                            color: _isOverdue
-                                ? AppColors.overdue
-                                : AppColors.textSecondary,
-                            fontSize: 12,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
+              child: _buildDismissibleRow(theme, isChecked, hasStrikethrough),
+            );
+          },
         ),
 
         // ── Inline subtask expand ───────────────────────────
         if (_isExpanded && _hasSubtasks)
           _InlineSubtaskList(taskId: widget.task.id),
       ],
+    );
+  }
+
+  Widget _buildDismissibleRow(
+    ThemeData theme,
+    bool isChecked,
+    bool hasStrikethrough,
+  ) {
+    return Dismissible(
+      key: ValueKey(widget.task.id),
+      direction: DismissDirection.endToStart,
+      onDismissed: widget.onDismissed != null
+          ? (_) => widget.onDismissed!()
+          : null,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        color: AppColors.overdue.withValues(alpha: 0.15),
+        child: const Icon(
+          Icons.delete_outline,
+          color: AppColors.overdue,
+        ),
+      ),
+      child: AnimatedBuilder(
+        animation: _flashAnimation,
+        builder: (context, child) {
+          return Container(
+            color: _isAnimatingCompletion
+                ? _flashAnimation.value
+                : Colors.transparent,
+            child: child,
+          );
+        },
+        child: InkWell(
+          onTap: widget.onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            child: Row(
+              children: [
+                // ── Disclosure arrow ──────────────────────
+                if (_hasSubtasks)
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _isExpanded = !_isExpanded;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: AnimatedRotation(
+                        turns: _isExpanded ? 0.25 : 0,
+                        duration:
+                            const Duration(milliseconds: 200),
+                        child: const Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: AppColors.textHint,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(width: 22),
+
+                // ── Checkbox with scale animation ──────────
+                AnimatedBuilder(
+                  animation: _checkScaleAnimation,
+                  builder: (context, child) {
+                    return Transform.scale(
+                      scale: _isAnimatingCompletion
+                          ? _checkScaleAnimation.value
+                          : 1,
+                      child: child,
+                    );
+                  },
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Checkbox(
+                      value: isChecked,
+                      onChanged: _handleCheckboxToggle,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+
+                // ── Title + notes preview ─────────────────
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.task.title,
+                        style:
+                            theme.textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textPrimary,
+                          decoration: hasStrikethrough
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (widget.task.notes.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            widget.task.notes,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(
+                              color: AppColors.textHint,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+
+                // ── Trailing: subtask badge + due date ────
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Subtask count badge
+                    if (_hasSubtasks) ...[
+                      Text(
+                        '${widget.task.subtaskCompleted}/'
+                        '${widget.task.subtaskCount}',
+                        style:
+                            theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+
+                    // Due date badge
+                    if (widget.task.dueDate != null)
+                      Text(
+                        _formatDueDate(widget.task.dueDate!),
+                        style: TextStyle(
+                          color: _isOverdue
+                              ? AppColors.overdue
+                              : AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

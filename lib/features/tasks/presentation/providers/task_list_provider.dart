@@ -39,6 +39,22 @@ class TaskMutations extends _$TaskMutations {
     await repo.createTask(title: title);
   }
 
+  /// Creates a new task with all fields (detailed creation form).
+  Future<void> addTaskDetailed({
+    required String title,
+    String? notes,
+    DateTime? dueDate,
+    DateTime? deferDate,
+  }) async {
+    final repo = ref.read(taskRepositoryProvider);
+    await repo.createTask(
+      title: title,
+      notes: notes,
+      dueDate: dueDate,
+      deferDate: deferDate,
+    );
+  }
+
   /// Marks a task as completed.
   Future<void> completeTask(String id) async {
     final repo = ref.read(taskRepositoryProvider);
