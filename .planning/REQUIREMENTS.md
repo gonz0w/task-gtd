@@ -137,11 +137,11 @@ Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
 
 ### Habits
 
-- [ ] **HAB-01**: User can mark a recurring task as a habit, giving it distinct tracking behavior (completion = done today, not done forever)
+- [x] **HAB-01**: User can mark a recurring task as a habit, giving it distinct tracking behavior (completion = done today, not done forever)
 - [ ] **HAB-02**: User can view all habits in a dedicated habit list showing today's completion status and current streak
-- [ ] **HAB-03**: User can see current and best streak counts per habit, with streaks computed from completion history
-- [ ] **HAB-04**: User can complete a habit for today with a single tap, without affecting the recurring schedule
-- [ ] **HAB-05**: Habit streaks support configurable grace periods (0-2 missed days) so one missed day doesn't reset the streak
+- [x] **HAB-03**: User can see current and best streak counts per habit, with streaks computed from completion history
+- [x] **HAB-04**: User can complete a habit for today with a single tap, without affecting the recurring schedule
+- [x] **HAB-05**: Habit streaks support configurable grace periods (0-2 missed days) so one missed day doesn't reset the streak
 - [ ] **HAB-06**: User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months
 
 ### Focus Mode
@@ -326,11 +326,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TIM-02 | Phase 10 | Complete (10-03) | TBD |
 | TIM-03 | Phase 11 | Complete (11-03/04: page integration + filter animations) | 11-04: dd5251f |
 | TIM-04 | Phase 10 | Complete | TBD |
-| HAB-01 | Phase 12 | Pending | TBD |
+| HAB-01 | Phase 12 | Complete | TBD |
 | HAB-02 | Phase 12 | Pending | TBD |
-| HAB-03 | Phase 12 | Pending | TBD |
-| HAB-04 | Phase 12 | Pending | TBD |
-| HAB-05 | Phase 12 | Pending | TBD |
+| HAB-03 | Phase 12 | Complete | TBD |
+| HAB-04 | Phase 12 | Complete | TBD |
+| HAB-05 | Phase 12 | Complete | TBD |
 | HAB-06 | Phase 12 | Pending | TBD |
 | FOC-01 | Phase 13 | Pending | TBD |
 | FOC-02 | Phase 13 | Pending | TBD |

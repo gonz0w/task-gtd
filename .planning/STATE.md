@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 
 ## Current Position
 
-Phase: 11 of 15 (Energy & Time Filtering) — COMPLETE
-Plan: 4 of 4 in current phase
-Status: Phase 11 complete — ready for Phase 12
-Last activity: 2026-03-08 — Completed 11-04 (Filter animations + filtered empty state)
+Phase: 12 of 15 (Habit Tracking)
+Plan: 1 of 4 in current phase
+Status: Plan 12-01 complete — habit data layer ready
+Last activity: 2026-03-08 — Completed 12-01 (Habit data layer)
 
-Progress: [█████████████████░░░] 83% (43/~52 estimated plans)
+Progress: [██████████████████░░] 85% (44/~52 estimated plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 43
+- Total plans completed: 44
 - Average duration: 8 min
-- Total execution time: 5.8 hours
+- Total execution time: 5.9 hours
 
 **By Phase:**
 
@@ -38,10 +38,11 @@ Progress: [█████████████████░░░] 83% (43
 | 09-review-dashboard-enhancements | 2/2 | 8 min | 4 min |
 | 10-data-foundation | 4/4 | 16 min | 4 min |
 | 11-energy-time-filtering | 4/4 | 19 min | 5 min |
+| 12-habit-tracking | 1/4 | 8 min | 8 min |
 
 **Recent Trend:**
-- Last 5 plans: 11-04 (4 min), 11-03 (4 min), 11-02 (2 min), 11-01 (9 min), 10-04 (3 min)
-- Trend: 4 min for 11-04 (3 new widgets + page integration)
+- Last 5 plans: 12-01 (8 min), 11-04 (4 min), 11-03 (4 min), 11-02 (2 min), 11-01 (9 min)
+- Trend: 8 min for 12-01 (schema v8, 2 tables, streak engine, repository, providers)
 
 *Updated after each plan completion*
 
@@ -77,6 +78,9 @@ Recent decisions affecting current work:
 - [11-04]: FilterTransitionWrapper wraps the ListView (not individual rows) — content-level cross-fade for smoother transitions
 - [11-04]: Smart suggestions sort by revealed task count descending — highest impact suggestion shown first
 - [11-04]: Watch unfiltered task list (contextTasksProvider/nextActionTasksProvider) only for empty state path — acceptable perf tradeoff
+- [12-01]: Streaks always computed from completion history (never stored) — avoids CRDT sync drift between devices
+- [12-01]: Completion deduplication: check existing before insert to prevent double-completions on same date
+- [12-01]: Named bool params in HabitDao.archiveHabit for lint compliance (avoid_positional_boolean_parameters)
 
 ### Pending Todos
 
@@ -100,5 +104,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 11-04-PLAN.md — Phase 11 complete, ready for Phase 12
-Resume file: .planning/phases/11-energy-time-filtering/11-04-SUMMARY.md
+Stopped at: Completed 12-01-PLAN.md
+Resume file: .planning/phases/12-habit-tracking/12-01-SUMMARY.md
