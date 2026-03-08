@@ -83,6 +83,8 @@ Recent decisions affecting current work:
 - [12-01]: Named bool params in HabitDao.archiveHabit for lint compliance (avoid_positional_boolean_parameters)
 - [12-03]: CompletionType enum in heatmap_grid.dart (presentation layer) — only used for UI cell coloring, not domain
 - [12-03]: Added general updateHabit to HabitMutations (12-01 only had updateSortOrder) — needed for detail page edit fields
+- [Phase 12-02]: Used DropdownButtonFormField.initialValue (not deprecated value) for recurring task picker
+- [Phase 12-02]: Curated emoji grid (32 emojis) instead of emoji_picker_flutter package — minimal dependencies
 
 ### Pending Todos
 
