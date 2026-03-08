@@ -368,7 +368,12 @@ Plans:
   2. User can enable/disable file sync and select the sync directory from within the Settings UI (the deferred v1.0 Phase 4 feature)
   3. User can configure defaults for new features: default energy level, default time estimate, habit grace days (0-2), and focus mode defaults (duration, energy-aware filtering toggle)
   4. All existing settings (theme, density, review day) are organized into appropriate categories in the new layout — nothing is lost or duplicated
-**Plans**: TBD
+**Plans**: 3 plans in 2 waves
+
+Plans:
+- [ ] 14-01-PLAN.md — Data layer (SettingsKeys, Repository, Providers) + tabbed settings page with Workflow and Appearance tabs
+- [ ] 14-02-PLAN.md — Sync tab (enable/disable, directory picker, status) + About tab (version, licenses)
+- [ ] 14-03-PLAN.md — Consumer wiring (defaults into task/habit/focus creation) + human verification
 
 #### Notes
 - ALL settings through SettingsDao with ALL keys in SettingsKeys class — no exceptions (P4: avoid two sources of truth)
