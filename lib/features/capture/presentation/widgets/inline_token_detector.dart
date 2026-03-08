@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/tags/domain/tag_model.dart';
@@ -18,6 +19,8 @@ class TokenParseResult {
     this.newTagNames = const [],
     this.contextId,
     this.newContextName,
+    this.energyLevel,
+    this.estimatedMinutes,
   });
 
   /// The full task title, including #tag and @context tokens.
@@ -34,6 +37,12 @@ class TokenParseResult {
 
   /// Name of a new context to create (from "+ Create" selection).
   final String? newContextName;
+
+  /// Parsed energy level dbValue ('high', 'medium', 'low'), or null.
+  final String? energyLevel;
+
+  /// Parsed time estimate in minutes, or null.
+  final int? estimatedMinutes;
 
   /// Whether any tokens were detected.
   bool get hasTokens =>
@@ -52,6 +61,11 @@ class TokenParseResult {
 /// Tokens are kept in the task title (e.g., "Wash dishes @home" stays as-is).
 /// The detector tracks which tokens were confirmed via the dropdown and
 /// auto-detects remaining tokens on submission.
+///
+/// Also provides static utility methods for parsing energy level tokens
+/// (`!high`, `!med`, `!low`) and time estimate tokens (`~5m`, `~15m`,
+/// `~30m`, `~1h`, `~2h`) from text. These tokens are stripped from the
+/// title before saving.
 ///
 /// Use [InlineTokenDetectorState.parseTokens] to get the [TokenParseResult].
 class InlineTokenDetector extends ConsumerStatefulWidget {
@@ -87,6 +101,63 @@ class InlineTokenDetector extends ConsumerStatefulWidget {
   /// If true, the dropdown appears above the input instead of below.
   /// Use this when the input is at the bottom of the screen.
   final bool dropUp;
+
+  // ── Energy / Time token patterns ──────────────────────────────
+
+  /// Energy level token pattern: !high, !med, !medium, !low (case-insensitive).
+  /// Matches at word boundaries to avoid false positives in regular text.
+  static final _energyPattern = RegExp(
+    r'(?:^|\s)!(high|med|medium|low)\b',
+    caseSensitive: false,
+  );
+
+  /// Time estimate token pattern: ~5m, ~15m, ~30m, ~1h, ~2h.
+  /// Supports common time formats with tilde prefix.
+  static final _timePattern = RegExp(
+    r'(?:^|\s)~(\d+)(m|h)\b',
+    caseSensitive: false,
+  );
+
+  /// Parses energy level from NL tokens in text.
+  ///
+  /// Returns the energy level dbValue ('high', 'medium', 'low')
+  /// if a token like !high, !med, or !low is found, null otherwise.
+  static String? parseEnergyToken(String text) {
+    final match = _energyPattern.firstMatch(text);
+    if (match == null) return null;
+    final value = match.group(1)!.toLowerCase();
+    // Normalize !med → medium
+    if (value == 'med') return 'medium';
+    return value;
+  }
+
+  /// Parses time estimate from NL tokens in text.
+  ///
+  /// Returns minutes (int) if a token like ~30m or ~1h is found,
+  /// null otherwise. Only accepts valid presets: 5, 15, 30, 60, 120.
+  static int? parseTimeToken(String text) {
+    final match = _timePattern.firstMatch(text);
+    if (match == null) return null;
+    final number = int.tryParse(match.group(1)!);
+    final unit = match.group(2)!.toLowerCase();
+    if (number == null) return null;
+
+    final minutes = unit == 'h' ? number * 60 : number;
+
+    // Only accept valid presets (don't allow arbitrary times)
+    const validPresets = {5, 15, 30, 60, 120};
+    if (!validPresets.contains(minutes)) return null;
+    return minutes;
+  }
+
+  /// Removes energy and time tokens from text, returning the cleaned title.
+  static String stripEnergyTimeTokens(String text) {
+    return text
+        .replaceAll(_energyPattern, ' ')
+        .replaceAll(_timePattern, ' ')
+        .replaceAll(RegExp(r'\s{2,}'), ' ')
+        .trim();
+  }
 
   @override
   ConsumerState<InlineTokenDetector> createState() =>
@@ -559,13 +630,13 @@ class _TokenDropdownOverlay extends ConsumerWidget {
           elevation: isDark ? 8 : 4,
           borderRadius: BorderRadius.circular(8),
           color: isDark ? AppColors.darkSurface : AppColors.surface,
-          shadowColor: Colors.black26,
+          shadowColor: AppColors.shadowTint,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 220),
               child: ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
                 shrinkWrap: true,
                 itemCount: items.length,
                 itemBuilder: (context, index) {
@@ -582,8 +653,8 @@ class _TokenDropdownOverlay extends ConsumerWidget {
                                   .withValues(alpha: 0.2))
                           : null,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                        horizontal: Spacing.md,
+                        vertical: Spacing.sm,
                       ),
                       child: item.isCreateNew
                           ? Row(
@@ -593,7 +664,7 @@ class _TokenDropdownOverlay extends ConsumerWidget {
                                   size: 16,
                                   color: AppColors.primary,
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: Spacing.sm),
                                 Text(
                                   'Create "${item.name}"',
                                   style: const TextStyle(
@@ -611,7 +682,7 @@ class _TokenDropdownOverlay extends ConsumerWidget {
                                     width: 12,
                                     height: 12,
                                     margin:
-                                        const EdgeInsets.only(right: 8),
+                                        const EdgeInsets.only(right: Spacing.sm),
                                     decoration: BoxDecoration(
                                       color: _parseColor(item.color!),
                                       shape: BoxShape.circle,
@@ -627,7 +698,7 @@ class _TokenDropdownOverlay extends ConsumerWidget {
                                         ? AppColors.darkTextSecondary
                                         : AppColors.textSecondary,
                                   ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: Spacing.sm),
                                 Expanded(
                                   child: Text(
                                     isTag

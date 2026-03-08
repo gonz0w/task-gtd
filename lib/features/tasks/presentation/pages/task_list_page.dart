@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
-import 'package:task_gtd/features/tasks/presentation/widgets/task_creation_form.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 
 /// Task list page that displays tasks for a given GTD [section].
@@ -18,7 +20,7 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 /// the list. Sort order is persisted via [TaskRepository.reorderTasks].
 ///
 /// Tapping a task opens the TaskDetailPanel via [selectedTaskIdProvider].
-class TaskListPage extends ConsumerWidget {
+class TaskListPage extends ConsumerStatefulWidget {
   const TaskListPage({
     required this.section,
     this.projectId,
@@ -36,9 +38,35 @@ class TaskListPage extends ConsumerWidget {
   final String? areaId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TaskListPage> createState() => _TaskListPageState();
+}
+
+class _TaskListPageState extends ConsumerState<TaskListPage> {
+  /// Tracks whether the stagger entrance animation has played.
+  /// Set to true after first data build to avoid replaying on stream updates.
+  bool _hasAnimated = false;
+
+  /// Tracks task IDs from the previous build to detect newly inserted tasks.
+  Set<String> _previousTaskIds = {};
+
+  /// Set of task IDs that were just inserted and need entrance animation.
+  Set<String> _newlyInsertedIds = {};
+
+  @override
+  void didUpdateWidget(TaskListPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reset animation flag when navigating to a different section
+    if (oldWidget.section != widget.section) {
+      _hasAnimated = false;
+      _previousTaskIds = {};
+      _newlyInsertedIds = {};
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final taskListAsync = ref.watch(
-      taskListProvider(section: section.toLowerCase()),
+      taskListProvider(section: widget.section.toLowerCase()),
     );
 
     return Stack(
@@ -47,11 +75,16 @@ class TaskListPage extends ConsumerWidget {
           children: [
             // ── Section Header ──────────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.xl,
+                Spacing.xl,
+                Spacing.xl,
+                Spacing.sm,
+              ),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  section,
+                  widget.section,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         color: AppColors.isDark(context)
                             ? AppColors.darkTextPrimary
@@ -70,7 +103,7 @@ class TaskListPage extends ConsumerWidget {
                 ),
                 error: (error, stack) => Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(Spacing.xl),
                     child: Text(
                       'Something went wrong.\n$error',
                       textAlign: TextAlign.center,
@@ -80,11 +113,27 @@ class TaskListPage extends ConsumerWidget {
                 ),
                 data: (tasks) {
                   if (tasks.isEmpty) {
-                    return _EmptyState(section: section);
+                    _previousTaskIds = {};
+                    return _emptyStateForSection(widget.section);
                   }
 
+                  // Mark stagger as played after first data build
+                  final shouldAnimate = !_hasAnimated;
+                  if (shouldAnimate) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _hasAnimated = true;
+                    });
+                  }
+
+                  // Detect newly inserted tasks (only after initial load)
+                  final currentIds = tasks.map((t) => t.id).toSet();
+                  if (_hasAnimated && _previousTaskIds.isNotEmpty) {
+                    _newlyInsertedIds = currentIds.difference(_previousTaskIds);
+                  }
+                  _previousTaskIds = currentIds;
+
                   return ReorderableListView.builder(
-                    padding: const EdgeInsets.only(bottom: 72),
+                    padding: EdgeInsets.only(bottom: Spacing.xxxl + Spacing.xl),
                     itemCount: tasks.length,
                     buildDefaultDragHandles: false,
                     onReorder: (oldIndex, newIndex) {
@@ -115,7 +164,7 @@ class TaskListPage extends ConsumerWidget {
                             color: AppColors.isDark(context)
                                 ? AppColors.darkSurface
                                 : AppColors.surface,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(Spacing.sm),
                             child: child,
                           );
                         },
@@ -124,10 +173,11 @@ class TaskListPage extends ConsumerWidget {
                     },
                     itemBuilder: (context, index) {
                       final task = tasks[index];
-                      return TaskRow(
+                      final row = TaskRow(
                         key: ValueKey(task.id),
                         task: task,
                         dragIndex: index,
+                        rowIndex: index,
                         onToggleComplete: (isCompleted) {
                           final notifier =
                               ref.read(taskMutationsProvider.notifier);
@@ -149,6 +199,53 @@ class TaskListPage extends ConsumerWidget {
                               .select(task.id);
                         },
                       );
+
+                      // Apply stagger entrance animation only on first build,
+                      // capped at 10 items to avoid frame drops.
+                      if (shouldAnimate && index < 10) {
+                        return KeyedSubtree(
+                          key: ValueKey(task.id),
+                          child: row
+                              .animate()
+                              .fadeIn(
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              )
+                              .slideY(
+                                begin: 0.15,
+                                end: 0,
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              ),
+                        );
+                      }
+
+                      // Animate newly inserted tasks (added via inline-add)
+                      if (_newlyInsertedIds.contains(task.id)) {
+                        // Clear this ID so it only animates once
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _newlyInsertedIds.remove(task.id);
+                        });
+                        return KeyedSubtree(
+                          key: ValueKey(task.id),
+                          child: row
+                              .animate()
+                              .fadeIn(
+                                duration: 200.ms,
+                                curve: Curves.easeOut,
+                              )
+                              .slideY(
+                                begin: -0.15,
+                                end: 0,
+                                duration: 200.ms,
+                                curve: Curves.easeOut,
+                              ),
+                        );
+                      }
+
+                      return row;
                     },
                   );
                 },
@@ -166,7 +263,11 @@ class TaskListPage extends ConsumerWidget {
               onAdd: (title, tokens) async {
                 final taskId = await ref
                     .read(taskMutationsProvider.notifier)
-                    .addTask(title);
+                    .addTask(
+                      title,
+                      energyLevel: tokens.energyLevel,
+                      estimatedMinutes: tokens.estimatedMinutes,
+                    );
                 await applyTokensToTask(
                   ref,
                   taskId: taskId,
@@ -184,39 +285,23 @@ class TaskListPage extends ConsumerWidget {
   }
 }
 
-/// Empty state shown when there are no tasks in the section.
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.section});
-
-  final String section;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.check_circle_outline_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No tasks yet',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Add a task below to get started',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
+/// Returns the appropriate [EmptyStateView] for the given task list [section].
+///
+/// Inbox gets its own warm copy per CONTEXT.md; other sections get a generic
+/// empty state with contextually appropriate icon and text.
+EmptyStateView _emptyStateForSection(String section) {
+  switch (section.toLowerCase()) {
+    case 'inbox':
+      return const EmptyStateView(
+        icon: Icons.inbox_rounded,
+        title: 'All clear!',
+        subtitle: 'Your inbox is empty.',
+      );
+    default:
+      return const EmptyStateView(
+        icon: Icons.check_circle_outline_rounded,
+        title: 'No tasks yet',
+        subtitle: 'Add a task below to get started.',
+      );
   }
 }

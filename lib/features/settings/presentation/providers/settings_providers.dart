@@ -65,3 +65,159 @@ class ReminderOffsetMutations extends _$ReminderOffsetMutations {
     await repo.setReminderOffset(offset);
   }
 }
+
+/// Watches the persisted density mode preference.
+///
+/// Returns `'comfortable'` as default until a preference is stored.
+/// Used by WarmthTheme to drive density tokens (list padding, gaps).
+@riverpod
+Stream<String> densityMode(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchDensityMode();
+}
+
+/// Notifier for density mode mutations.
+///
+/// Provides [setDensityMode] to persist the user's choice.
+@riverpod
+class DensityModeMutations extends _$DensityModeMutations {
+  @override
+  FutureOr<void> build() {
+    // No state — mutations are fire-and-forget.
+  }
+
+  /// Persists the user's density mode selection.
+  Future<void> setDensityMode(String mode) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setDensityMode(mode);
+  }
+}
+
+/// Watches the persisted review day preference.
+///
+/// Returns `'sunday'` as default until a preference is stored.
+/// Used by the Settings page to show/edit the review day.
+@riverpod
+Stream<String> settingsReviewDay(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchReviewDay();
+}
+
+/// Notifier for review day mutations.
+///
+/// Provides [setReviewDay] to persist the user's choice.
+@riverpod
+class ReviewDayMutations extends _$ReviewDayMutations {
+  @override
+  FutureOr<void> build() {
+    // No state — mutations are fire-and-forget.
+  }
+
+  /// Persists the user's review day selection.
+  Future<void> setReviewDay(String day) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setReviewDay(day);
+  }
+}
+
+// ── Energy Filter ──────────────────────────────────────────
+
+/// Watches the persisted energy filter preference.
+///
+/// Returns `null` (no filter active) as default until a preference is stored.
+/// Used by engage providers to determine active energy filtering.
+@riverpod
+Stream<String?> energyFilter(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchEnergyFilter();
+}
+
+/// Notifier for energy filter mutations.
+///
+/// Provides [setEnergyFilter] to persist the user's selection.
+@riverpod
+class EnergyFilterMutations extends _$EnergyFilterMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the energy filter. Pass `null` to clear.
+  Future<void> setEnergyFilter(String? level) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setEnergyFilter(level);
+  }
+}
+
+// ── Time Filter ────────────────────────────────────────────
+
+/// Watches the persisted time filter threshold in minutes.
+///
+/// Returns `null` (no filter / "Any") as default until a preference is stored.
+/// Used by engage providers to determine active time filtering.
+@riverpod
+Stream<int?> timeFilterMinutes(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchTimeFilterMinutes();
+}
+
+/// Notifier for time filter mutations.
+///
+/// Provides [setTimeFilterMinutes] to persist the user's selection.
+@riverpod
+class TimeFilterMutations extends _$TimeFilterMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the time filter threshold. Pass `null` for "Any".
+  Future<void> setTimeFilterMinutes(int? minutes) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setTimeFilterMinutes(minutes);
+  }
+}
+
+// ── Include No-Energy Toggle ────────────────────────────────
+
+/// Watches whether null-energy tasks pass through the energy filter.
+///
+/// Returns `true` (include) as default — tasks without energy always show.
+@riverpod
+Stream<bool> includeNoEnergy(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchIncludeNoEnergy();
+}
+
+/// Notifier for include-no-energy toggle mutations.
+@riverpod
+class IncludeNoEnergyMutations extends _$IncludeNoEnergyMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the include-no-energy toggle value.
+  Future<void> setIncludeNoEnergy({required bool include}) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setIncludeNoEnergy(include: include);
+  }
+}
+
+// ── Include Unestimated Toggle ──────────────────────────────
+
+/// Watches whether unestimated tasks pass through the time filter.
+///
+/// Returns `true` (include) as default — tasks without estimates always show.
+@riverpod
+Stream<bool> includeUnestimated(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchIncludeUnestimated();
+}
+
+/// Notifier for include-unestimated toggle mutations.
+@riverpod
+class IncludeUnestimatedMutations extends _$IncludeUnestimatedMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the include-unestimated toggle value.
+  Future<void> setIncludeUnestimated({required bool include}) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setIncludeUnestimated(include: include);
+  }
+}

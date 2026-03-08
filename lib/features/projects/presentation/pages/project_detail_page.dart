@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/theme/warmth_theme_extension.dart';
+import 'package:task_gtd/core/widgets/celebration_overlay.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/review/presentation/providers/project_health_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -31,12 +37,32 @@ class ProjectDetailPage extends ConsumerStatefulWidget {
 
 class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
   bool _isEditingName = false;
+  bool _hasAnimated = false;
   late TextEditingController _nameController;
+
+  /// Whether to show the project-complete celebration overlay (tier 2).
+  /// Only triggers on the transition from <100% to 100%, NOT on page load
+  /// when the project was already 100% complete.
+  bool _showCelebration = false;
+
+  /// Tracks whether initial progress data has been received.
+  /// Prevents celebrating on first load when project is already complete.
+  bool _hasReceivedInitialProgress = false;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController();
+  }
+
+  @override
+  void didUpdateWidget(ProjectDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.projectId != widget.projectId) {
+      _hasAnimated = false;
+      _showCelebration = false;
+      _hasReceivedInitialProgress = false;
+    }
   }
 
   @override
@@ -64,6 +90,63 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
     setState(() => _isEditingName = false);
   }
 
+  /// Builds the health status indicator below the progress bar.
+  ///
+  /// Shows a colored dot + descriptive text for stalled or needs_action
+  /// projects. Omits indicator entirely for healthy projects (clean look).
+  Widget _buildHealthIndicator(WidgetRef ref, ThemeData theme) {
+    final healthAsync =
+        ref.watch(projectHealthProvider(widget.projectId));
+
+    return healthAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (health) {
+        final status = health.healthStatus;
+
+        // Healthy projects: don't show anything (clean look)
+        if (status == 'healthy') return const SizedBox.shrink();
+
+        final Color dotColor;
+        final String label;
+
+        if (status == 'needs_action') {
+          dotColor = AppColors.warmCoral;
+          label = 'Needs next action';
+        } else {
+          // stalled
+          dotColor = AppColors.warning;
+          label = 'Stalled (${health.stalledDays}d)';
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(top: Spacing.sm),
+          child: Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: Spacing.xs),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: dotColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final projectAsync =
@@ -75,6 +158,34 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
     final progressAsync =
         ref.watch(projectProgressProvider(widget.projectId));
     final theme = Theme.of(context);
+
+    // Listen for progress transitions to detect project completion.
+    // Only triggers celebration on the moment progress hits 100%,
+    // NOT when page loads with an already-complete project.
+    ref.listen(
+      projectProgressProvider(widget.projectId),
+      (previous, next) {
+        final prevData = previous?.asData?.value;
+        final nextData = next.asData?.value;
+
+        if (nextData == null || nextData.total == 0) return;
+
+        // Mark that we've received progress data
+        if (!_hasReceivedInitialProgress) {
+          _hasReceivedInitialProgress = true;
+          return; // Skip first emission — don't celebrate on page load
+        }
+
+        final wasComplete = prevData != null &&
+            prevData.total > 0 &&
+            prevData.completed == prevData.total;
+        final isNowComplete = nextData.completed == nextData.total;
+
+        if (!wasComplete && isNowComplete) {
+          setState(() => _showCelebration = true);
+        }
+      },
+    );
 
     return projectAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -90,11 +201,11 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
           );
         }
 
-        return Column(
+        Widget content = Column(
           children: [
             // ── Header Section ──────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -139,7 +250,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                       ),
                     ),
 
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Spacing.sm),
 
                   // Progress bar
                   progressAsync.when(
@@ -169,7 +280,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                               minHeight: 4,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: Spacing.xs),
                           Text(
                             '${progress.completed} of ${progress.total} tasks complete',
                             style: theme.textTheme.bodySmall
@@ -182,7 +293,10 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                     },
                   ),
 
-                  const SizedBox(height: 16),
+                  // ── Health Indicator ───────────────────
+                  _buildHealthIndicator(ref, theme),
+
+                  const SizedBox(height: Spacing.lg),
 
                   // ── Next Action Card ─────────────────────
                   nextActionAsync.when(
@@ -198,29 +312,26 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                               project.pinnedNextActionId ==
                                   nextAction.id;
 
+                      final isDark = AppColors.isDark(context);
+                      final warmth = Theme.of(context).extension<WarmthTheme>()!;
+                      final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 16),
+                        margin: const EdgeInsets.only(bottom: Spacing.lg),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                          horizontal: Spacing.lg,
+                          vertical: Spacing.md,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: cardBg,
                           border: const Border(
                             left: BorderSide(
-                              color: AppColors.primary,
-                              width: 3,
+                              color: AppColors.warmAmber,
+                              width: 4,
                             ),
                           ),
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.divider
-                                  .withValues(alpha: 0.3),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(warmth.cardRadius),
+                          boxShadow: warmth.cardShadow,
                         ),
                         child: Row(
                           children: [
@@ -228,7 +339,7 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                               '⚡',
                               style: TextStyle(fontSize: 18),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: Spacing.sm),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment:
@@ -239,19 +350,21 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                                     style: theme
                                         .textTheme.labelSmall
                                         ?.copyWith(
-                                      color:
-                                          AppColors.textSecondary,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.textSecondary,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: Spacing.xs),
                                   Text(
                                     nextAction.title,
                                     style: theme
                                         .textTheme.bodyMedium
                                         ?.copyWith(
-                                      color:
-                                          AppColors.textPrimary,
+                                      color: isDark
+                                          ? AppColors.darkTextPrimary
+                                          : AppColors.textPrimary,
                                       fontWeight: FontWeight.w500,
                                     ),
                                     maxLines: 1,
@@ -270,8 +383,10 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                                         .push_pin_outlined,
                                 size: 18,
                                 color: isPinned
-                                    ? AppColors.primary
-                                    : AppColors.textHint,
+                                    ? AppColors.warmAmber
+                                    : isDark
+                                        ? AppColors.darkTextHint
+                                        : AppColors.textHint,
                               ),
                               tooltip: isPinned
                                   ? 'Unpin (auto-detect)'
@@ -312,11 +427,22 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                 ),
                 data: (tasks) {
                   if (tasks.isEmpty) {
-                    return const _ProjectEmptyState();
+                    return const EmptyStateView(
+                      icon: Icons.folder_open_rounded,
+                      title: 'No tasks in this project',
+                      subtitle: 'Add tasks to get started.',
+                    );
+                  }
+
+                  final shouldAnimate = !_hasAnimated;
+                  if (shouldAnimate) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _hasAnimated = true;
+                    });
                   }
 
                   return ReorderableListView.builder(
-                    padding: const EdgeInsets.only(bottom: 72),
+                    padding: const EdgeInsets.only(bottom: Spacing.xxxl),
                     itemCount: tasks.length,
                     buildDefaultDragHandles: false,
                     onReorder: (oldIndex, newIndex) {
@@ -355,14 +481,36 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                     },
                     itemBuilder: (context, index) {
                       final task = tasks[index];
-                      return _ProjectTaskRow(
+                      final row = _ProjectTaskRow(
                         key: ValueKey(task.id),
                         task: task,
                         dragIndex: index,
+                        rowIndex: index,
                         projectId: widget.projectId,
                         pinnedNextActionId:
                             project.pinnedNextActionId,
                       );
+
+                      if (shouldAnimate && index < 10) {
+                        return KeyedSubtree(
+                          key: ValueKey(task.id),
+                          child: row
+                              .animate()
+                              .fadeIn(
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              )
+                              .slideY(
+                                begin: 0.15,
+                                end: 0,
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              ),
+                        );
+                      }
+                      return row;
                     },
                   );
                 },
@@ -375,7 +523,11 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
               onAdd: (title, tokens) async {
                 final taskId = await ref
                     .read(taskMutationsProvider.notifier)
-                    .addTask(title);
+                    .addTask(
+                      title,
+                      energyLevel: tokens.energyLevel,
+                      estimatedMinutes: tokens.estimatedMinutes,
+                    );
                 await applyTokensToTask(
                   ref,
                   taskId: taskId,
@@ -386,6 +538,21 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
             ),
           ],
         );
+
+        // Wrap with celebration overlay when project just completed
+        if (_showCelebration) {
+          content = CelebrationOverlay(
+            tier: CelebrationTier.medium,
+            onComplete: () {
+              if (mounted) {
+                setState(() => _showCelebration = false);
+              }
+            },
+            child: content,
+          );
+        }
+
+        return content;
       },
     );
   }
@@ -400,6 +567,7 @@ class _ProjectTaskRow extends ConsumerWidget {
     required this.dragIndex,
     required this.projectId,
     this.pinnedNextActionId,
+    this.rowIndex = 0,
     super.key,
   });
 
@@ -407,6 +575,7 @@ class _ProjectTaskRow extends ConsumerWidget {
   final int dragIndex;
   final String projectId;
   final String? pinnedNextActionId;
+  final int rowIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -418,6 +587,7 @@ class _ProjectTaskRow extends ConsumerWidget {
           child: TaskRow(
             task: task,
             dragIndex: dragIndex,
+            rowIndex: rowIndex,
             onToggleComplete: (isCompleted) {
               final notifier =
                   ref.read(taskMutationsProvider.notifier);
@@ -461,10 +631,10 @@ class _ProjectTaskRow extends ConsumerWidget {
             }
           },
           iconSize: 16,
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(Spacing.sm),
           constraints: const BoxConstraints(
-            minWidth: 32,
-            minHeight: 32,
+            minWidth: Spacing.xxl,
+            minHeight: Spacing.xxl,
           ),
         ),
       ],
@@ -472,37 +642,4 @@ class _ProjectTaskRow extends ConsumerWidget {
   }
 }
 
-/// Empty state for the project task list.
-class _ProjectEmptyState extends StatelessWidget {
-  const _ProjectEmptyState();
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.folder_open_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'This project has no tasks yet',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Add some tasks to get started',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}

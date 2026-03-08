@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -32,6 +35,7 @@ class WaitingForPage extends ConsumerStatefulWidget {
 class _WaitingForPageState extends ConsumerState<WaitingForPage> {
   _SortColumn _sortColumn = _SortColumn.delegatedDate;
   bool _sortAscending = false; // Most recent first by default
+  bool _hasAnimated = false;
 
   void _onSort(_SortColumn column) {
     setState(() {
@@ -41,6 +45,8 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
         _sortColumn = column;
         _sortAscending = true;
       }
+      // Re-trigger stagger on sort change
+      _hasAnimated = false;
     });
   }
 
@@ -71,19 +77,22 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     final waitingAsync = ref.watch(waitingForTasksProvider);
 
     return Column(
       children: [
         // ── Section Header ──────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, Spacing.sm),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
               'Waiting For',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppColors.textPrimary,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -96,20 +105,36 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, stack) => Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(Spacing.xl),
                 child: Text(
                   'Something went wrong.\n$error',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.textSecondary,
+                  ),
                 ),
               ),
             ),
             data: (tasks) {
               if (tasks.isEmpty) {
-                return _EmptyState();
+                return const EmptyStateView(
+                  icon: Icons.hourglass_empty_rounded,
+                  title: 'Nothing waiting',
+                  subtitle: "Everything's in your hands.",
+                );
               }
 
               final sorted = _sortTasks(tasks);
+
+              final shouldAnimate = !_hasAnimated;
+              if (shouldAnimate) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _hasAnimated = true;
+                });
+              }
+
               return Column(
                 children: [
                   // ── Table Header ──────────────────────────
@@ -118,16 +143,15 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
                     sortAscending: _sortAscending,
                     onSort: _onSort,
                   ),
-                  const Divider(height: 1, color: AppColors.divider),
 
                   // ── Table Rows ────────────────────────────
                   Expanded(
                     child: ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 24),
+                      padding: const EdgeInsets.only(bottom: Spacing.xl),
                       itemCount: sorted.length,
                       itemBuilder: (context, index) {
                         final task = sorted[index];
-                        return _WaitingForRow(
+                        final row = _WaitingForRow(
                           task: task,
                           onTap: () {
                             ref
@@ -143,6 +167,24 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
                             _createFollowUpTask(task);
                           },
                         );
+
+                        if (shouldAnimate && index < 10) {
+                          return row
+                              .animate()
+                              .fadeIn(
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              )
+                              .slideY(
+                                begin: 0.15,
+                                end: 0,
+                                duration: 250.ms,
+                                curve: Curves.easeOut,
+                                delay: (index * 55).ms,
+                              );
+                        }
+                        return row;
                       },
                     ),
                   ),
@@ -163,7 +205,7 @@ class _WaitingForPageState extends ConsumerState<WaitingForPage> {
   }
 }
 
-/// Table header row with sortable column labels.
+/// Elegant table header with subtle background and clean typography.
 class _TableHeader extends StatelessWidget {
   const _TableHeader({
     required this.sortColumn,
@@ -177,9 +219,17 @@ class _TableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: AppColors.sidebarBackground.withValues(alpha: 0.5),
+      margin: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.sm),
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppColors.darkSurface.withValues(alpha: 0.6)
+            : AppColors.sidebarBackground.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
         children: [
           _SortableColumnHeader(
@@ -243,6 +293,11 @@ class _SortableColumnHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isActive = column == currentColumn;
+    final isDark = AppColors.isDark(context);
+    final activeColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final inactiveColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
 
     return Expanded(
       flex: flex,
@@ -250,19 +305,17 @@ class _SortableColumnHeader extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(4),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: Spacing.xs, horizontal: Spacing.xs),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                label,
+                label.toUpperCase(),
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                  color: isActive
-                      ? AppColors.textPrimary
-                      : AppColors.textSecondary,
-                  letterSpacing: 0.3,
+                  fontSize: 11,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                  color: isActive ? activeColor : inactiveColor,
+                  letterSpacing: 0.8,
                 ),
               ),
               if (isActive) ...[
@@ -271,8 +324,8 @@ class _SortableColumnHeader extends StatelessWidget {
                   ascending
                       ? Icons.arrow_upward_rounded
                       : Icons.arrow_downward_rounded,
-                  size: 14,
-                  color: AppColors.textPrimary,
+                  size: 13,
+                  color: activeColor,
                 ),
               ],
             ],
@@ -300,15 +353,22 @@ class _WaitingForRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = AppColors.isDark(context);
+    final textPrimary =
+        isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final textHint = isDark ? AppColors.darkTextHint : AppColors.textHint;
+    final dividerColor = isDark ? AppColors.darkDivider : AppColors.divider;
 
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.xxl, vertical: Spacing.md),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: AppColors.divider.withValues(alpha: 0.5),
+              color: dividerColor.withValues(alpha: 0.4),
             ),
           ),
         ),
@@ -318,11 +378,11 @@ class _WaitingForRow extends StatelessWidget {
             Expanded(
               flex: 3,
               child: Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: Spacing.sm),
                 child: Text(
                   task.title,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -334,23 +394,23 @@ class _WaitingForRow extends StatelessWidget {
             Expanded(
               flex: 2,
               child: Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: Spacing.sm),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.person_outline_rounded,
                       size: 14,
-                      color: AppColors.textHint.withValues(alpha: 0.7),
+                      color: textHint.withValues(alpha: 0.7),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: Spacing.xs),
                     Flexible(
                       child: Text(
-                        task.waitingForPerson ?? '—',
+                        task.waitingForPerson ?? '\u2014',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: task.waitingForPerson != null
-                              ? AppColors.textSecondary
-                              : AppColors.textHint,
+                              ? textSecondary
+                              : textHint,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -365,13 +425,13 @@ class _WaitingForRow extends StatelessWidget {
             Expanded(
               flex: 2,
               child: Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: Spacing.sm),
                 child: Text(
                   task.waitingForDate != null
                       ? _formatDate(task.waitingForDate!)
-                      : '—',
+                      : '\u2014',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -382,13 +442,13 @@ class _WaitingForRow extends StatelessWidget {
             Expanded(
               flex: 2,
               child: Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: Spacing.sm),
                 child: Text(
-                  task.dueDate != null ? _formatDate(task.dueDate!) : '—',
+                  task.dueDate != null ? _formatDate(task.dueDate!) : '\u2014',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: _isOverdue(task)
                         ? AppColors.overdue
-                        : AppColors.textSecondary,
+                        : textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -413,25 +473,25 @@ class _WaitingForRow extends StatelessWidget {
                       splashRadius: 16,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
-                        minWidth: 32,
-                        minHeight: 32,
+                        minWidth: Spacing.xxl,
+                        minHeight: Spacing.xxl,
                       ),
                     ),
                   ),
                   Tooltip(
                     message: 'Create follow-up task',
                     child: IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.reply_rounded,
                         size: 18,
-                        color: AppColors.textSecondary,
+                        color: textSecondary,
                       ),
                       onPressed: onFollowUp,
                       splashRadius: 16,
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(
-                        minWidth: 32,
-                        minHeight: 32,
+                        minWidth: Spacing.xxl,
+                        minHeight: Spacing.xxl,
                       ),
                     ),
                   ),
@@ -468,35 +528,4 @@ class _WaitingForRow extends StatelessWidget {
   }
 }
 
-/// Empty state for the Waiting For view.
-class _EmptyState extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.person_outline_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Nothing delegated',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'During clarify, route delegated items here with a person name.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+

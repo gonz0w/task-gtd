@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
+import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
@@ -42,6 +44,7 @@ class TaskRow extends ConsumerStatefulWidget {
     this.onTap,
     this.onDismissed,
     this.dragIndex,
+    this.rowIndex = 0,
     super.key,
   });
 
@@ -56,6 +59,9 @@ class TaskRow extends ConsumerStatefulWidget {
 
   /// Called when the row is swiped to dismiss (soft-delete).
   final VoidCallback? onDismissed;
+
+  /// Row index for alternating zebra stripe background.
+  final int rowIndex;
 
   /// Index for ReorderableListView drag handle. Null if not in a
   /// reorderable context.
@@ -134,13 +140,11 @@ class _TaskRowState extends ConsumerState<TaskRow>
     _completionController
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
-          // Animation done — fire the actual completion callback
+          // Animation done — fire the actual completion callback.
+          // Do NOT reset the controller or clear animation state here.
+          // The row stays off-screen (slid to the right) until the
+          // stream update removes this widget from the list.
           widget.onToggleComplete(true);
-          setState(() {
-            _isAnimatingCompletion = false;
-            _showStrikethrough = false;
-          });
-          _completionController.reset();
         }
       })
       // Show strikethrough after a short delay into the animation
@@ -205,15 +209,15 @@ class _TaskRowState extends ConsumerState<TaskRow>
                 delay: const Duration(milliseconds: 300),
                 feedback: Material(
                   elevation: 4,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(Spacing.sm),
                   color: AppColors.surface,
                   child: Opacity(
                     opacity: 0.85,
                     child: Container(
                       width: 250,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
+                        horizontal: Spacing.lg,
+                        vertical: Spacing.md,
                       ),
                       child: Text(
                         widget.task.title,
@@ -264,7 +268,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           : null,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
+        padding: const EdgeInsets.only(right: Spacing.lg + Spacing.xs),
         color: AppColors.overdue.withValues(alpha: 0.15),
         child: const Icon(
           Icons.delete_outline,
@@ -274,10 +278,14 @@ class _TaskRowState extends ConsumerState<TaskRow>
       child: AnimatedBuilder(
         animation: _flashAnimation,
         builder: (context, child) {
+          final isAlternate = widget.rowIndex.isOdd;
+          final altColor = isAlternate
+              ? AppColors.rowAlt(context)
+              : Colors.transparent;
           return Container(
             color: _isAnimatingCompletion
                 ? _flashAnimation.value
-                : Colors.transparent,
+                : altColor,
             child: child,
           );
         },
@@ -289,8 +297,8 @@ class _TaskRowState extends ConsumerState<TaskRow>
             onTap: widget.onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 8,
+                horizontal: Spacing.sm,
+                vertical: Spacing.sm,
               ),
             child: Row(
               children: [
@@ -301,7 +309,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     child: const MouseRegion(
                       cursor: SystemMouseCursors.grab,
                       child: Padding(
-                        padding: EdgeInsets.only(right: 4),
+                        padding: EdgeInsets.only(right: Spacing.xs),
                         child: Icon(
                           Icons.drag_indicator_rounded,
                           size: 18,
@@ -311,7 +319,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     ),
                   )
                 else
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
 
                 // ── Disclosure arrow ──────────────────────
                 if (_hasSubtasks)
@@ -322,7 +330,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                       });
                     },
                     child: Padding(
-                      padding: const EdgeInsets.only(right: 4),
+                      padding: const EdgeInsets.only(right: Spacing.xs),
                       child: AnimatedRotation(
                         turns: _isExpanded ? 0.25 : 0,
                         duration:
@@ -336,7 +344,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     ),
                   )
                 else
-                  const SizedBox(width: 22),
+                  const SizedBox(width: Spacing.xl - 2),
 
                 // ── Checkbox with scale animation ──────────
                 AnimatedBuilder(
@@ -358,7 +366,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: Spacing.md),
 
                 // ── Title + notes preview ─────────────────
                 Expanded(
@@ -370,7 +378,9 @@ class _TaskRowState extends ConsumerState<TaskRow>
                         widget.task.title,
                         style:
                             theme.textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textPrimary,
+                          color: AppColors.isDark(context)
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                           decoration: hasStrikethrough
                               ? TextDecoration.lineThrough
                               : null,
@@ -385,7 +395,9 @@ class _TaskRowState extends ConsumerState<TaskRow>
                             widget.task.notes,
                             style: theme.textTheme.bodySmall
                                 ?.copyWith(
-                              color: AppColors.textHint,
+                              color: AppColors.isDark(context)
+                                  ? AppColors.darkTextHint
+                                  : AppColors.textHint,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -403,7 +415,17 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     _EisenhowerInlineIcon(
                       task: widget.task,
                     ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: Spacing.xs + 2),
+
+                    // Energy level icon (cycles on tap)
+                    _EnergyInlineIcon(task: widget.task),
+                    const SizedBox(width: Spacing.xs + 2),
+
+                    // Time estimate badge (only shown when set)
+                    if (widget.task.estimatedMinutes != null) ...[
+                      _TimeEstimateBadge(minutes: widget.task.estimatedMinutes!),
+                      const SizedBox(width: Spacing.sm),
+                    ],
 
                     // Recurrence indicator
                     if (widget.task.recurrenceRule != null &&
@@ -413,7 +435,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                         size: 14,
                         color: AppColors.textSecondary,
                       ),
-                      const SizedBox(width: 3),
+                      const SizedBox(width: Spacing.xs - 1),
                       Text(
                         RecurrenceDisplay.toHumanReadable(
                           widget.task.recurrenceRule!,
@@ -424,7 +446,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                           fontSize: 11,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Spacing.sm),
                     ],
 
                     // Subtask count badge
@@ -438,7 +460,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
                           fontSize: 12,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Spacing.sm),
                     ],
 
                     // Due date badge
@@ -482,7 +504,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.edit_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Edit'),
             ],
           ),
@@ -492,7 +514,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: const Row(
             children: [
               Icon(Icons.drive_file_move_outlined, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Expanded(child: Text('Move to')),
               Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
             ],
@@ -512,7 +534,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Delete', style: TextStyle(color: AppColors.overdue)),
             ],
           ),
@@ -549,7 +571,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Next Action'),
             ],
           ),
@@ -559,7 +581,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
               child: Row(
                 children: [
                   const Icon(Icons.folder_rounded, size: 18, color: AppColors.textSecondary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(
                       project.name,
@@ -575,7 +597,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Someday/Maybe'),
             ],
           ),
@@ -585,7 +607,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.hourglass_empty_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Waiting For'),
             ],
           ),
@@ -596,7 +618,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
           child: Row(
             children: [
               Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
-              SizedBox(width: 8),
+              SizedBox(width: Spacing.sm),
               Text('Trash', style: TextStyle(color: AppColors.overdue)),
             ],
           ),
@@ -663,7 +685,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
               child: Row(
                 children: [
                   const Icon(Icons.place_rounded, size: 18, color: AppColors.textSecondary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
                   Text('@${ctx.name}'),
                 ],
               ),
@@ -762,7 +784,7 @@ class _EisenhowerInlineIcon extends ConsumerWidget {
     return Tooltip(
       message: quadrant.label,
       child: InkWell(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(Spacing.xs),
         onTap: () {
           final next = quadrant.next;
           ref
@@ -782,6 +804,120 @@ class _EisenhowerInlineIcon extends ConsumerWidget {
   }
 }
 
+/// Inline energy level icon that cycles through levels on tap.
+///
+/// Shows a lightning bolt (14px) with color indicating level.
+/// When energy is null (unset), shows a faded ghost bolt to signal
+/// the field exists and can be set. Tapping cycles:
+/// null → High → Medium → Low → null.
+class _EnergyInlineIcon extends ConsumerWidget {
+  const _EnergyInlineIcon({required this.task});
+
+  final TaskModel task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final energy = EnergyLevel.fromString(task.energyLevel);
+    final isDark = AppColors.isDark(context);
+
+    // Determine display properties
+    const icon = Icons.bolt_rounded;
+    final Color color;
+    final String tooltip;
+    final double opacity;
+
+    if (energy != null) {
+      color = energy.effectiveColor(context);
+      tooltip = energy.label;
+      opacity = 1.0;
+    } else {
+      // Ghost bolt for unset energy
+      color = isDark ? AppColors.darkTextHint : AppColors.textHint;
+      tooltip = 'Set energy level';
+      opacity = 0.5;
+    }
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Spacing.xs),
+        onTap: () {
+          // Cycle: null → high → medium → low → null
+          final String? nextValue;
+          if (energy == null) {
+            nextValue = EnergyLevel.high.dbValue;
+          } else if (energy == EnergyLevel.low) {
+            nextValue = null; // cycle back to unset
+          } else {
+            nextValue = energy.next.dbValue;
+          }
+          ref
+              .read(taskDetailMutationsProvider(task.id).notifier)
+              .updateEnergyLevel(nextValue);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Opacity(
+            opacity: opacity,
+            child: Icon(
+              icon,
+              size: 14, // Slightly smaller than Eisenhower (16px)
+              color: color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small muted pill badge showing the time estimate.
+///
+/// Displays formatted time text (e.g., "15m", "1h", "2h") in a
+/// compact rounded container. Only rendered when estimatedMinutes
+/// is non-null.
+class _TimeEstimateBadge extends StatelessWidget {
+  const _TimeEstimateBadge({required this.minutes});
+
+  final int minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.xs + 2,
+        vertical: 1,
+      ),
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppColors.darkTextHint.withValues(alpha: 0.15)
+            : AppColors.textHint.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(Spacing.xs + 2),
+      ),
+      child: Text(
+        _formatMinutes(minutes),
+        style: TextStyle(
+          fontSize: 11,
+          color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
+  static String _formatMinutes(int minutes) {
+    if (minutes >= 60) {
+      final hours = minutes ~/ 60;
+      final mins = minutes % 60;
+      if (mins == 0) return '${hours}h';
+      return '${hours}h${mins}m';
+    }
+    return '${minutes}m';
+  }
+}
+
 /// Inline subtask list shown when a task row is expanded.
 ///
 /// Displays indented subtask rows with checkboxes beneath the parent task.
@@ -796,8 +932,8 @@ class _InlineSubtaskList extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return subtasksAsync.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.only(left: 56, top: 4, bottom: 4),
+      loading: () => Padding(
+        padding: EdgeInsets.only(left: 56, top: Spacing.xs, bottom: Spacing.xs),
         child: SizedBox(
           height: 16,
           width: 16,
@@ -809,12 +945,12 @@ class _InlineSubtaskList extends ConsumerWidget {
         if (subtasks.isEmpty) return const SizedBox.shrink();
 
         return Padding(
-          padding: const EdgeInsets.only(left: 56),
+          padding: EdgeInsets.only(left: Spacing.xxxl + Spacing.sm),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: subtasks.map((subtask) {
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
+                padding: EdgeInsets.symmetric(vertical: 2),
                 child: Row(
                   children: [
                     SizedBox(
@@ -837,13 +973,15 @@ class _InlineSubtaskList extends ConsumerWidget {
                         },
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: Text(
                         subtask.title,
                         style:
                             theme.textTheme.bodySmall?.copyWith(
-                          color: AppColors.textPrimary,
+                          color: AppColors.isDark(context)
+                              ? AppColors.darkTextPrimary
+                              : AppColors.textPrimary,
                           decoration: subtask.isCompleted
                               ? TextDecoration.lineThrough
                               : null,
@@ -855,8 +993,8 @@ class _InlineSubtaskList extends ConsumerWidget {
                     if (subtask.dueDate != null)
                       Padding(
                         padding: const EdgeInsets.only(
-                          left: 8,
-                          right: 16,
+                          left: Spacing.sm,
+                          right: Spacing.lg,
                         ),
                         child: Text(
                           _formatSubtaskDueDate(

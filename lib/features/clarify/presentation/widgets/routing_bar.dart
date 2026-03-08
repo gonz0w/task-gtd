@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/tasks/data/task_repository.dart';
+import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 
 /// Single row of all GTD routing destinations.
 ///
@@ -44,6 +47,12 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
   /// For Project search: the text controller.
   final _projectSearchController = TextEditingController();
 
+  /// Optional energy level to set during routing.
+  String? _selectedEnergyLevel;
+
+  /// Optional time estimate to set during routing.
+  int? _selectedEstimatedMinutes;
+
   @override
   void dispose() {
     _waitingForController.dispose();
@@ -57,6 +66,8 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
       _selectedProjectId = null;
       _projectSearchController.clear();
       _waitingForController.clear();
+      _selectedEnergyLevel = null;
+      _selectedEstimatedMinutes = null;
     });
 
     // Direct routing for destinations that don't require context
@@ -71,8 +82,8 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
       case _RoutingDestination.project:
       case _RoutingDestination.waitingFor:
         break; // Show context picker / additional fields
-    }
   }
+}
 
   Future<void> _routeSomeday() async {
     final notifier = ref.read(clarifyMutationsProvider.notifier);
@@ -120,7 +131,29 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
         break;
     }
 
+    // Apply energy/time if set during routing
+    await _applyEnergyTime();
+
     widget.onRouted();
+  }
+
+  /// Applies optional energy level and time estimate to the task being routed.
+  Future<void> _applyEnergyTime() async {
+    if (_selectedEnergyLevel == null && _selectedEstimatedMinutes == null) {
+      return;
+    }
+
+    final repo = ref.read(taskRepositoryProvider);
+    final taskStream = repo.watchTaskById(widget.taskId);
+    final task = await taskStream.first;
+    if (task == null) return;
+
+    await repo.updateTask(
+      task.copyWith(
+        energyLevel: _selectedEnergyLevel ?? task.energyLevel,
+        estimatedMinutes: _selectedEstimatedMinutes ?? task.estimatedMinutes,
+      ),
+    );
   }
 
   @override
@@ -133,8 +166,8 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
           children: [
             // ── Destination buttons row ─────────────────────
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: Spacing.sm,
+              runSpacing: Spacing.sm,
               alignment: WrapAlignment.center,
               children: [
                 _DestinationButton(
@@ -190,7 +223,7 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
 
             // ── Project picker (if Project selected) ────────
             if (_selectedDestination == _RoutingDestination.project) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: Spacing.lg),
               _ProjectPicker(
                 searchController: _projectSearchController,
                 selectedProjectId: _selectedProjectId,
@@ -202,7 +235,7 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
 
             // ── Waiting For person field ────────────────────
             if (_selectedDestination == _RoutingDestination.waitingFor) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: Spacing.lg),
               _WaitingForField(
                 controller: _waitingForController,
                 onSubmitted: () {
@@ -220,15 +253,40 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
               ),
             ],
 
+            // ── Energy / Time chips (for actionable destinations) ─
+            if (_showOrganizeFields) ...[
+              const SizedBox(height: Spacing.md),
+              _CompactEnergyChips(
+                selectedLevel: _selectedEnergyLevel,
+                onChanged: (level) =>
+                    setState(() => _selectedEnergyLevel = level),
+              ),
+              const SizedBox(height: Spacing.sm),
+              _CompactTimeChips(
+                selectedMinutes: _selectedEstimatedMinutes,
+                onChanged: (minutes) =>
+                    setState(() => _selectedEstimatedMinutes = minutes),
+              ),
+            ],
+
             // ── Context picker (for actionable destinations) ─
             if (_needsContext) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: Spacing.lg),
               _ContextPicker(onContextSelected: _routeWithContext),
             ],
           ],
         ),
       ),
     );
+  }
+
+  /// Whether to show optional energy/time organize fields.
+  ///
+  /// Shown for actionable destinations (Next Action, Project) where
+  /// the user is organizing the task for execution.
+  bool get _showOrganizeFields {
+    return _selectedDestination == _RoutingDestination.nextAction ||
+        _selectedDestination == _RoutingDestination.project;
   }
 
   /// Whether the current destination requires a context picker.
@@ -270,19 +328,24 @@ class _DestinationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return OutlinedButton.icon(
       onPressed: onTap,
       icon: Icon(icon, size: 18),
       label: Text(label),
       style: OutlinedButton.styleFrom(
-        foregroundColor: isSelected ? AppColors.primary : AppColors.textPrimary,
+        foregroundColor: isSelected
+            ? AppColors.primary
+            : (isDark ? AppColors.darkTextPrimary : AppColors.textPrimary),
         side: BorderSide(
-          color: isSelected ? AppColors.primary : AppColors.border,
+          color: isSelected
+              ? AppColors.primary
+              : (isDark ? AppColors.darkBorder : AppColors.border),
           width: isSelected ? 2 : 1,
         ),
         backgroundColor:
             isSelected ? AppColors.primary.withValues(alpha: 0.08) : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.md),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
         ),
@@ -349,15 +412,19 @@ class _ProjectPickerState extends ConsumerState<_ProjectPicker> {
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(
+                    color: AppColors.isDark(context)
+                        ? AppColors.darkBorder
+                        : AppColors.border,
+                  ),
                 ),
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+                  horizontal: Spacing.lg,
+                  vertical: Spacing.md,
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Spacing.sm),
             _ProjectList(
               projects: projects,
               searchQuery: widget.searchController.text,
@@ -396,6 +463,7 @@ class _ProjectList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     final query = searchQuery.toLowerCase().trim();
     final filtered = query.isEmpty
         ? projects
@@ -418,15 +486,20 @@ class _ProjectList extends StatelessWidget {
               leading: Icon(
                 Icons.folder_rounded,
                 size: 18,
-                color:
-                    isSelected ? AppColors.primary : AppColors.textSecondary,
+                color: isSelected
+                    ? AppColors.primary
+                    : (isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.textSecondary),
               ),
               title: Text(
                 project.name,
                 style: TextStyle(
                   color: isSelected
                       ? AppColors.primary
-                      : AppColors.textPrimary,
+                      : (isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary),
                   fontWeight:
                       isSelected ? FontWeight.w600 : FontWeight.w400,
                 ),
@@ -488,24 +561,28 @@ class _WaitingForField extends StatelessWidget {
               prefixIcon: const Icon(Icons.person_outline_rounded, size: 20),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(
+                  color: AppColors.isDark(context)
+                      ? AppColors.darkBorder
+                      : AppColors.border,
+                ),
               ),
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
+                horizontal: Spacing.lg,
+                vertical: Spacing.md,
               ),
             ),
             onSubmitted: (_) => onSubmitted(),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: Spacing.sm),
         FilledButton(
           onPressed: onSubmitted,
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.primary,
             padding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 14,
+              horizontal: Spacing.xl,
+              vertical: Spacing.md,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -513,6 +590,176 @@ class _WaitingForField extends StatelessWidget {
           ),
           child: const Text('Delegate'),
         ),
+      ],
+    );
+  }
+}
+
+/// Compact energy level chips for the routing bar organize step.
+class _CompactEnergyChips extends StatelessWidget {
+  const _CompactEnergyChips({
+    required this.selectedLevel,
+    required this.onChanged,
+  });
+
+  final String? selectedLevel;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    return Row(
+      children: [
+        Icon(Icons.bolt_rounded,
+            size: 14,
+            color:
+                isDark ? AppColors.darkTextSecondary : AppColors.textSecondary),
+        const SizedBox(width: Spacing.xs),
+        Text('Energy',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
+            )),
+        const SizedBox(width: Spacing.sm),
+        ...EnergyLevel.values.map((level) {
+          final isSelected = selectedLevel == level.dbValue;
+          final color = isDark ? level.darkColor : level.color;
+          return Padding(
+            padding: const EdgeInsets.only(right: Spacing.xs),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => onChanged(isSelected ? null : level.dbValue),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: Spacing.sm, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? color.withValues(alpha: 0.18)
+                      : Colors.transparent,
+                  border: Border.all(
+                    color: isSelected
+                        ? color.withValues(alpha: 0.5)
+                        : (isDark
+                            ? AppColors.darkDivider
+                            : AppColors.divider),
+                  ),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(level.shortLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isSelected
+                          ? color
+                          : (isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.textSecondary),
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.w400,
+                    )),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+}
+
+/// Compact time estimate chips for the routing bar organize step.
+class _CompactTimeChips extends StatelessWidget {
+  const _CompactTimeChips({
+    required this.selectedMinutes,
+    required this.onChanged,
+  });
+
+  final int? selectedMinutes;
+  final ValueChanged<int?> onChanged;
+
+  /// Wraps a time chip in a [Tooltip] only for the 2h preset.
+  static Widget _wrapTimeChipTooltip({
+    required int minutes,
+    required Widget child,
+  }) {
+    if (minutes == 120) {
+      return Tooltip(
+        message: 'Tasks over 2 hours should be broken down further',
+        child: child,
+      );
+    }
+    return child;
+  }
+
+  static const _presets = [
+    (5, '5m'),
+    (15, '15m'),
+    (30, '30m'),
+    (60, '1h'),
+    (120, '2h'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    return Row(
+      children: [
+        Icon(Icons.timer_outlined,
+            size: 14,
+            color:
+                isDark ? AppColors.darkTextSecondary : AppColors.textSecondary),
+        const SizedBox(width: Spacing.xs),
+        Text('Time',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
+            )),
+        const SizedBox(width: Spacing.sm),
+        ..._presets.map((preset) {
+          final isSelected = selectedMinutes == preset.$1;
+          return Padding(
+            padding: const EdgeInsets.only(right: Spacing.xs),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => onChanged(isSelected ? null : preset.$1),
+              child: _wrapTimeChipTooltip(
+                minutes: preset.$1,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: Spacing.sm, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primary.withValues(alpha: 0.15)
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.primary.withValues(alpha: 0.5)
+                          : (isDark
+                              ? AppColors.darkDivider
+                              : AppColors.divider),
+                    ),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(preset.$2,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isSelected
+                            ? AppColors.primary
+                            : (isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.textSecondary),
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w400,
+                      )),
+                ),
+              ),
+            ),
+          );
+        }),
       ],
     );
   }
@@ -529,20 +776,21 @@ class _ContextPicker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = AppColors.isDark(context);
     final contextsAsync = ref.watch(contextListProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Assign a context:',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: AppColors.textSecondary,
+            color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Spacing.sm),
         contextsAsync.when(
           loading: () => const SizedBox(
             height: 40,
@@ -554,25 +802,27 @@ class _ContextPicker extends ConsumerWidget {
           ),
           data: (contexts) {
             if (contexts.isEmpty) {
-              return const Text(
+              return Text(
                 'No contexts yet. Create one in Settings > Contexts.',
                 style: TextStyle(
-                  color: AppColors.textHint,
+                  color: isDark ? AppColors.darkTextHint : AppColors.textHint,
                   fontSize: 13,
                 ),
               );
             }
 
             return Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: Spacing.sm,
+              runSpacing: Spacing.sm,
               children: contexts.map((ctx) {
                 return ActionChip(
                   avatar: const Icon(Icons.place_rounded, size: 16),
                   label: Text('@${ctx.name}'),
                   onPressed: () => onContextSelected(ctx.id),
-                  backgroundColor: AppColors.surface,
-                  side: const BorderSide(color: AppColors.border),
+                  backgroundColor:
+                      isDark ? AppColors.darkSurface : AppColors.surface,
+                  side: BorderSide(
+                      color: isDark ? AppColors.darkBorder : AppColors.border),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),

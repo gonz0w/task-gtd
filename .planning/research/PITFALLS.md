@@ -1,513 +1,374 @@
-# Pitfalls Research
+# Domain Pitfalls
 
-**Domain:** GTD Desktop Task Manager with AI (Flutter, local-first sync, LLM integration)
-**Researched:** 2026-03-06
-**Confidence:** MEDIUM-HIGH (strong evidence for Flutter desktop, iCloud sync, GTD UX, and LLM integration pitfalls; MEDIUM for VectorDB-in-desktop which is a newer pattern)
-
-<pitfalls_compact>
-**Top pitfalls by severity:**
-1. **iCloud file sync is fundamentally unreliable** — an academic paper ("Why iCloud Fails", arxiv 2602.19433) documents it as a category mistake in distributed computing; Obsidian, Logseq, Joplin all have open issues with data loss via iCloud sync. Build CRDT-based conflict resolution from day one, not as an afterthought.
-2. **Flutter Linux desktop is the least mature platform** — segfaults in libflutter_linux_gtk.so, X11 freezes on startup, blank windows, app freezes on bleeding-edge Ubuntu. Budget 30%+ extra QA time for Linux.
-3. **GTD apps fail when they expose methodology instead of workflow** — over-complicating contexts, vague next actions ("work on X"), skipping weekly review, zombie someday/maybe lists. The #1 GTD killer is eroded trust in the system.
-4. **AI task breakdown will hallucinate subtasks** — LLMs produce plausible but incorrect decompositions. Users who trust AI-generated subtasks without review will end up doing wrong work. Must be "suggest, not commit."
-5. **SQLite + VectorDB bloat** — sqlite-vec doesn't shrink on VACUUM after deletions (open issue #220); a user's DB grew to 3.7GB with only 80K rows of 1024-dim vectors. Segfaults reported on insert (issue #245). This extension is not yet production-hardened.
-6. **Eisenhower + GTD hybrid creates cognitive overload** — users must understand contexts AND quadrants. If the UI doesn't hide this complexity, it becomes a "methodology tax" that drives users to simpler apps.
-7. **LLM API latency blocks UI** — cloud API round-trips of 300ms-2s will freeze Flutter UI if not handled in background isolates. Ollama local models need 8GB+ VRAM for usable response times.
-</pitfalls_compact>
+**Domain:** Adding energy levels, time estimates, habit tracking, focus mode, settings consolidation, and UX polish to an existing Flutter desktop GTD app (TaskGTD v1.2)
+**Researched:** 2026-03-08
+**Confidence:** HIGH (based on codebase analysis of database schema, sync engine, task model, settings architecture, undo system, existing migration patterns, and prior milestone verification reports)
 
 ---
 
 ## Critical Pitfalls
 
-### CP-1: iCloud File Sync Is Architecturally Broken for App Data
+Mistakes that cause data loss, sync corruption, or rewrites.
 
-**What goes wrong:** iCloud Drive presents a filesystem interface but implements cloud sync semantics that violate POSIX assumptions. Files can be evicted (removed locally without notice on iOS/macOS), writes can be silently dropped during conflicts, and there is no transactional guarantee across multiple files.
+### Pitfall 1: drift_crdt Schema Migration Breaks Sync Between Devices on Different Versions
 
-**Why it happens:** iCloud is designed for documents (photos, Pages files), not structured application data that spans multiple files with referential integrity. An academic paper (Borrill, "Why iCloud Fails", arxiv 2602.19433v2, Feb 2026) formally documents this as a "Category Mistake" — applying file-sync semantics to what requires database-level consistency.
+**What goes wrong:** Adding `energyLevel` and `timeEstimate` columns to the `tasks` table creates a schema version mismatch. Device A upgrades to schema v7 and starts writing rows with the new columns. Device B is still on v6. The `ChangesetEngine` uses raw `SELECT * FROM tasks` and raw `INSERT INTO tasks` with dynamic column lists (see `changeset_engine.dart:199`). When Device B receives a changeset containing columns it doesn't have (`energy_level`, `time_estimate`), the `INSERT` statement fails because the column doesn't exist in the v6 schema.
 
-**Evidence:**
-- Obsidian users report iCloud sync losing entries on non-iOS platforms (logseq/logseq#10499)
-- Obsidian LiveSync documents corruption during sync that breaks plugin files locally AND in remote DB (vrtmrz/obsidian-livesync#553)
-- Joplin sync fails on desktop with conflict errors in sync_time metadata (laurent22/joplin#12777)
-- Developer Carlo Zottmann's deep dive (Sep 2025) concludes his one-word answer for "Can I use iCloud sync?" is "Don't"
-- MoldStud research: 61% of iCloud sync conflict reports trace to incorrect timestamp handling from clock drift; 30% of connection drops come from aggressive retry loops
+**Why it happens:** The existing `ChangesetEngine._insertRow()` and `_updateRow()` methods build SQL dynamically from all keys in the incoming changeset row map. They don't filter out unknown columns. The `_tableOrder` list is hardcoded but the column handling is not defensive. This was never a problem before because both devices ran the same app version — but with v1.2 rolling out, there will be a window where devices are on different schema versions.
 
-**Consequences:**
-- User data loss (tasks disappear between devices)
-- Corrupted database files requiring manual recovery
-- Silent data divergence (different task states on different machines, no error shown)
+**Consequences:** Sync between devices on different schema versions silently fails or throws exceptions. If both devices have been making changes, one device's data is lost. The periodic sync (every 30s) will repeatedly fail, exhausting error handling.
 
 **Prevention:**
-1. **Never store a single SQLite file via iCloud** — atomic multi-file writes are not guaranteed
-2. **Use CRDT-based data format** from the start — each task/project as a separate CRDT document that can merge independently
-3. **Design for the "split-brain" scenario** — two devices editing the same task offline must always converge to a valid state
-4. **Implement conflict detection UI** — when conflicts can't auto-merge, show them to the user immediately, don't silently pick a winner
-5. **Treat iCloud as one sync backend, not the architecture** — the sync layer must be backend-agnostic (iCloud, Syncthing, manual folder sync)
+1. Make `ChangesetEngine._insertRow()` and `_updateRow()` filter incoming row keys against the actual table columns (query `PRAGMA table_info(tableName)` on first use, cache the result). Unknown columns should be silently ignored.
+2. New columns MUST have defaults or be nullable. Never add a non-nullable column without a default to a CRDT-synced table.
+3. Test the exact scenario: v6 DB receives changeset from v7 DB, and vice versa.
+4. Consider adding a `schemaVersion` field to the changeset JSON envelope so receiving nodes can log warnings about version mismatches.
 
-**Detection (warning signs):**
-- Tasks appearing/disappearing intermittently
-- "Last modified" timestamps jumping backwards
-- Database size growing unexpectedly (duplicate records from failed merges)
+**Detection:** Integration tests that create two databases at different schema versions and sync between them. Monitor sync error logs for `SqliteException` during merge.
 
-**Confidence:** HIGH — documented extensively across multiple apps and academic research
+**Phase to address:** First phase (schema migration) — must be solved before any new columns are added.
+
+**Confidence:** HIGH — verified by reading `changeset_engine.dart` lines 195-228, confirmed the raw SQL dynamic column pattern.
 
 ---
 
-### CP-2: Flutter Linux Desktop Stability
+### Pitfall 2: Adding Columns to CRDT Tables Without Coordinating with drift_crdt Query Hijacking
 
-**What goes wrong:** Flutter Linux apps crash, freeze, or render blank windows. Issues are disproportionately concentrated on Linux compared to macOS or Windows.
+**What goes wrong:** The `drift_crdt` package "hijacks" SQL queries to manage CRDT functions (from drift_crdt docs: "At the moment migrations are not supported. This is because the CRDT implementation hijacks the SQL queries and modifies them to manage the CRDT functions"). Standard `m.addColumn()` in the Drift migration strategy may not work correctly because drift_crdt intercepts and modifies the SQL statements.
 
-**Why it happens:** Flutter desktop entered "stable" but Linux has the most display server fragmentation (X11, Wayland, XWayland). The Impeller rendering engine is mature on iOS/Android but Linux GPU driver compatibility varies wildly. The flutter/flutter issue tracker has multiple P2/P3 open issues for Linux crashes.
+**Why it happens:** The project uses `drift_crdt` from a git ref (`Jei-sKappa/drift_crdt` main branch). This is a community package with explicit documentation stating migrations are not supported out-of-the-box. However, the existing codebase has successfully added columns 5 times (schema v1→v6), using plain `m.addColumn()` in the `onUpgrade` callback — so the project has a proven working pattern.
 
-**Evidence:**
-- flutter/flutter#169470: App freezes/crashes on startup running on X11
-- flutter/flutter#170937: Linux desktop window is blank
-- flutter/flutter#178977: Segfault in libflutter_linux_gtk.so on Ubuntu 24.04 (stack memory exhaustion), labeled P2
-- flutter/flutter#180729: Frequent app freezes on bleeding-edge Ubuntu 25.10, labeled P2
-- flutter/flutter#180614: Build failures when Flutter is installed via snap on Fedora/non-Ubuntu distros
-- State of Flutter 2026 report: Impeller is default on iOS and Android API 29+, but **Skia remains on Linux** (and web)
-
-**Consequences:**
-- Users on certain Linux distros/GPU combos can't launch the app at all
-- Random crashes lose unsaved work
-- Snap-based distribution creates additional compatibility issues on non-Ubuntu distros
+**Consequences:** If the pattern diverges (e.g., using step-by-step migrations instead of the existing raw pattern, or trying `m.alterTable()` for something more complex), the CRDT interceptor may fail silently. Data written to new columns on one device doesn't propagate to other devices.
 
 **Prevention:**
-1. **Test on at least 3 Linux distros** (Ubuntu LTS, Fedora, Arch) with both X11 and Wayland from the first build
-2. **Don't distribute via Snap alone** — offer AppImage or Flatpak as alternatives for non-Ubuntu users
-3. **Pin Flutter version carefully** — some releases introduce regressions on Linux; don't chase latest
-4. **Implement crash recovery** — auto-save state on every meaningful change so crashes don't lose work
-5. **Add startup diagnostics** — detect display server, GPU driver, and log for support
+1. Follow the EXACT same pattern used in existing migrations (see `database.dart:64-97`). Use `m.addColumn(tasks, tasks.newColumn)` directly in the `if (from < N)` block.
+2. New columns should be **nullable with defaults** to match the CrdtColumns mixin behavior. The existing pattern (e.g., `eisenhowerQuadrant` added in v3→v4) uses `text().withDefault(const Constant('q2')).nullable()()` — follow this exactly for `energyLevel` and `timeEstimate`.
+3. After migration, verify the column appears in `SELECT * FROM tasks` output AND that the CRDT `modified` timestamp updates when the new column is changed.
+4. Run the existing sync integration tests after adding columns to verify round-trip behavior.
 
-**Detection:**
-- Crash reports from Linux-only users
-- "Blank screen on launch" reports
-- Segfaults in libflutter_linux_gtk.so in crash logs
+**Detection:** Write a migration test that: (a) creates a v6 database, (b) runs migration to v7, (c) inserts a task with new fields, (d) exports changeset, (e) verifies new fields appear in exported JSON.
 
-**Confidence:** HIGH — well-documented in Flutter issue tracker with P2 priority labels
+**Phase to address:** First phase (schema migration).
+
+**Confidence:** HIGH — drift_crdt docs explicitly warn about migration limitations; project has a proven workaround that has worked 5 times.
 
 ---
 
-### CP-3: GTD Apps Fail When Users Stop Trusting the System
+### Pitfall 3: Habit Streak Data Lost Across Recurring Task Completions
 
-**What goes wrong:** Users set up GTD with enthusiasm, experience clarity for 1-2 weeks, then slowly abandon the system as lists become stale and overwhelming. The app gets blamed, but the real failure is that the app didn't make GTD maintenance frictionless.
+**What goes wrong:** The existing `completeRecurringTask()` in `task_repository.dart` creates a NEW task with a new UUIDv7 ID when completing a recurring task. If habit/streak data is stored on the task row (e.g., `currentStreak`, `longestStreak`, `lastCompletedDate`), the streak counter resets to zero on every completion because the new task instance is a fresh row with no historical connection to the completed one.
 
-**Why it happens:** Five predictable GTD killers (per community research and the GTD methodology community):
-1. **Leaky Capture** — if capture isn't instant and universal, items slip through and trust erodes
-2. **Fake Next Actions** — "Work on API integration" isn't a next action. If the app accepts vague tasks without nudging toward specificity, the list becomes unusable
-3. **Over-Complicated Organization** — too many contexts, tags, and folders create decision paralysis during the Organize phase
-4. **Zombie Someday/Maybe** — items accumulate and never get reviewed, creating a guilt-inducing graveyard
-5. **Skipped Weekly Reviews** — 78% of people who do weekly reviews consider themselves successful GTD practitioners vs only 12% who skip them (survey of 127 GTD users)
+**Why it happens:** The recurring task model creates a chain of completed→new instances. Each completed instance has a unique ID. There's no concept of a "habit identity" that persists across completions. See `task_repository.dart:251-326` — the new task copies title, notes, recurrence rule, project, context, status, and notesFormat, but any habit-specific fields would need to be explicitly carried forward AND the streak would need to survive the identity boundary.
 
-**Evidence:**
-- "Why GTD Fails" (smartremotegigs.com, Jan 2026): "Each mistake erodes trust. Once you stop trusting the system, you stop using it."
-- r/gtd post (Mar 2025, 24 upvotes): Argues most GTD apps fail by not organizing by Area of Focus, causing context-switching overhead
-- GTD Episode #321 (gettingthingsdone.com, Jul 2025): Eric Mack's 5 principles of productivity software design emphasize the app must reduce friction, not add methodology tax
-- "Why All-in-One Productivity Apps Keep Failing" (journalit.app, Feb 2026): "The app wasn't built to hold what you're describing" — the gap between methodology theory and app UX
-- Asian Efficiency: The #1 mistake new GTD users make is treating it as a rigid system rather than adapting it
-
-**Consequences:**
-- Users churn within weeks/months
-- App gets negative reviews ("too complicated", "I gave up on it")
-- The GTD methodology gets blamed instead of the implementation
+**Consequences:** Users see their 30-day streak reset to 0 every time they check off a habit. This is the most user-visible and frustrating bug possible for a habit tracking feature. The "chain" psychology that makes habit tracking motivating is destroyed.
 
 **Prevention:**
-1. **Make capture zero-friction** — global hotkey, always-visible quick-add, paste-and-parse. If capture takes more than 2 seconds, it won't happen
-2. **Nudge toward actionable next actions** — AI can help: "This looks like a project, not a task. What's the first physical step?"
-3. **Limit initial contexts** — start with 3-5 default contexts (e.g., @computer, @phone, @errands, @home, @office), let power users add more
-4. **Build the Weekly Review into the app** — guided, time-boxed (45 min), with automated staleness detection
-5. **AI review assistant is critical, not optional** — flag stale tasks, suggest archival, detect items that haven't moved
+1. **Do NOT store streak data on the task row.** Create a separate `habit_completions` table that records completion timestamps keyed by a stable habit identifier.
+2. The stable identifier options: (a) add a `habitId` field to tasks that persists across recurring completions — the `completeRecurringTask()` method copies this to the new instance, OR (b) use a separate `habits` table with its own ID, linked to the current active task instance.
+3. Streak calculation should be **computed from completion history**, not stored as a counter. Compute current streak = count consecutive days with a completion entry, working backwards from today. This is resilient to timezone changes, out-of-order syncs, and data repair.
+4. The `completeRecurringTask()` method must record a completion entry in the habit table BEFORE creating the new task instance.
+5. Research finding: Multiple sources (Duolingo, Jerry Seinfeld method) agree that streaks should use date-based history, not a simple counter, to handle edge cases (timezone changes, multiple completions per day, late-night logging).
 
-**Detection:**
-- Inbox items older than 48 hours (capture is broken)
-- Tasks without a clear next action verb
-- Weekly review hasn't happened in 2+ weeks
-- Someday/Maybe list growing but never shrinking
+**Detection:** Test: create recurring daily task as habit → complete 5 consecutive days → verify streak shows 5 → verify streak persists across app restart.
 
-**Confidence:** HIGH — extensive community documentation, methodology literature, and real-world app failures
+**Phase to address:** Habit tracking phase — data model design is the critical first decision.
+
+**Confidence:** HIGH — verified the recurring task flow in `task_repository.dart:251-326` creates a new ID on each completion.
 
 ---
 
-### CP-4: AI-Generated Task Breakdowns Will Hallucinate
+## Moderate Pitfalls
 
-**What goes wrong:** When an LLM decomposes "Build website" into subtasks, it generates plausible but potentially incorrect, irrelevant, or impossible subtasks. Users who blindly accept AI suggestions end up with task lists that don't match reality.
+### Pitfall 4: Settings Consolidation Creates Two Sources of Truth
 
-**Why it happens:** LLMs don't have context about the user's skills, available tools, project constraints, or organizational reality. They generate "generic best practice" breakdowns that may be wrong for the specific situation. Hallucination rates in 2025 benchmarks (SimpleQA) still show 5-30% incorrect factual outputs depending on the model and domain.
+**What goes wrong:** The current settings system uses a device-local key-value table (`Settings` table, `SettingsDao`, 5 `SettingsKeys` constants). New v1.2 settings (sync enable/disable, focus mode defaults, energy level defaults, default time estimate, habit notification preferences) could be stored in a mix of: the existing `Settings` table, new per-task columns, Riverpod state that's never persisted, or hardcoded constants. When settings come from multiple sources, changing a setting in one place doesn't update the other.
 
-**Evidence:**
-- HalluLens benchmark (Meta, Apr 2025): Formally categorizes hallucination types — extrinsic hallucinations (content not in training data) are especially relevant for task decomposition
-- "The reality of AI-Assisted software engineering productivity" (Addy Osmani, Aug 2025): 66% of developers cite AI's "almost correct" solutions as their biggest time sink
-- Hallucination Rates in 2025 (Brinsa, Jan 2026): "Hallucinations are not a single measurable property — they are a family of failure modes"
+**Why it happens:** The existing settings architecture is clean but minimal — only 5 keys (`theme_mode`, `reminder_offset`, `density_mode`, `review_day`, `last_review_notified`). Adding 8-12 new settings keys tempts developers to "just add one more key somewhere" without following the established pattern. The `SettingsPage` currently has 3 sections (Appearance, Weekly Review, Notifications) — adding 4+ new sections could make it feel crowded, tempting a split into sub-pages with their own state management.
 
-**Consequences:**
-- Users do work that doesn't need doing (hallucinated subtasks)
-- Users miss critical steps the LLM omitted
-- Trust in the AI assistant erodes, users stop using it entirely
-- Incorrect time/effort estimates cascade through project planning
+**Consequences:** Settings appear to save but don't take effect (value read from wrong source). Settings page shows wrong current values after restart (ephemeral Riverpod state not persisted). Sync toggle saved in one place but read from another.
 
 **Prevention:**
-1. **AI suggests, user confirms** — never auto-create subtasks. Present as "Suggested breakdown" with explicit accept/edit/reject
-2. **Ground decomposition in user context** — use VectorDB to include similar past tasks/projects in the LLM prompt (RAG for task breakdown)
-3. **Allow partial acceptance** — user can accept some subtasks and reject others
-4. **Show confidence/reasoning** — "I suggested this because..." gives users basis for evaluation
-5. **Track acceptance rates** — if users reject >50% of suggestions, the prompt or model needs tuning
-6. **Validate against project constraints** — cross-check generated tasks against known contexts, skills, and dependencies
+1. All v1.2 settings should go through the SAME `SettingsDao.setValue()` / `watchValue()` pattern. No exceptions.
+2. Add ALL new settings keys to the `SettingsKeys` class immediately. No hardcoded string keys anywhere else.
+3. Explicitly categorize each new setting: the `Settings` table has NO CrdtColumns — it's device-local by design. All settings remain device-local (sync config, theme, density, focus preferences are per-device by nature).
+4. The comprehensive settings page should be a single scrollable page with sections, not a nested navigation structure. Each section watches its values via existing `SettingsDao.watchValue()` streams.
+5. For new settings that need a non-string type (e.g., default focus duration as int), store as string and parse on read — the existing `reminderOffset` pattern stores duration as a string key.
 
-**Detection:**
-- Low acceptance rate of AI suggestions
-- Users frequently editing AI-generated subtasks immediately after acceptance
-- Subtasks that never get completed (were irrelevant)
-- User feedback: "The AI doesn't understand my project"
+**Detection:** Grep for any settings string key not defined in `SettingsKeys`. Test: change setting → kill app → restart → verify value persisted.
 
-**Confidence:** HIGH — LLM hallucination is extensively documented; application to task decomposition is a logical extension
+**Phase to address:** Settings consolidation phase.
+
+**Confidence:** HIGH — verified current architecture in `settings_table.dart` (no CrdtColumns), `settings_dao.dart` (pure KV store), `settings_model.dart` (5 keys).
 
 ---
 
-## Technical Debt Patterns
+### Pitfall 5: Focus Mode Timer Stops or Drifts When App Loses Focus on Desktop
 
-### TD-1: Single SQLite File for Everything
+**What goes wrong:** A `Timer.periodic()` based countdown in Flutter stops ticking or drifts significantly when the app window loses focus, is minimized, or the OS throttles the process. On Linux, window manager compositors may deprioritize unfocused windows. On macOS, App Nap aggressively throttles background apps. A 25-minute focus timer could silently stop at 18:32 and only resume when the window regains focus.
 
-**The trap:** Starting with one SQLite database for tasks, projects, settings, AI memory, and vector embeddings because "it's simpler."
+**Why it happens:** Flutter desktop relies on the platform's event loop. `Timer.periodic()` uses `dart:async` timers that depend on the isolate's event loop being serviced. Unlike mobile (where background execution is a known, well-documented problem), desktop developers assume the app always runs — but modern desktops DO throttle unfocused apps. A documented Flutter Timer.periodic issue shows timers jumping from "25:00" to "16:34" when the process is throttled.
 
-**Why it's debt:** As the DB grows, you can't sync individual pieces, can't vacuum the vector store without locking everything, and a corruption in the vector index takes down the whole app.
+**Consequences:** Timer shows wrong remaining time. User thinks they have 10 minutes left when they actually have 0. Timer completion callback fires minutes late, breaking the "time's up" notification and the entire focus mode UX.
 
-**Prevention:** Separate databases from the start:
-- `tasks.db` — core task/project data (small, frequently synced)
-- `vectors.db` — embedding storage (large, infrequently synced, rebuildable)
-- `settings.db` — user preferences (tiny, rarely changes)
-- `ai_memory.db` — AI context/history (medium, append-only)
+**Prevention:**
+1. **Store the end-time as an absolute `DateTime`, not a decrementing counter.** Display remaining = `endTime.difference(DateTime.now())`. This self-corrects when the app regains focus.
+2. Use `Timer.periodic(Duration(seconds: 1), ...)` only for UI refresh — the tick triggers a rebuild that recalculates from wall clock time. Timer "accuracy" doesn't matter; only the display math matters.
+3. The existing `WidgetsBindingObserver` pattern in `sync_lifecycle.dart` shows the project already handles app lifecycle. Focus mode should use `didChangeAppLifecycleState(resumed)` to force a recalculation.
+4. For desktop window focus: use `window_manager` (already a dependency at v0.5.1) to detect window focus/blur events and recalculate on focus-gained.
+5. Send a system notification when timer completes using `flutter_local_notifications` (already a dependency at v19.0.0), even if the app is unfocused.
 
-### TD-2: Tight Coupling Between GTD Workflow and UI
+**Detection:** Test: start 2-minute timer → minimize app for 3 minutes → restore → verify timer shows completed (not negative time or frozen at the minimize point).
 
-**The trap:** Building the GTD pipeline (Capture → Clarify → Organize → Engage) directly into the widget tree instead of as a separate state machine.
+**Phase to address:** Focus mode phase.
 
-**Why it's debt:** When you want to add the Eisenhower layer, change the clarify flow, or add AI-assisted processing, you're rewriting UI code instead of business logic. GTD is a state machine — model it as one.
-
-**Prevention:** Domain layer with explicit states (InboxItem → ClarifiedItem → OrganizedTask → EngagedTask). UI renders state, doesn't manage it.
-
-### TD-3: Embedding Model Lock-in
-
-**The trap:** Choosing one embedding model (e.g., all-MiniLM-L6-v2, 384 dimensions) and storing vectors without recording which model generated them.
-
-**Why it's debt:** When you switch to a better model (e.g., nomic-embed-text-v1.5, 768 dimensions), all existing embeddings are incompatible. You need to re-embed everything, but you can't if you don't know which vectors are from which model.
-
-**Prevention:** Store model ID and version alongside every embedding. Build a re-embedding migration pipeline from the start. Design vector dimensions as configurable, not hardcoded.
-
-### TD-4: No Offline-First Testing
-
-**The trap:** Developing and testing with always-on internet connectivity, never testing the offline → online transition.
-
-**Why it's debt:** The app claims "local-first" but breaks subtly when going offline (pending LLM requests hang, sync queues overflow, embeddings can't be generated).
-
-**Prevention:** CI pipeline must include "airplane mode" test runs. All LLM calls need timeout + graceful degradation. Embedding generation must queue and retry.
+**Confidence:** HIGH — Timer drift is documented Flutter issue; `window_manager` and `flutter_local_notifications` already in pubspec.yaml.
 
 ---
 
-## Integration Gotchas
+### Pitfall 6: Batch Operations Don't Integrate with Multi-Level Undo System
 
-### IG-1: Ollama Availability Is Not Guaranteed
+**What goes wrong:** Adding batch operations (select multiple tasks → delete all / move all / change energy level) without recording proper undo actions. The existing `UndoService` records individual `UndoAction` objects per mutation. A batch "delete 15 tasks" creates 15 separate undo entries, so the user must press Ctrl+Z fifteen times to undo one conceptual action.
 
-**What breaks:** The app assumes Ollama is running at `localhost:11434` for local LLM fallback. But Ollama might not be installed, might be running a different model than expected, or might be serving another application.
+**Why it happens:** The existing `UndoAction` hierarchy (`DeleteTaskUndo`, `CompleteTaskUndo`, `MoveTaskUndo`, `ClarifyRouteUndo`) each handle a single task. There's no `BatchUndoAction`. The `UndoService` has a fixed `maxDepth` of 30 — a batch delete of 31 tasks would overflow the undo stack, making some tasks permanently unrecoverable even if the user immediately tries to undo.
 
-**Prevention:**
-- Health-check Ollama on app startup, cache result
-- Show clear "local AI unavailable" state (not an error — a mode)
-- Let user configure Ollama URL (it might be on another machine)
-- List available models from Ollama API, don't assume model availability
-- Queue requests when Ollama is temporarily busy (it's single-threaded by default)
-
-### IG-2: BYO API Key UX Is Terrible By Default
-
-**What breaks:** Users must obtain, paste, and manage API keys for OpenAI/Anthropic. Keys get invalidated, rate-limited, or exhausted. The app must handle all these states gracefully.
+**Consequences:** Undo feels broken for batch operations. Users delete 10 tasks, press Ctrl+Z, only one comes back. Or worse, the most important task is the one that fell off the stack.
 
 **Prevention:**
-- **Guided setup wizard** with direct links to API key pages
-- **Key validation on entry** — make a cheap API call to verify the key works before saving
-- **Cost estimation** — show approximate cost per AI operation ("This breakdown will use ~500 tokens, ~$0.002")
-- **Rate limit detection** — exponential backoff with user-visible status ("Waiting for API availability...")
-- **Key rotation support** — don't assume one key forever
-- Store keys in platform secure storage (macOS Keychain, Linux libsecret via `flutter_secure_storage`)
+1. Create a `BatchUndoAction` that wraps a `List<UndoAction>` and reverses them all in its `undo()` method, within a DB transaction.
+2. A batch operation pushes ONE `BatchUndoAction` onto the stack, not N individual actions.
+3. The description should say "Deleted 15 tasks" not "Deleted 'Buy groceries'".
+4. Batch mutations should run in a DB transaction for atomicity — currently only `reorderTasks()` uses a transaction for multi-row operations.
+5. Consider whether `maxDepth: 30` needs to increase — with batch undo counting as 1, it's probably fine, but document the decision.
 
-### IG-3: Flutter Desktop Plugin Ecosystem Gaps
+**Detection:** Test: select 5 tasks → batch delete → Ctrl+Z once → verify all 5 reappear.
 
-**What breaks:** Many Flutter plugins are mobile-first. Platform channels that work on iOS/Android may not have Linux/macOS implementations. You discover this late when a critical feature (e.g., system tray, file picker, notifications) doesn't work on one platform.
+**Phase to address:** UX polish phase (batch operations).
 
-**Common gaps on desktop:**
-- System tray integration (inconsistent across Linux DEs)
-- Native notifications (Linux requires D-Bus/libnotify)
-- File drag-and-drop (works differently on Wayland vs X11)
-- Keyboard shortcut handling (modifier keys differ macOS vs Linux)
-- Window management (multi-window support is newer)
-
-**Prevention:**
-- Audit every planned plugin for Linux AND macOS support before committing to it
-- Budget for writing platform-specific code via MethodChannels for gaps
-- Test all platform integrations in the first milestone, not later
-
-### IG-4: sqlite-vec Extension Loading on Multiple Platforms
-
-**What breaks:** sqlite-vec is a C extension that must be compiled and loaded per-platform. Loading native extensions in Flutter desktop requires platform-specific build configuration. The extension may not load on all Linux distros due to glibc version differences.
-
-**Prevention:**
-- Bundle pre-compiled sqlite-vec binaries for each target platform (linux-x64, macos-arm64, macos-x64)
-- Test extension loading on oldest supported OS versions
-- Have a pure-Dart fallback for basic vector operations (brute-force KNN) when extension fails to load
-- Monitor sqlite-vec issue tracker — segfaults on insert (issue #245) and VACUUM not shrinking (issue #220) are still open
+**Confidence:** HIGH — verified `undo_service.dart` (maxDepth: 30, simple Queue) and `undo_action.dart` (single-task actions only).
 
 ---
 
-## Performance Traps
+### Pitfall 7: Energy Level Filtering Creates Empty Views That Confuse Users
 
-### PT-1: SQLite Locking Blocks Flutter UI
+**What goes wrong:** Adding energy level filtering (high/medium/low) to existing context-filtered views creates a multiplicative filter effect. User has 20 next actions, filters to @Office context (8 tasks), then filters to "low energy" (1 task). The view looks empty — "where did all my tasks go?" Users think tasks are deleted.
 
-**What goes wrong:** SQLite operations on the main isolate block the UI thread. A complex query or batch insert causes frame drops (>16ms per frame budget at 60fps, >8ms at 120fps). Users see "jank" — stuttering animations, unresponsive buttons.
+**Why it happens:** Each filter independently narrows the result set. The existing DAO queries already filter by status, isDeleted, deferred, and context. Adding energy level creates a 5th filter dimension. The intersection can easily be empty, especially early on when most tasks have no energy level assigned (null).
 
-**Evidence:** Drift documentation explicitly warns: "Since SQLite is a C library, it executes SQL statements synchronously. The thread issuing a statement is blocked during I/O operations."
-
-**Prevention:**
-- **Always use `NativeDatabase.createInBackground`** — Drift's background isolate factory
-- **Enable WAL mode** — Write-Ahead Logging allows concurrent reads and writes
-- **Use read pools** — Drift supports `readPool: 4` for parallel read isolates, preventing long reads from blocking others
-- **Batch writes in transactions** — single transaction for multiple inserts, not individual INSERT per task
-- **Paginate queries** — never load all tasks into memory. Use `LIMIT`/`OFFSET` or cursor-based pagination
-
-### PT-2: Embedding Generation Blocks Everything
-
-**What goes wrong:** Generating embeddings for semantic search is CPU/GPU-intensive. Running an embedding model (even small ones like all-MiniLM at 80MB) on the main thread freezes the UI. Embedding 1000 tasks on first launch could take minutes.
-
-**Model sizes to budget for:**
-- all-MiniLM-L6-v2: ~80MB model, 384 dimensions, fast but lower quality
-- nomic-embed-text-v1.5: ~270MB model, 768 dimensions, better quality, slower
-- OpenAI text-embedding-3-small: cloud-only, 1536 dimensions, API cost per call
+**Consequences:** Empty state confusion. Users abandon the energy level feature because it "doesn't work." Or they think tasks are lost. The feature that was supposed to make the app more useful makes it feel broken.
 
 **Prevention:**
-- Run embedding generation in a separate Dart isolate or native process
-- Embed incrementally: on task creation/edit, not batch
-- Queue and throttle: max N embeddings per second to avoid CPU saturation
-- Show progress for bulk operations ("Indexing tasks for semantic search... 47/230")
-- Make semantic search a progressive enhancement — app works without embeddings, they just make search better
+1. **Null energy level = shows in ALL energy filters.** Tasks without an energy level should appear regardless of energy filter. Only tasks with an EXPLICIT energy level get filtered. This means the energy filter is opt-in per task, not a hard gate.
+2. Show a contextual empty state: "No low-energy tasks in @Office. [Show all] or [Clear filter]" — one-click filter reset.
+3. Show filter count in the UI: "3 of 20 tasks shown (filtered by: low energy)" so users understand filtering is active.
+4. Consider energy level as a **sort criterion** (not a hide filter) — show all tasks but sort matching-energy tasks to the top. This is arguably more GTD-aligned: you see everything available, prioritized for your current energy.
+5. The Focus Mode task suggestions should search across ALL contexts if the current context has no matches for the energy/time combination — don't just show "no tasks."
 
-### PT-3: VectorDB Storage Bloat
+**Detection:** Test: create 10 tasks with no energy level → apply "low energy" filter → verify all 10 still appear. Test with zero-result filter → verify helpful empty state.
 
-**What goes wrong:** sqlite-vec doesn't properly reclaim space on deletion. A database with frequent inserts and deletes grows unboundedly. One user reported a 3.7GB database with only 80K rows of 1024-dim vectors (sqlite-vec issue #220).
+**Phase to address:** Energy levels phase.
 
-**Prevention:**
-- Use smaller embedding dimensions (384 with MiniLM vs 1536 with OpenAI)
-- Implement periodic "rebuild" — copy vectors to new table, drop old, VACUUM
-- Set maximum vector count (e.g., 50K tasks before archival)
-- Monitor DB file size and warn users proactively
-- Consider binary quantization for storage reduction (nomic-embed supports this)
-
-### PT-4: Startup Time with Large Datasets
-
-**What goes wrong:** App loads all task metadata, initializes sync state, checks Ollama availability, and builds UI in `main()`. With 10K+ tasks, startup takes 5+ seconds. Users perceive the app as slow and switch to something else.
-
-**Prevention:**
-- **Lazy loading** — show UI shell immediately, load data in background
-- **Prioritize visible data** — load only the current view's tasks first
-- **Defer AI initialization** — don't health-check Ollama or validate API keys until first AI action
-- **Cache last-known state** — restore the previous view from a lightweight cache, then sync with DB
-- **Measure and budget** — set a startup time budget (< 2 seconds to interactive) and track it in CI
+**Confidence:** MEDIUM — based on GTD UX best practices and TaskModel analysis.
 
 ---
 
-## Security Mistakes
+### Pitfall 8: Right-Click Context Menu Dismissal Issues on Flutter Desktop
 
-### SM-1: API Keys Stored in Plain Text
+**What goes wrong:** Flutter's `showMenu()` / `PopupMenuButton` has documented issues with dismissal on desktop platforms. The existing right-click context menu in `task_row.dart` already uses `showMenu()` with a `addPostFrameCallback` workaround for cascading submenus. Adding more context menu items (batch operations, energy level quick-set, time estimate, "Set as habit") makes the menu larger and more likely to trigger known Flutter bugs: menus don't dismiss on right-click outside (flutter/flutter#136706), `TapRegion` doesn't detect right-click (flutter/flutter#136706), `MenuAnchor` doesn't close on outside right-click (flutter/flutter#139555).
 
-**What goes wrong:** API keys for OpenAI/Anthropic stored in a config file, SQLite database, or shared preferences. Anyone with file access (or malware) reads the keys and runs up the user's API bill.
+**Why it happens:** Flutter's menu system was designed primarily for mobile. Desktop right-click patterns (cascading submenus, dismiss-on-click-outside including right-clicks, keyboard navigation within menus) are partially implemented. The existing `_showMoveToSubmenu()` already uses a workaround that works but is fragile.
 
-**Prevention:**
-- Use `flutter_secure_storage` (v10.0.0, Dec 2025) — uses macOS Keychain, Linux libsecret (via D-Bus secret service)
-- **Verify libsecret is available on Linux** — some minimal distros don't have it; provide fallback with encrypted file + master password
-- Never log API keys, even in debug mode
-- Implement key scoping — if the API provider supports it, use keys with minimal permissions
-
-### SM-2: Local Task Data Unencrypted
-
-**What goes wrong:** All tasks, projects, notes stored as plaintext SQLite. If the device is stolen or compromised, private task data is readable.
+**Consequences:** Menus get stuck open. Right-clicking another task while a menu is open creates overlapping menus. The professional desktop feel degrades.
 
 **Prevention:**
-- SQLCipher for encrypted SQLite (Drift supports it via `encrypted_drift`)
-- Encrypt at-rest by default with a key derived from system credentials
-- On macOS: leverage FileVault (most users have it on)
-- On Linux: document that full-disk encryption is recommended
-- Don't encrypt sync files differently than local — same encryption, same keys
+1. Test every context menu path on both Linux and macOS before shipping. Menu behavior differs between platforms and Flutter versions.
+2. Keep the context menu flat where possible. The existing "Move to → [submenu]" is already at the reliability limit — don't add more cascading levels.
+3. Consider using `MenuAnchor` + `MenuItemButton` (newer Flutter API designed for desktop, available since Flutter 3.7+) instead of raw `showMenu()`. These handle more dismissal edge cases — but test the specific right-click dismissal bug.
+4. Add a `mounted` check before every async menu callback (partially done in existing code but not consistently — see `task_row.dart:533`).
+5. For batch operations, consider a toolbar/action bar that appears when items are selected, rather than overloading the right-click menu.
 
-### SM-3: LLM Prompts Leak Private Data
+**Detection:** Manual testing matrix: right-click → select → verify close. Right-click A → right-click B → verify A closes. Right-click → Escape → verify close. Right-click outside menu → verify close.
 
-**What goes wrong:** Task content sent to cloud LLMs for breakdown/analysis contains private information (client names, project codenames, financial details). This data is now on OpenAI/Anthropic's servers.
+**Phase to address:** UX polish phase.
 
-**Prevention:**
-- **Warn users before first cloud LLM call** — "Your task content will be sent to [provider]. Use local model for private data."
-- **Allow per-task AI opt-out** — mark sensitive tasks as "don't send to cloud"
-- **Implement local-only mode** — all AI features work with Ollama, cloud is an upgrade not a requirement
-- **Strip context** — when possible, anonymize task content before sending to cloud (replace names with placeholders)
-- **Show what's being sent** — "The following will be sent to OpenAI: [preview]" before API calls
+**Confidence:** MEDIUM — known Flutter issues documented; existing workarounds functional but fragile.
 
 ---
 
-## UX Pitfalls
+### Pitfall 9: Time Estimate Copying Creates Stale Data on Recurring Tasks
 
-### UX-1: Eisenhower + GTD Hybrid Creates Cognitive Overload
+**What goes wrong:** Adding a `timeEstimate` column to the tasks table. For recurring tasks, the time estimate is copied to every new instance via `completeRecurringTask()` (which copies title, notes, recurrence, project, context, status to the new instance). A static time estimate on the original task propagates forever, making Focus Mode task suggestions increasingly inaccurate as the user's actual completion time diverges from the estimate.
 
-**What goes wrong:** Users must understand both GTD concepts (inbox, next actions, contexts, someday/maybe, waiting for) AND Eisenhower concepts (urgent/important quadrants). The UI shows both systems simultaneously, overwhelming new users.
+**Why it happens:** The existing `completeRecurringTask()` (lines 280-303) copies fields from the completed task to the new instance. A `timeEstimate` field would be copied identically. There's no mechanism to adjust estimates based on actual focus session durations.
 
-**Evidence:** The Eisenhower Matrix is already criticized as "misleading" for standalone use (stephan-voigt.com, Mar 2025). Combining it with GTD's own complexity doubles the cognitive load.
-
-**Prevention:**
-- **Progressive disclosure** — start with GTD only. Eisenhower quadrants are a "lens" users can activate, not a default view
-- **Context narrows, Eisenhower ranks** — this is the project's core design. Make the UI reinforce this: first pick your context (what CAN you do), then see tasks ranked by Eisenhower (what SHOULD you do)
-- **Don't show the 2x2 matrix** — rank tasks as a priority-sorted list within context. The Eisenhower logic drives sort order, but users see a simple prioritized list
-- **Default priorities** — new tasks auto-classify as "Important, Not Urgent" (quadrant 2). Only require explicit classification when user engages
-
-### UX-2: Inbox Anxiety
-
-**What goes wrong:** The inbox grows faster than users can process it. The inbox count becomes a source of stress rather than relief. Users avoid opening the app because seeing "47 inbox items" feels overwhelming.
+**Consequences:** Focus Mode suggests "you have 25 minutes, here are tasks that fit" but the time estimates are wrong. Users stop trusting the suggestions and abandon Focus Mode.
 
 **Prevention:**
-- **Don't show inbox count prominently** — or show it as "items to clarify" not "overdue items"
-- **AI-assisted bulk clarification** — "Process 5 items" mode where AI suggests organize/action for each
-- **Time-boxed processing** — "Spend 5 minutes processing inbox" with a timer
-- **Auto-archive old inbox items** — items older than 30 days auto-move to someday/maybe with a notification
-- **Zero-inbox celebration** — positive reinforcement when inbox is empty
+1. For v1.2, keep it simple: time estimates are static and manually editable. Don't try to auto-learn or average.
+2. Make time estimate a **sorting signal** for Focus Mode, not a hard filter. A 25-minute session should show 30-minute tasks too (marked as "slightly over budget"), not hide them.
+3. In `completeRecurringTask()`, copy the time estimate to the new instance. If the user changed it on the current instance, copy the changed value (not the original).
+4. Show actual elapsed time in Focus Mode completion summary so users can manually adjust estimates.
+5. Defer smart estimate adjustment to v2.0 (AI features milestone).
 
-### UX-3: Context Explosion
+**Detection:** Test: create recurring task with 15min estimate → complete → verify new instance has 15min → change new instance to 30min → complete → verify next instance has 30min.
 
-**What goes wrong:** Power users create 20+ contexts (@computer-work, @computer-home, @computer-laptop, @phone-iphone, @phone-android...). The context picker becomes unusable. Finding the right context takes longer than doing the task.
+**Phase to address:** Energy/time estimates + Focus mode phases.
 
-**Prevention:**
-- **Start with 5 default contexts**, gently discourage proliferation
-- **Context suggestions** — AI suggests merging similar contexts
-- **Context usage stats** — show which contexts are actually used; suggest archiving unused ones
-- **Hierarchical contexts** — @computer with sub-contexts, collapsed by default
-- **"Anywhere" context** — for tasks that don't need a specific context (most tasks)
-
-### UX-4: The "Clarify" Step Is Invisible in Most GTD Apps
-
-**What goes wrong:** Most GTD apps jump from Inbox to Organize. The Clarify step ("Is this actionable? If yes, what's the next action? If no, trash/reference/someday?") is the most important part of GTD but is rarely modeled explicitly in software.
-
-**Prevention:**
-- Build Clarify as an explicit UI step between Inbox and Lists
-- AI-assisted clarification: "This looks like a project with multiple steps. Want me to break it down?"
-- Decision tree UI: "Is this actionable?" → Yes/No → branches
-- Don't allow items to leave inbox without being clarified (enforce the workflow)
+**Confidence:** MEDIUM — UX design consideration based on Pomodoro timer app patterns.
 
 ---
 
-## "Looks Done But Isn't" Checklist
+### Pitfall 10: New Habit/Completion Tables Not Added to Sync Engine
 
-These features appear complete after initial implementation but will fail in production:
+**What goes wrong:** If new tables are created for habit tracking (e.g., `habits`, `habit_completions`), they must be added to `ChangesetEngine._tableOrder` (currently hardcoded: `areas, projects, contexts, tags, tasks, subtasks, task_tags`). If forgotten, habit data never syncs between devices. The app works perfectly on a single device — habit streaks accumulate locally — but switching to another device shows zero habits and zero streaks.
 
-| Feature | Looks Done When... | Actually Done When... |
-|---------|-------------------|----------------------|
-| Sync | Two devices see the same tasks | Two devices edit the same task offline, go online, and both changes are preserved or conflicts are shown |
-| AI Task Breakdown | LLM returns subtasks | User can accept/reject individual subtasks, AI learns from acceptance patterns, hallucinated tasks are caught |
-| Semantic Search | Vector similarity returns results | Results are ranked meaningfully, synonyms work, performance is <200ms for 10K+ tasks, index rebuilds gracefully |
-| GTD Pipeline | Tasks move through Inbox → Lists | The Clarify step has an explicit UI, next actions are validated as actionable, contexts filter correctly |
-| Offline Mode | App opens without internet | App captures, clarifies, organizes, and completes tasks offline, then syncs cleanly when back online |
-| Eisenhower Priority | Tasks have priority labels | Priority affects sort order within context-filtered views, not globally; default priorities are sensible |
-| API Key Management | User can paste a key | Key is validated, stored securely, rate limits are handled, key expiry is detected, cost is estimated |
-| Linux Support | App launches on Ubuntu | App launches on Fedora, Arch, Ubuntu (X11 and Wayland), handles missing system dependencies gracefully |
-| VectorDB | Embeddings are stored and queried | DB size is bounded, VACUUM works, model migration is possible, extension loads on all platforms |
+**Why it happens:** The `_tableOrder` list is a hardcoded constant in `changeset_engine.dart:53-61`. It's easy to forget when adding a new table. The `Settings` table was intentionally excluded from sync (no CrdtColumns), which establishes a precedent that "some tables don't sync" — a developer might unconsciously assume new tables follow the same pattern.
 
----
+**Consequences:** Habit streaks exist on one device but not the other. The user completes habits on their laptop all week, opens the desktop, and sees zero streaks. Data integrity is broken silently.
 
-## Recovery Strategies
+**Prevention:**
+1. **Checklist for every new table:** (a) Add `CrdtColumns` mixin if it should sync, (b) Add to `_tableOrder` in ChangesetEngine, (c) Add to `@DriftDatabase(tables: [...])` annotation, (d) Create DAO, (e) Write migration step in `onUpgrade`, (f) Insert FK-safe position in `_tableOrder`.
+2. New habit tables should come AFTER `tasks` in `_tableOrder` (since they'll have FK references to tasks).
+3. Write a sync integration test that creates habit data on "Device A" and verifies it appears on "Device B."
+4. Consider adding an assertion test that verifies `_tableOrder` contains all tables with CrdtColumns mixin — prevents future omissions automatically.
 
-### RS-1: Data Corruption Recovery
+**Detection:** Sync integration test: create habit + completions on Device A → export changeset → import on Device B → verify habit data exists.
 
-**When:** Sync corrupts the database, sqlite-vec segfaults mid-write, iCloud drops a file.
+**Phase to address:** Habit tracking phase.
 
-**Strategy:**
-1. Keep rolling backups (last 5 DB states, rotated)
-2. Implement WAL checkpoint recovery
-3. Embeddings are always rebuildable — if vectors.db corrupts, regenerate from tasks.db
-4. Store task data in a format that's human-readable as fallback (JSON export always available)
-5. Never delete the previous sync state until new state is confirmed written
-
-### RS-2: AI Service Outage
-
-**When:** Cloud LLM provider is down, Ollama crashes, API key is revoked.
-
-**Strategy:**
-1. All AI features must be non-blocking — the app works 100% without AI
-2. Cache recent AI responses for similar requests
-3. Graceful degradation chain: Cloud LLM → Ollama → Cached responses → Manual mode
-4. Show status clearly: "AI features temporarily unavailable" (not an error modal)
-
-### RS-3: Performance Degradation
-
-**When:** App gets slow as data grows past 5K, 10K, 50K tasks.
-
-**Strategy:**
-1. Implement task archival — completed tasks older than N months move to archive DB
-2. Lazy-load everything — virtual scrolling for long lists
-3. Background maintenance — VACUUM, re-index, embedding cleanup during idle time
-4. Performance budgets in CI — fail the build if startup time exceeds threshold
+**Confidence:** HIGH — verified `changeset_engine.dart` hardcoded 7-element `_tableOrder` list and its critical role in sync.
 
 ---
 
-## Pitfall-to-Phase Mapping
+## Minor Pitfalls
 
-| Phase Topic | Likely Pitfall | Severity | Mitigation |
-|-------------|---------------|----------|------------|
-| Core data model & SQLite setup | TD-1: Single DB file, PT-1: Main-thread SQLite | Critical | Separate DBs from start, background isolates, WAL mode |
-| GTD Pipeline (Capture/Clarify/Organize) | CP-3: Trust erosion, UX-4: Invisible Clarify | Critical | Explicit Clarify UI, zero-friction capture, actionable next-action validation |
-| Eisenhower integration | UX-1: Cognitive overload | High | Progressive disclosure, Eisenhower as sort-order not as visible matrix |
-| Sync infrastructure | CP-1: iCloud data loss, IG-4: Extension loading | Critical | CRDT-based data format, file-per-entity, conflict UI |
-| AI task breakdown | CP-4: Hallucination, IG-1: Ollama availability | High | Suggest-not-commit UI, graceful degradation chain |
-| VectorDB / semantic search | PT-3: Storage bloat, TD-3: Model lock-in | Medium | Separate vectors.db, model versioning, periodic rebuild |
-| API key management | SM-1: Plaintext keys, IG-2: Key UX | High | flutter_secure_storage, validation wizard, cost estimation |
-| Linux packaging & distribution | CP-2: Linux stability | High | Multi-distro CI testing, AppImage distribution, crash recovery |
-| Performance at scale | PT-2: Embedding blocks UI, PT-4: Slow startup | Medium | Background isolates, lazy loading, startup budget |
-| Offline → Online transition | TD-4: No offline testing | Medium | CI airplane-mode tests, queue-and-retry for all network ops |
+### Pitfall 11: Inline Task Editing Conflicts with Click-to-Select Gesture
+
+**What goes wrong:** Adding inline task editing (edit title directly in the list row) conflicts with the existing `InkWell(onTap: widget.onTap)` click handler that opens the detail panel. Users click to edit the title but the detail panel slides open instead. Or they click to see details but accidentally start editing inline.
+
+**Why it happens:** The existing `TaskRow` wraps the entire row in a `GestureDetector` for secondary tap (right-click) and an `InkWell` for primary tap. An inline `TextField` also needs primary tap to gain focus. These gesture recognizers conflict — Flutter's gesture arena can't disambiguate "tap to select row" from "tap to edit text in row."
+
+**Prevention:**
+1. Use double-click-to-edit pattern on desktop (F2 key is also standard). Single click = select/open detail panel, double click = inline edit mode.
+2. Alternatively: the detail panel ALREADY supports debounced title editing (`task_detail_panel.dart` lines 195-214). Skip inline editing in the list view entirely — it may not add enough value to justify the gesture complexity.
+3. If implementing inline edit: make it a distinct mode triggered by keyboard (F2 or Enter on selected task). Show a visible text cursor to indicate edit mode. Suppress the detail panel tap during edit mode.
+
+**Detection:** Manual testing: click task → verify correct behavior. Double-click → verify correct behavior. Click during inline edit → verify no panel opening.
+
+**Phase to address:** UX polish phase (inline editing).
+
+**Confidence:** HIGH — verified `task_row.dart` gesture handler structure.
 
 ---
+
+### Pitfall 12: Focus Mode Auto-Completes Unfinished Tasks
+
+**What goes wrong:** Focus Mode marks tasks as completed when the timer ends, even if the user didn't actually finish the task. Or conversely: Focus Mode doesn't complete anything, and the user has to manually navigate to each task after the session to mark it complete. Both extremes frustrate users.
+
+**Why it happens:** Confusion between "the focus session ended" (a time event) and "the task is complete" (a work event). These are semantically different. A 25-minute focus session on "Write quarterly report" doesn't mean the report is finished.
+
+**Consequences:** Auto-completion: Incomplete work appears in the Logbook as "done," breaking GTD integrity. No-completion: Focus Mode adds an extra step after every session, making it feel like overhead rather than help.
+
+**Prevention:**
+1. When the timer ends, prompt: "Did you finish [task]?" with options: Complete / Continue (start another session on same task) / Done for now (leave task incomplete).
+2. Focus session history should be separate from task completion — store focus sessions (task ID, start time, duration, completed?) in the device-local settings or a non-synced table.
+3. If a task receives multiple focus sessions before completion, track cumulative focus time (useful for improving time estimates, deferred to v2.0 AI features).
+4. Never auto-complete. Always prompt. Respect the user's judgment about whether work is done.
+
+**Detection:** Test: start 1-minute focus session → timer ends → verify task is NOT auto-completed → verify prompt appears.
+
+**Phase to address:** Focus mode phase.
+
+**Confidence:** MEDIUM — UX design decision, consistent with Pomodoro best practices research.
+
+---
+
+### Pitfall 13: Visual Consistency Pass Breaks Existing Warm Theme
+
+**What goes wrong:** The "visual consistency pass" touches many widgets. The project has a carefully crafted warm amber theme (`WarmthTheme` extension, `AppColors`, `warmth_theme_extension.dart`). Replacing custom-styled widgets with standard Material widgets (e.g., `Card()` instead of `Container(decoration: warmth.cardShadow)`) loses the warm aesthetic and makes the app look cold and generic.
+
+**Why it happens:** The warm theme uses `ThemeExtension<WarmthTheme>` accessed via `Theme.of(context).extension<WarmthTheme>()!`. Standard Material widgets don't know about this extension. If a developer uses `Theme.of(context).colorScheme.surface` instead of `AppColors.surface`, they get Material's default surface color, not the warm amber variant.
+
+**Prevention:**
+1. Create a visual style checklist: card shadows use `warmth.cardShadow`, surfaces use `AppColors.surface` (not `colorScheme.surface`), text uses `AppColors.textPrimary` with `isDark` check.
+2. Do the consistency pass section-by-section with before/after screenshots. Don't batch changes.
+3. Refer to `WarmthTheme` extension fields for all styling. Add new styles to `WarmthTheme` rather than hardcoding.
+4. Run the app in BOTH light and dark mode after every visual change. Dark mode is where theme regressions are most visible.
+
+**Detection:** Before/after screenshots of every modified view, compared side by side.
+
+**Phase to address:** UX polish phase (visual consistency).
+
+**Confidence:** HIGH — verified `warmth_theme_extension.dart` usage patterns across the codebase.
+
+---
+
+### Pitfall 14: Sync Enable/Disable UI Doesn't Handle In-Progress Operations
+
+**What goes wrong:** User opens settings and toggles sync off while a sync operation is in progress. The `SyncOrchestrator` is mid-merge of a changeset. Disabling sync cancels the file watcher and periodic timer, but the in-progress database transaction may be left in an ambiguous state.
+
+**Why it happens:** The existing `SyncOrchestrator` has a `_syncLock` boolean that prevents concurrent operations, but there's no graceful cancellation mechanism. The enable/disable toggle operates at the lifecycle level, not the transaction level.
+
+**Consequences:** Partially applied sync state (though the DB transaction should provide atomicity for individual merges). The multi-file import loop (`importChanges()` processes multiple changeset files sequentially) is the real risk — disabling mid-loop means some files are processed and others aren't.
+
+**Prevention:**
+1. The disable action should set a flag that the import loop checks between files: `if (!syncEnabled) break;`
+2. Show a brief "Finishing sync…" state if a merge is in progress when the user toggles off.
+3. Since `mergeChangeset()` runs in a DB transaction, individual file merges are atomic. The risk is only at the multi-file level.
+4. Test: start sync with 10 changeset files → toggle off after file 3 → verify DB is consistent.
+
+**Detection:** Stress test with large number of changeset files + mid-sync toggle.
+
+**Phase to address:** Settings consolidation phase (sync enable/disable UI).
+
+**Confidence:** MEDIUM — DB transaction provides safety for individual merges; multi-file loop is the actual risk surface.
+
+---
+
+## Phase-Specific Warnings
+
+| Phase Topic | Likely Pitfall | Mitigation |
+|-------------|---------------|------------|
+| Energy/Time Schema | P1: Sync breaks cross-version, P2: drift_crdt migration | Add columns as nullable with defaults; make ChangesetEngine column-aware; test cross-version sync |
+| Energy/Time Filtering | P7: Empty filtered views | Null energy = shows in all filters; show filter count; provide "show all" reset |
+| Habit Tracking Data Model | P3: Streaks reset on completion | Separate habits table with stable identity; compute streaks from completion history |
+| Habit Tracking Sync | P10: Tables not in sync engine | Add to `_tableOrder`; sync integration test; automated check for completeness |
+| Focus Mode Timer | P5: Timer drift when unfocused | Store absolute end time; recalculate on focus-gained via window_manager |
+| Focus Mode Completion | P12: Auto-completing unfinished tasks | Timer end ≠ task completion; always prompt user |
+| Focus Mode Suggestions | P9: Stale time estimates | Sort by estimate fit, don't hard-filter by exact match |
+| Settings Consolidation | P4: Multiple settings sources | All settings through SettingsDao; all keys in SettingsKeys; watch() not getValue() |
+| Sync Enable/Disable | P14: Mid-sync toggle | Check enabled flag between files; show "finishing" state |
+| UX - Context Menus | P8: Menu dismissal bugs | Consider MenuAnchor API; test on both platforms; keep menus flat |
+| UX - Batch Operations | P6: Undo stack overflow | BatchUndoAction wrapper; one undo per conceptual action |
+| UX - Inline Editing | P11: Gesture conflicts | Double-click or F2 to edit; or skip inline edit (detail panel already supports it) |
+| UX - Visual Consistency | P13: Warm theme regression | Use WarmthTheme extension; before/after screenshots; test both themes |
 
 ## Sources
 
-### Context7 / Official Documentation (HIGH confidence)
-- Flutter Desktop Support docs: https://docs.flutter.dev/platform-integration/desktop
-- Flutter macOS deployment: https://docs.flutter.dev/deployment/macos
-- Flutter Linux deployment (snapcraft): https://docs.flutter.dev/deployment/linux
-- Drift documentation on isolates and WAL: https://github.com/simolus3/drift (via Context7)
-- flutter_secure_storage v10.0.0: https://pub.dev/packages/flutter_secure_storage
+### Codebase Analysis (HIGH confidence)
+- `lib/core/sync/changeset_engine.dart` — raw SQL column handling lines 195-228, hardcoded `_tableOrder` lines 53-61
+- `lib/core/database/database.dart` — migration strategy schema v6, 5 successful prior migrations lines 56-100
+- `lib/features/tasks/data/task_repository.dart` — recurring task completion flow lines 251-326, sync hook integration lines 22-28
+- `lib/features/tasks/domain/task_model.dart` — Freezed model, 54 lines, all current fields
+- `lib/core/database/tables/tasks_table.dart` — CrdtColumns mixin, nullable Eisenhower column pattern
+- `lib/features/settings/domain/settings_model.dart` — 5 settings keys, all string-typed
+- `lib/core/database/tables/settings_table.dart` — no CrdtColumns (device-local by design)
+- `lib/core/undo/undo_action.dart` — 4 single-task undo action types, no batch support
+- `lib/features/tasks/presentation/widgets/task_row.dart` — gesture handling, right-click context menu with submenu workaround
+- `lib/core/theme/warmth_theme_extension.dart` — WarmthTheme ThemeExtension pattern
+- `.planning/phases/04-sync-infrastructure/04-VERIFICATION.md` — sync architecture verified, auto-export gap documented
 
-### Academic / Research Papers (HIGH confidence)
-- Borrill, "Why iCloud Fails: The Category Mistake of Cloud Synchronization" (arxiv 2602.19433v2, Feb 2026)
-- Schiefer, Litt, Jackson, "Merge What You Can, Fork What You Can't" (MIT CSAIL, PaPoC 2022) — CRDT integrity constraints
-- Meta "HalluLens: LLM Hallucination Benchmark" (Apr 2025)
+### Library Documentation (HIGH confidence)
+- drift_crdt GitHub README (Jei-sKappa/drift_crdt): "At the moment migrations are not supported" — explicit warning
+- Drift official docs (simolus3/drift): `addColumn()` requires nullable or defaulted columns; `alterTable` for complex migrations
+- drift PR #3037: `addColumn` fails when column already exists in later schema version — confirms migration ordering matters
 
-### Flutter Issue Tracker (HIGH confidence)
-- flutter/flutter#169470: Linux X11 freezes/crashes on startup
-- flutter/flutter#170937: Linux desktop window is blank
-- flutter/flutter#178977: Segfault in libflutter_linux_gtk.so (Ubuntu 24.04, P2)
-- flutter/flutter#180729: Frequent freezes on Ubuntu 25.10 (P2)
-- flutter/flutter#180614: Build failures with Flutter snap on non-Ubuntu
+### Flutter Desktop Issues (MEDIUM confidence)
+- flutter/flutter#136706: TapRegion doesn't detect right-click — affects menu dismissal
+- flutter/flutter#139555: MenuAnchor doesn't close on outside right-click
+- flutter/flutter#98272: Desktop right-click menu doesn't work outside text fields
+- Flutter Timer.periodic background/unfocused drift: documented in Google Groups (2017) and Medium articles (2025), consistent behavior across reports
 
-### sqlite-vec Issues (MEDIUM confidence — active development)
-- asg017/sqlite-vec#220: VACUUM doesn't shrink after deletions
-- asg017/sqlite-vec#245: Segfault on insert into vec0 table
-
-### Community / Industry Sources (MEDIUM confidence)
-- State of Flutter 2026 (devnewsletter.com): Impeller status across platforms
-- Carlo Zottmann, "iOS iCloud Drive Synchronization Deep Dive" (Sep 2025)
-- "Why GTD Fails: 5 Mistakes" (smartremotegigs.com, Jan 2026)
-- GTD Episode #321 (gettingthingsdone.com, Jul 2025): App design principles
-- "Why All-in-One Productivity Apps Keep Failing" (journalit.app, Feb 2026)
-- Addy Osmani, "The reality of AI-Assisted software engineering productivity" (Aug 2025)
-- Tonsky, "Local, first, forever" (Jun 2024): Local-first sync patterns
-- Holtwick, "Resilient Sync for Local First" (Jun 2024, updated Feb 2025)
-- "Running Local LLMs in 2026: Ollama, LM Studio, and Jan Compared" (dev.to, Mar 2026)
-- "Failover Strategies for LLM API Dependencies" (grizzlypeaksoftware.com, Feb 2026)
-- Embedding model benchmarks: all-MiniLM vs nomic-embed-text comparison (medium.com, Sep 2025)
-- Open-source embedding model benchmark of 16 models (aimultiple.com, Jan 2026)
-- Obsidian LiveSync corruption: vrtmrz/obsidian-livesync#553
-- Joplin sync failures: laurent22/joplin#12777
-- Logseq iCloud issues: logseq/logseq#10499
-- MoldStud iCloud developer guide (Sep 2025): Timestamp/retry statistics
-
-### Web Search Only (LOW confidence — needs validation)
-- "The Eisenhower Matrix is Misleading" (stephan-voigt.com, Mar 2025)
-- Various Flutter performance optimization guides (multiple sources, 2025-2026)
+### Habit/Streak Design (MEDIUM confidence)
+- Multiple streak implementation guides (Spring Boot, Swift, React): unanimous on date-based history over counter-based; unanimous on timezone-aware day boundaries
+- Duolingo streak system analysis: streak freeze, calendar history, computed from completion log not counter
+- "Why Most Habit Trackers Fail" (Medium): binary tracking insufficient; streaks need graceful failure handling

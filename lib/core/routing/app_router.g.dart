@@ -14,10 +14,11 @@ part of 'app_router.dart';
 /// preserves its own navigation state independently.
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
-///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags, 9: Clarify,
-///   10: Projects, 11: Areas, 12: Settings
+///   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+///   5: Someday, 6: Waiting For, 7: Logbook,
+///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
+///   10: Clarify, 11: Dashboard,
+///   12: Projects, 13: Areas, 14: Settings
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
@@ -28,10 +29,11 @@ final appRouterProvider = AppRouterProvider._();
 /// preserves its own navigation state independently.
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
-///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags, 9: Clarify,
-///   10: Projects, 11: Areas, 12: Settings
+///   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+///   5: Someday, 6: Waiting For, 7: Logbook,
+///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
+///   10: Clarify, 11: Dashboard,
+///   12: Projects, 13: Areas, 14: Settings
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
@@ -42,10 +44,11 @@ final class AppRouterProvider
   /// preserves its own navigation state independently.
   ///
   /// Branch index mapping:
-  ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
-  ///   4: Someday, 5: Waiting For, 6: Logbook,
-  ///   7: Contexts, 8: Tags, 9: Clarify,
-  ///   10: Projects, 11: Areas, 12: Settings
+  ///   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+  ///   5: Someday, 6: Waiting For, 7: Logbook,
+  ///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
+  ///   10: Clarify, 11: Dashboard,
+  ///   12: Projects, 13: Areas, 14: Settings
   AppRouterProvider._()
     : super(
         from: null,
@@ -79,4 +82,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'7fdf2372d090c014f2b49d7406736d3349b0b006';
+String _$appRouterHash() => r'd119517523a98a12206cdb559bb645e26621f532';

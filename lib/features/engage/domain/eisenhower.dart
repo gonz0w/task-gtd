@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:task_gtd/core/theme/colors.dart';
 
 /// Eisenhower quadrant enum with GTD-friendly labels.
 ///
@@ -16,28 +17,28 @@ enum Eisenhower {
     dbValue: 'q1',
     sortPriority: 0,
     icon: Icons.priority_high,
-    color: Color(0xFFD4816B), // warm coral
+    color: AppColors.eisenhowerQ1,
   ),
   schedule(
     label: 'Schedule',
     dbValue: 'q2',
     sortPriority: 1,
     icon: Icons.event,
-    color: Color(0xFF4A90D9), // warm blue (matches primary)
+    color: AppColors.eisenhowerQ2,
   ),
   delegate(
     label: 'Delegate',
     dbValue: 'q3',
     sortPriority: 2,
     icon: Icons.people_outline,
-    color: Color(0xFFD4A76A), // warm amber/gold
+    color: AppColors.eisenhowerQ3,
   ),
   drop(
     label: 'Drop',
     dbValue: 'q4',
     sortPriority: 3,
     icon: Icons.delete_outline,
-    color: Color(0xFFA09A94), // muted warm gray
+    color: AppColors.eisenhowerQ4,
   );
 
   const Eisenhower({

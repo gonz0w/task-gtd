@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/engage_filter_bar.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/filter_transition_wrapper.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/filtered_empty_state.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -24,28 +30,66 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 ///
 /// Supports 3-column layout: when a task is selected, the TaskDetailPanel
 /// opens on the right via the SelectedTaskId provider (handled by ShellPage).
-class ContextViewPage extends ConsumerWidget {
+class ContextViewPage extends ConsumerStatefulWidget {
   const ContextViewPage({required this.contextId, super.key});
 
   /// The ID of the context to filter tasks by.
   final String contextId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tasksAsync = ref.watch(contextTasksProvider(contextId));
+  ConsumerState<ContextViewPage> createState() => _ContextViewPageState();
+}
+
+class _ContextViewPageState extends ConsumerState<ContextViewPage> {
+  bool _hasAnimated = false;
+  String? _previousEnergyFilter;
+  int? _previousTimeFilter;
+
+  @override
+  void didUpdateWidget(ContextViewPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.contextId != widget.contextId) {
+      _hasAnimated = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Watch energy/time filters and reset animation on change.
+    final currentEnergy = ref.watch(selectedEnergyFilterProvider);
+    final currentTime = ref.watch(selectedTimeFilterProvider);
+    if (currentEnergy != _previousEnergyFilter || currentTime != _previousTimeFilter) {
+      _hasAnimated = false;
+      _previousEnergyFilter = currentEnergy;
+      _previousTimeFilter = currentTime;
+    }
+
+    // Composite filter key for cross-fade transition wrapper.
+    final filterKey = '${currentEnergy ?? "all"}_${currentTime ?? "any"}';
+
+    final tasksAsync = ref.watch(filteredContextTasksProvider(widget.contextId));
     final contextsAsync = ref.watch(contextListProvider);
     final projectsAsync = ref.watch(projectListProvider);
+
+    // Watch unfiltered tasks for FilteredEmptyState smart suggestions.
+    final unfilteredTasksAsync = ref.watch(contextTasksProvider(widget.contextId));
+    final unfilteredTasks = unfilteredTasksAsync.asData?.value ?? [];
 
     // Resolve context name for the page title
     final contextName = contextsAsync.when(
       data: (contexts) {
-        final match = contexts.where((c) => c.id == contextId);
+        final match = contexts.where((c) => c.id == widget.contextId);
         if (match.isNotEmpty) return '@${match.first.name}';
         return '@context';
       },
       loading: () => '@...',
       error: (_, __) => '@context',
     );
+
+    // Compute total/filtered counts for "X of Y shown" counter.
+    final unfilteredCountAsync = ref.watch(unfilteredContextTaskCountProvider(widget.contextId));
+    final totalCount = unfilteredCountAsync.asData?.value ?? 0;
+    final filteredCount = tasksAsync.asData?.value.length ?? 0;
 
     // Build a project name lookup map
     final projectNames = projectsAsync.when(
@@ -64,7 +108,7 @@ class ContextViewPage extends ConsumerWidget {
       children: [
         // -- Section Header -------------------------------------------
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.xl, Spacing.sm),
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
@@ -77,42 +121,97 @@ class ContextViewPage extends ConsumerWidget {
           ),
         ),
 
+        // -- Filter Bar -----------------------------------------------
+        EngageFilterBar(
+          totalTaskCount: totalCount,
+          filteredTaskCount: filteredCount,
+        ),
+
         // -- Task List ------------------------------------------------
         Expanded(
-          child: tasksAsync.when(
-            loading: () => const Center(
-              child: CircularProgressIndicator(),
-            ),
-            error: (error, stack) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Something went wrong.\n$error',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: tasksAsync.when(
+              loading: () => const Center(
+                child: CircularProgressIndicator(),
+              ),
+              error: (error, stack) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(Spacing.xl),
+                  child: Text(
+                    'Something went wrong.\n$error',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
                 ),
               ),
-            ),
-            data: (tasks) {
-              if (tasks.isEmpty) {
-                return _ContextEmptyState(contextName: contextName);
-              }
-
-              return ListView.builder(
-                padding: const EdgeInsets.only(bottom: 72),
-                itemCount: tasks.length,
-                itemBuilder: (context, index) {
-                  final task = tasks[index];
-                  return _ContextTaskRow(
-                    task: task,
-                    projectName: task.projectId != null
-                        ? projectNames[task.projectId!]
-                        : null,
-                    ref: ref,
+              data: (tasks) {
+                if (tasks.isEmpty) {
+                  // If unfiltered has tasks, filters are hiding everything.
+                  if (unfilteredTasks.isNotEmpty) {
+                    return FilteredEmptyState(
+                      unfilteredTasks: unfilteredTasks,
+                      selectedEnergy: currentEnergy,
+                      timeThreshold: currentTime,
+                      onShowAll: () {
+                        ref.read(selectedEnergyFilterProvider.notifier).clear();
+                        ref.read(selectedTimeFilterProvider.notifier).clear();
+                      },
+                    );
+                  }
+                  return const EmptyStateView(
+                    icon: Icons.label_outline_rounded,
+                    title: 'No tasks in this context',
+                    subtitle: 'Tasks with this context will appear here.',
                   );
-                },
-              );
-            },
+                }
+
+                final shouldAnimate = !_hasAnimated;
+                if (shouldAnimate) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _hasAnimated = true;
+                  });
+                }
+
+                return FilterTransitionWrapper(
+                  filterKey: filterKey,
+                  child: ListView.builder(
+                    key: ValueKey('context-${widget.contextId}'),
+                    padding: const EdgeInsets.only(bottom: 72),
+                    itemCount: tasks.length,
+                    itemBuilder: (context, index) {
+                      final task = tasks[index];
+                      final row = _ContextTaskRow(
+                        task: task,
+                        rowIndex: index,
+                        projectName: task.projectId != null
+                            ? projectNames[task.projectId!]
+                            : null,
+                        ref: ref,
+                      );
+
+                      if (shouldAnimate && index < 10) {
+                        return row
+                            .animate()
+                            .fadeIn(
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                              delay: (index * 55).ms,
+                            )
+                            .slideY(
+                              begin: 0.15,
+                              end: 0,
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                              delay: (index * 55).ms,
+                            );
+                      }
+                      return row;
+                    },
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -129,11 +228,13 @@ class _ContextTaskRow extends StatelessWidget {
     required this.task,
     required this.ref,
     this.projectName,
+    this.rowIndex = 0,
   });
 
   final TaskModel task;
   final String? projectName;
   final WidgetRef ref;
+  final int rowIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +244,7 @@ class _ContextTaskRow extends StatelessWidget {
       children: [
         TaskRow(
           task: task,
+          rowIndex: rowIndex,
           onToggleComplete: (isCompleted) {
             final notifier = ref.read(taskMutationsProvider.notifier);
             if (isCompleted) {
@@ -161,7 +263,7 @@ class _ContextTaskRow extends StatelessWidget {
         // Project name badge
         if (projectName != null)
           Padding(
-            padding: const EdgeInsets.only(left: 68, bottom: 4),
+            padding: const EdgeInsets.only(left: 68, bottom: Spacing.xs),
             child: Text(
               'in $projectName',
               style: TextStyle(
@@ -176,39 +278,4 @@ class _ContextTaskRow extends StatelessWidget {
   }
 }
 
-/// Empty state for the context view when no tasks match the context.
-class _ContextEmptyState extends StatelessWidget {
-  const _ContextEmptyState({required this.contextName});
 
-  final String contextName;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.place_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No tasks in this context',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Assign tasks to $contextName to see them here',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}

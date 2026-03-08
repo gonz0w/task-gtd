@@ -7,7 +7,9 @@ environment:
   sdk: ^3.11.1
 
 dependencies:
+  animations: ^2.0.11
   chrono_dart: ^2.0.2
+  confetti: ^0.8.0
   flex_color_scheme: ^8.2.0
   drift: ^2.32.0
   drift_crdt:
@@ -17,7 +19,9 @@ dependencies:
   drift_flutter: ^0.3.0
   flutter:
     sdk: flutter
+  flutter_animate: ^4.5.2
   flutter_local_notifications: ^19.0.0
+  gap: ^3.0.1
   flutter_markdown_plus: ^1.0.7
   flutter_quill: ^11.5.0
   flutter_riverpod: ^3.2.1

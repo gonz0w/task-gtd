@@ -8,6 +8,7 @@ import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/providers/undo_providers.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/floating_capture_window.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dialog.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
@@ -224,9 +225,14 @@ class _ShellPageState extends ConsumerState<ShellPage> {
 
   // ── Settings shortcut ───────────────────────────────────────────
 
-  /// Navigates to the Settings page (branch index 12).
+  /// Navigates to the Settings page (branch index 14).
   void _openSettings() {
-    _navigateToBranch(12);
+    _navigateToBranch(14);
+    // Branch index mapping:
+    //   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+    //   5: Someday, 6: Waiting For, 7: Logbook,
+    //   8: Contexts (hidden), 9: Tags (hidden),
+    //   10: Clarify, 11: Dashboard, 12: Projects, 13: Areas, 14: Settings
   }
 
   /// Shows a dialog to create a new project.
@@ -294,7 +300,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: const Row(
                 children: [
                   Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
-                  SizedBox(width: 8),
+                  SizedBox(width: Spacing.sm),
                   Text('Next Action'),
                 ],
               ),
@@ -305,7 +311,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                   child: Row(
                     children: [
                       const Icon(Icons.folder_rounded, size: 18, color: AppColors.textSecondary),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Spacing.sm),
                       Expanded(
                         child: Text(
                           project.name,
@@ -321,7 +327,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: const Row(
                 children: [
                   Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.textSecondary),
-                  SizedBox(width: 8),
+                  SizedBox(width: Spacing.sm),
                   Text('Someday/Maybe'),
                 ],
               ),
@@ -331,7 +337,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: const Row(
                 children: [
                   Icon(Icons.hourglass_empty_rounded, size: 18, color: AppColors.textSecondary),
-                  SizedBox(width: 8),
+                  SizedBox(width: Spacing.sm),
                   Text('Waiting For'),
                 ],
               ),
@@ -342,7 +348,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: const Row(
                 children: [
                   Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
-                  SizedBox(width: 8),
+                  SizedBox(width: Spacing.sm),
                   Text('Trash', style: TextStyle(color: AppColors.overdue)),
                 ],
               ),
@@ -402,7 +408,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               child: Row(
                 children: [
                   const Icon(Icons.place_rounded, size: 18, color: AppColors.textSecondary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
                   Text('@${ctx.name}'),
                 ],
               ),
@@ -539,23 +545,23 @@ class _ShellPageState extends ConsumerState<ShellPage> {
         const SingleActivator(
           LogicalKeyboardKey.digit2,
           control: true,
-        ): () => _navigateToBranch(1), // Today
+        ): () => _navigateToBranch(2), // Today
         const SingleActivator(
           LogicalKeyboardKey.digit3,
           control: true,
-        ): () => _navigateToBranch(2), // Upcoming
+        ): () => _navigateToBranch(3), // Upcoming
         const SingleActivator(
           LogicalKeyboardKey.digit4,
           control: true,
-        ): () => _navigateToBranch(3), // Next Actions
+        ): () => _navigateToBranch(4), // Next Actions
         const SingleActivator(
           LogicalKeyboardKey.digit5,
           control: true,
-        ): () => _navigateToBranch(4), // Someday
+        ): () => _navigateToBranch(5), // Someday
         const SingleActivator(
           LogicalKeyboardKey.digit6,
           control: true,
-        ): () => _navigateToBranch(6), // Logbook
+        ): () => _navigateToBranch(7), // Logbook
 
         // ── Task Action Shortcuts ────────────────────────────
         const SingleActivator(
@@ -566,27 +572,37 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           LogicalKeyboardKey.space,
           control: true,
         ): _toggleCompleteSelectedTask,
-        const SingleActivator(LogicalKeyboardKey.delete): () {
-          if (!_isEditingText() && selectedTaskId != null) {
-            _deleteSelectedTask();
-          }
-        },
-        const SingleActivator(LogicalKeyboardKey.backspace): () {
-          if (!_isEditingText() && selectedTaskId != null) {
-            _deleteSelectedTask();
-          }
-        },
         const SingleActivator(LogicalKeyboardKey.escape): _deselectTask,
-
-        // ── Move Shortcut ────────────────────────────────────
-        const SingleActivator(LogicalKeyboardKey.keyM): () {
-          if (!_isEditingText() && selectedTaskId != null) {
-            _showMoveDestinationPicker(selectedTaskId);
-          }
-        },
       },
+      // Bare keys (backspace, delete, m) are handled in Focus.onKeyEvent
+      // so they don't get consumed when a TextField has focus.
       child: Focus(
         autofocus: true,
+        onKeyEvent: (node, event) {
+          // Only handle KeyDown events (not KeyUp/KeyRepeat)
+          if (event is! KeyDownEvent) return KeyEventResult.ignored;
+          // Never intercept when editing text
+          if (_isEditingText()) return KeyEventResult.ignored;
+
+          final key = event.logicalKey;
+
+          if (key == LogicalKeyboardKey.backspace ||
+              key == LogicalKeyboardKey.delete) {
+            if (selectedTaskId != null) {
+              _deleteSelectedTask();
+              return KeyEventResult.handled;
+            }
+          }
+
+          if (key == LogicalKeyboardKey.keyM) {
+            if (selectedTaskId != null) {
+              _showMoveDestinationPicker(selectedTaskId);
+              return KeyEventResult.handled;
+            }
+          }
+
+          return KeyEventResult.ignored;
+        },
         child: Scaffold(
           body: Row(
             children: [
@@ -603,13 +619,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                 onAddProject: _showAddProjectDialog,
               ),
 
-              // ── Divider ──────────────────────────────────────
-              Container(
-                width: 1,
-                color: AppColors.isDark(context)
-                    ? AppColors.darkDivider
-                    : AppColors.divider,
-              ),
+              // No explicit divider — sidebar background color
+              // creates the visual zone per CONTEXT.md
 
               // ── Content Area (Search bar + navigation shell) ──
               Expanded(
@@ -641,15 +652,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
             ],
           ),
 
-          // ── FAB: visual affordance for capture ──────────────
-          floatingActionButton: Tooltip(
-            message: shortcutHint('Quick capture', 'N'),
-            child: FloatingActionButton(
-              onPressed: _showQuickCapture,
-              backgroundColor: AppColors.primary,
-              child: const Icon(Icons.add_rounded, color: Colors.white),
-            ),
-          ),
+          // Quick capture: keyboard-only (Ctrl+N system / Ctrl+Shift+N in-app)
+          // FAB removed — keyboard shortcut is the primary affordance.
         ),
       ),
     );

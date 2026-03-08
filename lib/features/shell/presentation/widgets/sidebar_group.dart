@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 
 /// Header-grouped section in the GTD sidebar.
 ///
@@ -30,39 +31,45 @@ class SidebarGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showDivider)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: EdgeInsets.symmetric(
+              horizontal: Spacing.md,
+              vertical: Spacing.xs,
+            ),
             child: Divider(
-              color: AppColors.divider.withValues(alpha: 0.6),
+              color: (isDark ? AppColors.darkDivider : AppColors.divider)
+                  .withValues(alpha: 0.6),
               height: 1,
             ),
           ),
         if (header != null && !isCollapsed)
           Padding(
-            padding: const EdgeInsets.only(
-              left: 16,
-              right: 16,
-              top: 12,
-              bottom: 4,
+            padding: EdgeInsets.only(
+              left: Spacing.lg,
+              right: Spacing.lg,
+              top: Spacing.md,
+              bottom: Spacing.xs,
             ),
             child: Text(
               header!.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 1.2,
-                color: AppColors.textHint,
+                color: isDark ? AppColors.darkTextHint : AppColors.textHint,
               ),
             ),
           ),
         if (header != null && isCollapsed)
-          const SizedBox(height: 8),
+          const SizedBox(height: Spacing.sm),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
           child: Column(children: children),
         ),
       ],

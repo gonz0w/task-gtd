@@ -1,337 +1,348 @@
-# Feature Research
+# Feature Landscape: v1.2 Daily Driver
 
-**Domain:** GTD Desktop Task Manager
-**Researched:** 2026-03-06
-**Confidence:** HIGH (core features), MEDIUM (AI/vector features — emerging space)
+**Domain:** GTD desktop task manager — energy levels, time estimates, habit tracking, focus mode, comprehensive settings, UX polish
+**Researched:** 2026-03-08
+**Existing codebase context:** Flutter desktop app with Drift/CRDT database, Riverpod state, freezed models, warm amber theme
 
-<features_compact>
-GTD task managers live or die by inbox-to-action friction. Table stakes: quick capture, inbox processing, projects, contexts/tags, due dates, recurring tasks, search, keyboard shortcuts, and cross-platform sync. The competitive landscape splits into GTD-purist (OmniFocus, Nirvana, Everdo) and GTD-adjacent (Todoist, Things 3, TickTick). No competitor combines GTD pipeline + Eisenhower matrix + AI task breakdown + semantic search. The AI-powered GTD category is essentially unoccupied in desktop-first apps. Key anti-features to avoid: collaboration/team features, time tracking, calendar views, habit tracking, and deep customization that delays "getting started." The context+Eisenhower hybrid is the core innovation — GTD contexts filter availability, Eisenhower ranks within. This is genuinely novel.
-</features_compact>
+---
 
-## Feature Landscape
+## Table Stakes
 
-### Table Stakes
+Features users expect when an app claims to have these capabilities. Missing = feature feels half-baked.
 
-Features users expect from any serious task manager. Missing any = product feels broken or incomplete.
+### Energy Levels
 
-| Feature | Why Expected | Complexity | Competitor Coverage | Notes |
-|---------|-------------|------------|-------------------|-------|
-| **Quick capture / Quick Add** | Users must add tasks in <3 seconds or they won't use the inbox. Todoist's natural language Quick Add is the gold standard. | Medium | All competitors | Global hotkey essential for desktop. Natural language date parsing ("tomorrow 3pm") is expected. |
-| **Inbox** | The GTD entry point. Every item starts here before processing. All GTD apps have this. | Low | OmniFocus, Nirvana, Everdo, Todoist (via Inbox project) | Must be zero-friction. Items in inbox = unprocessed. |
-| **Projects** | Grouping related tasks. Universal in task managers. Things 3, Todoist, OmniFocus all treat projects as first-class. | Medium | All competitors | Projects contain tasks, have completion states, show progress. |
-| **Due dates** | Hard deadlines. Every task manager supports this. Users need to know "what's overdue." | Low | All competitors | Display overdue items prominently. Don't confuse with "planned" dates. |
-| **Recurring tasks** | Bills, reviews, maintenance. "Every Monday," "first of month." Users expect flexible recurrence. | Medium | All competitors (varying quality) | Natural language recurrence ("every 2 weeks on Monday"). OmniFocus has the most sophisticated repeat rules. |
-| **Tags / Labels** | Flexible categorization. Todoist calls them "labels," OmniFocus calls them "tags," Things 3 uses "tags." | Low | All competitors | In GTD, these serve as contexts (@home, @computer, @errands). Must support multiple tags per task. |
-| **Search** | Find tasks by keyword. Basic expectation. | Low | All competitors | Full-text search across task titles and notes. Instant results. |
-| **Keyboard shortcuts** | Power users demand keyboard-driven workflows. Desktop apps without shortcuts feel broken. | Medium | Todoist, OmniFocus, Things 3, Everdo, Nirvana | Comprehensive shortcuts for navigation, task creation, completion, and inbox processing. |
-| **Task notes / descriptions** | Attach context to tasks — URLs, details, reference info. | Low | All competitors | Rich text or markdown. Things 3 uses a clean checklist-within-task approach. |
-| **Subtasks** | Break tasks into smaller steps. Essential for GTD "next action" clarity. | Medium | All competitors | At minimum one level of nesting. OmniFocus supports infinite depth (which is arguably an anti-feature). |
-| **Task completion / archival** | Mark done, see completion history. Sense of progress. | Low | All competitors | Completed tasks should be archived, not deleted. "Logbook" (Things 3) or archive view. |
-| **Undo** | Accidental completion/deletion recovery. Users panic without it. | Low | Most competitors | Undo last action with Ctrl+Z. Todoist has multi-level undo. |
-| **Drag and drop** | Reorder tasks, move between projects/lists. Tactile organization. | Medium | All competitors | Essential for manual prioritization within lists. |
-| **Dark mode / Theming** | Visual preference. Expected in 2025+ desktop apps. | Low | Most competitors | Wunderlist-inspired warm design implies custom theming beyond just dark/light. |
-| **Data export** | Users must be able to leave. Lock-in anxiety kills adoption. | Low | Most competitors | JSON/CSV export minimum. Ideally human-readable file format. |
-| **Notifications / Reminders** | Time-based alerts for due tasks. Desktop notifications. | Medium | Todoist, TickTick, OmniFocus | OS-native notifications. Don't over-notify — respect user attention. |
-| **Cross-platform sync** | Data available on all user devices. | High | Todoist, TickTick (cloud); Things 3 (iCloud); Everdo (self-hosted) | File-level sync (iCloud/Syncthing) per project spec. This is a differentiator in the privacy-first approach. |
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Three-level energy model (High/Medium/Low) | David Allen's GTD explicitly recommends matching tasks to energy. Industry standard is 3 levels (Todoist labels, OmniFocus tags, Amazing Marvin). More than 3 creates decision fatigue. | Low | Tasks table (new column) | Store as enum string: `high`, `medium`, `low`, `null`. Null = unset (don't force classification). |
+| Energy filter in context views | Core GTD principle: "When you're tired, filter to low-energy tasks." Filtering is the whole point of tracking energy. Without it, the metadata is dead weight. | Medium | Energy column + ContextViewPage + engage providers | Add energy chip filter row at top of context views (alongside existing Eisenhower sort). |
+| Energy indicator on task row | Users need to see energy level at a glance without opening detail panel. Todoist and Things 3 show label/tag badges inline. | Low | TaskRow widget | Small icon or colored dot in trailing section. Keep subtle — don't compete with Eisenhower icon. |
+| Energy picker in task detail panel | Must be editable from the detail panel alongside due date, priority, etc. | Low | TaskDetailPanel | Segmented button or chip selector: High ⚡ / Medium 🔸 / Low 🔹 / None |
+| Energy field in clarify/organize flow | When organizing a task, energy level should be settable. Not required (can be null), but available. | Low | Clarify flow | Optional field in the organize step, not blocking. |
 
-### GTD-Specific Table Stakes
+### Time Estimates
 
-Features required for a credible GTD implementation. Missing these = "not really GTD."
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Duration estimate on tasks | Every major GTD app supports this (OmniFocus, Things 3, Todoist, Amazing Marvin). Essential for focus mode and planning. | Low | Tasks table (new column) | Store as integer minutes. Null = unestimated. Display as human-readable ("15m", "1h", "2h 30m"). |
+| Time estimate display on task row | Users scan lists to find tasks that fit available time. Must be visible without opening detail. | Low | TaskRow widget | Small text badge in trailing area: "15m", "1h". |
+| Time estimate picker in detail panel | Standard duration input. Quick presets + custom entry. | Low | TaskDetailPanel | Preset chips (5m, 15m, 30m, 1h, 2h) + custom input. Not a full time picker — just minutes. |
+| Filter by available time | "I have 30 minutes, show me tasks ≤ 30 min." GTD explicitly recommends this filter. | Medium | Engage providers, context view | Dropdown or slider: "Show tasks up to: 15m / 30m / 1h / 2h / Any". Filters on `estimatedMinutes <= threshold`. |
+| Time estimate in task creation | Should be settable during inline add and task creation form. | Low | InlineAddTask, TaskCreationForm | Optional field, not required. |
 
-| Feature | GTD Role | Complexity | Who Has It | Notes |
-|---------|---------|------------|-----------|-------|
-| **Inbox processing workflow** | Clarify stage: "Is it actionable? What's the next action? What project does it belong to?" guided flow | Medium | OmniFocus (best), Nirvana, Everdo | Process one item at a time. Guide user through the GTD decision tree. Most apps let you just drag from inbox — a guided clarify step is the upgrade. |
-| **Contexts** | Filter tasks by where/how you can do them: @computer, @phone, @errands, @home, @office | Low | OmniFocus (native), Nirvana (native), Everdo (native), Todoist (via labels) | GTD purists want dedicated context system, not just generic tags. TaskGTD should treat contexts as first-class. |
-| **Next Actions** | The one next physical step for each project. GTD's core engagement mechanism. | Medium | OmniFocus (native), Nirvana (Next list), Everdo (Next list) | Auto-surface the first incomplete task in each project, or let user explicitly mark "next." |
-| **Someday/Maybe list** | Parking lot for ideas not committed to now. Reviewed periodically. | Low | OmniFocus, Nirvana, Everdo | Separate from active projects. Reviewed during weekly review. Items can be "activated" to projects. |
-| **Waiting For list** | Delegated items. Tracking what you're waiting on from others. | Low | OmniFocus (tags), Nirvana (native), Everdo (native) | Track who and when delegated. Reminder to follow up. |
-| **Reference material** | Non-actionable info to keep. GTD "reference" bucket. | Low | Nirvana (Reference list), OmniFocus (notes) | Can be simple — notes attached to projects. Don't build a whole notes app. |
-| **Areas of Responsibility** | High-level life categories: Work, Health, Finance, Family. Container for projects. | Medium | Things 3 (Areas), OmniFocus (folders), Nirvana (Areas) | Organizational layer above projects. Stable over time (unlike projects which complete). |
-| **Start/Defer dates** | "Don't show me this until April." Hides tasks until relevant. | Medium | OmniFocus (Defer dates), Things 3 (When), Todoist (no native support) | Critical for GTD — prevents list overwhelm. Tasks appear only when actionable. OmniFocus 4.7 now has separate Planned vs Defer vs Due dates. |
-| **Review cycle support** | GTD Reflect stage. Weekly review: check all projects, process inbox, update next actions. | High | OmniFocus (Review perspective), Nirvana (partial) | PROJECT.md says "not in v1" — but a basic "show all projects for review" view is low-cost and valuable. |
+### Habit Tracking
 
-### Differentiators
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Habits as a distinct concept (not just recurring tasks) | Users need to differentiate "take medication daily" (habit) from "submit report weekly" (recurring task). Habits have completion-based semantics (did you do it today?), not due-date semantics. | Medium | New domain model or flag on tasks | Habit = recurring task with `isHabit: true`. Gets special tracking/display. Uses existing RRULE engine for scheduling. |
+| Streak tracking (current + best) | Duolingo, Streaks app, Habitica — streaks are the core motivation mechanic. Not having them makes habit tracking feel like a checkbox list. | Medium | New habits table or habit_completions table | Track completions per day. Calculate current streak (consecutive days completed) and best streak (longest ever). |
+| Streak display per habit | Visual indicator of current streak count. | Low | Habit list UI | "🔥 14 days" next to habit name. Simple counter. |
+| Habit completion for today | One-tap "done for today" that doesn't delete or reschedule — just marks today as complete. | Medium | Habit completion logic | Different from task completion. Task completion = done forever. Habit completion = done today, resets tomorrow. |
+| Habit list view | Dedicated view or section showing all habits with today's status. | Medium | New page or section in engage | Grid or list: habit name, today's status (done/not done), current streak. |
+| Grace periods / streak forgiveness | Research is clear: brittle streaks (1 miss = reset) cause abandonment. Users expect some forgiveness. Smashing Magazine (2026), Mind the Product, and behavioral science research all recommend this. | Medium | Streak calculation logic | Allow 1 missed day without breaking streak. Show "streak saved" indicator. Can be a setting (0, 1, or 2 grace days). |
 
-Features that make TaskGTD unique. These don't exist (or exist poorly) in competitors.
+### Focus Mode (Time-boxed)
 
-| Feature | Value Proposition | Complexity | Competitor Status | Notes |
-|---------|------------------|------------|------------------|-------|
-| **Context + Eisenhower hybrid view** | GTD contexts filter *availability* (what CAN you do), Eisenhower quadrants rank *priority* within that filtered set (what SHOULD you do). No competitor does this. | High | TickTick has Eisenhower Matrix view but no GTD context filtering. OmniFocus has contexts but no Eisenhower. Nobody combines both. | **Core UX innovation.** The filtered-then-ranked workflow is genuinely novel. Eisenhower quadrants: Urgent+Important, Important not Urgent, Urgent not Important, Neither. Applied WITHIN a context view like @computer. |
-| **AI task breakdown** | "Build website" → subtasks with estimates, dependencies, and context assignments. No manual decomposition needed. | High | No GTD app does this. ClickUp, Asana have team-oriented AI features. Motion does AI scheduling. No desktop-first GTD app has AI decomposition. | Killer feature for solo users. LLM generates GTD-compliant task breakdowns (each subtask is a concrete next action). BYO API key model means no hosting costs. |
-| **AI smart capture** | Paste messy text (meeting notes, email, brain dump) → extract actionable tasks with contexts, projects, and priorities auto-assigned. | High | Todoist has basic natural language parsing for dates. No competitor does semantic extraction from unstructured text. | Transforms the capture step. Instead of carefully typing each task, dump raw text and let AI parse it. Dramatically lowers inbox friction. |
-| **AI review assistant** | Flag stale tasks (no activity in 2+ weeks), suggest re-prioritization, detect blocked items, identify tasks that should be Someday/Maybe. | High | No competitor has this. OmniFocus has manual review perspectives. | Makes the GTD Reflect stage less tedious. AI surfaces problems instead of user scanning hundreds of tasks. |
-| **AI project planning** | Given a project goal, AI suggests phases, milestones, task structure, risks, and dependencies. | High | No GTD competitor. Some team PM tools (Monday, Wrike) have rudimentary AI planning. | Particularly valuable for personal project management — solo users don't have a PM to structure work. |
-| **VectorDB semantic search** | Find tasks by meaning, not just keywords. "that thing about the API" finds "Implement REST endpoint authentication." | High | No competitor has this. All use keyword search only. | Genuine differentiator. Also enables dedup detection — "You already have a similar task in Project X." |
-| **Semantic deduplication** | AI detects when a new task is semantically similar to existing tasks across projects. | High | No competitor. | Prevents the common problem of duplicate tasks scattered across contexts/projects. Alert user: "This looks similar to [existing task]." |
-| **AI memory / context** | VectorDB stores past decisions, patterns, and user preferences. AI suggestions improve over time. | Very High | No competitor. | Long-term play. "Last time you broke down a 'build X' task, you included testing and documentation phases." |
-| **Local-first with file sync** | No cloud account required. Data on user's device. iCloud/Syncthing for sync. | High | Everdo (local-first, optional self-hosted sync). Things 3 (iCloud only). Others require cloud accounts. | Privacy differentiator. Resonates with Linux users especially. |
-| **MCP architecture** | AI agents can interact with task data via Model Context Protocol. External tools can read/write tasks. | High | No task manager competitor has this. MCP is emerging (2025-2026). | Forward-looking. Enables agentic workflows — coding assistants can add tasks, AI agents can query project status. |
-| **BYO API key + local model fallback** | User brings their own OpenAI/Anthropic key. Ollama for offline. No subscription for AI features. | Medium | No competitor. AI task managers all use their own hosted inference. | Cost and privacy advantage. User controls their AI provider. Offline via Ollama when no internet. |
-| **Wunderlist-inspired warm design** | Friendly, approachable, themeable. Counter to OmniFocus's clinical look and Todoist's corporate feel. | Medium | Things 3 is the design benchmark but Apple-only. Wunderlist is dead. | Emotional differentiator. People loved Wunderlist's personality. This design philosophy is unoccupied in GTD-specific apps. |
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Duration picker to start a focus session | User says "I have 45 minutes." App shows matching tasks. Pomodoro (25min), Flowmodoro (custom), and timeboxing apps all start with duration selection. | Low | New focus mode feature | Preset buttons (15m, 25m, 45m, 1h, 2h) + custom. |
+| Task suggestions based on time + energy | "You have 45 minutes and medium energy" → show tasks that fit. This is the core value proposition. Without filtering, focus mode is just a timer. | High | Energy levels + time estimates + engage providers | Query: `estimatedMinutes <= remainingMinutes AND (energyLevel == null OR energyLevel <= currentEnergy)`. Sort by Eisenhower priority. |
+| Countdown timer | Visual countdown of remaining time in the session. Every focus/pomodoro app has this. | Medium | Timer logic + UI | Large countdown display. Pause/resume. Optional tick sound or visual pulse. Notification when time expires. |
+| Session completion summary | "You completed 3 tasks in 45 minutes." Provides closure and accomplishment feedback. | Low | Session tracking | Simple dialog/card at timer end. No persistent history needed for table stakes. |
+| Single-task focus view | Once a task is selected, show it prominently with the timer. Remove distracting list UI. | Medium | Focus mode UI | Focused view: task title, notes preview, subtask checklist, timer. "Done" and "Skip" buttons. |
 
-### Anti-Features
+### Comprehensive Settings
 
-Features commonly requested but actively harmful. Build these = lose focus or damage UX.
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Categorized settings with sidebar navigation | Current settings page is a flat list with 3 sections. As settings grow (sync, defaults, habits, focus), need category sidebar like Zed, Firefox, VS Code. | Medium | Settings page rewrite | Left sidebar: Appearance, Workflow, Sync, About. Right content area per category. |
+| Sync enable/disable toggle | Deferred from v1.0 Phase 4. Users need to turn sync on/off without editing config files. | Medium | Sync orchestrator, settings repository | Toggle + directory picker. Show sync status (last sync time, path). |
+| Default energy level setting | "My default for new tasks is Low" — avoids having to set energy on every task. | Low | Settings model | Dropdown: None / Low / Medium / High. |
+| Default time estimate setting | "My default estimate is 30 minutes." | Low | Settings model | Dropdown or input: None / 15m / 30m / 1h / custom. |
+| Habit grace days setting | How many missed days before streak resets. | Low | Settings model | Dropdown: 0, 1, 2 days. Default: 1. |
+| Focus mode defaults | Default duration, whether to auto-filter by energy. | Low | Settings model | Duration preset + toggle for energy-aware filtering. |
+| Review day preference | Already exists. Keep in new settings layout. | Low | Already built | Move to "Workflow" category. |
+| Theme and density | Already exists. Keep in new settings layout. | Low | Already built | Move to "Appearance" category. |
+| Notification/reminder settings | Already exists. Keep in new settings layout. | Low | Already built | Move to "Workflow" or "Notifications" category. |
 
-| Anti-Feature | Why Avoid | What to Do Instead | Who Has It (and suffers) |
-|-------------|-----------|-------------------|------------------------|
-| **Kanban / Board views** | Per PROJECT.md, lists only. Board views add complexity, split the UI paradigm, and dilute list-based GTD workflow. | Excellent list views with grouping, sorting, and filtering. | Todoist (boards added but rarely used), TickTick (board view). Things 3 wisely avoids boards. |
-| **Collaboration / Team features** | Sharing tasks, assigning to others, comments threads. This is a personal GTD tool. Collaboration features distort the solo workflow and massively increase complexity (permissions, notifications, conflict resolution). | "Waiting For" list tracks delegated items without needing multi-user. For team needs, export/integrate with team tools. | Todoist (big focus), Asana, ClickUp. OmniFocus wisely avoids this. |
-| **Time tracking / Pomodoro** | Built-in timers add UI clutter and compete for attention. Pomodoro is a separate methodology from GTD. | Integrate with external time tracking tools via API/MCP. Focus on task completion, not time measurement. | TickTick (built-in Pomodoro), various apps. Clutters the core experience. |
-| **Habit tracking** | Recurring habits (drink water, exercise) are not GTD tasks. Mixing them confuses the inbox and action lists. | Keep recurring tasks for GTD-style recurrence (weekly review, pay bills). Don't add streak tracking or habit-specific UX. | TickTick (habit tracker), Habitica. These are different tools. |
-| **Calendar view** | Full calendar with time-blocking is a different paradigm. GTD is about contexts and next actions, not scheduling every hour. | Show due dates in a "upcoming" view. Calendar integration (read-only) to see tasks alongside calendar events is fine. Full calendar is not. | TickTick (calendar), Todoist (calendar view, paid). Things 3 has no calendar — works well without it. |
-| **Infinite task nesting** | Deep hierarchies (5+ levels) make navigation nightmarish and hide tasks. Maxim Dorofeev's critique: "custom task hierarchies" are one of the most harmful features in todo apps. | Maximum 2 levels: Project → Task → Subtask. This matches GTD (Project → Next Actions). Deeper nesting = the project isn't decomposed properly. | OmniFocus (infinite nesting — power users love it, most get lost). |
-| **Custom fields / Properties** | Adding custom metadata fields (priority numbers, effort estimates, custom dropdowns) bloats the data model and creates analysis paralysis. | Predefined, opinionated fields: title, notes, context, due date, Eisenhower quadrant, energy level, time estimate. Tags for everything else. | Notion (infinite customization), Asana (custom fields). Too much flexibility = no system. |
-| **Gantt charts / Timeline views** | Project management visualization overkill for personal GTD. Adds massive UI complexity. | Simple dependency indicators ("blocked by X"). Show project progress as a completion percentage. | Team tools (Monday, Asana, Wrike). Not appropriate for personal task management. |
-| **Web version** | Per PROJECT.md, desktop-only. Web apps compromise offline capability, native feel, and performance. | Excellent native desktop app. File-level sync means data is accessible without a web app. | Todoist (web-first), Nirvana (web-only). |
-| **Gamification / Points / Streaks** | Productivity scores and karma points shift focus from doing work to gaming the system. Todoist's karma system is widely criticized as distracting. | Simple completion statistics if desired. No streaks, no scores, no leaderboards. | Todoist (karma/productivity scores), Habitica (full gamification). |
-| **Email integration / "Email to task"** | Building email parsing is a rabbit hole. Every email client is different. Maintenance nightmare. | AI smart capture handles pasted text from any source including email. Users paste, AI extracts. No email integration needed. | Todoist (email forwarding), OmniFocus (Mail Drop). |
+### UX Polish
+
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Inline task title editing | Double-click or Enter on a task row to edit title in-place without opening detail panel. Standard in Todoist, Things 3, TickTick. | Medium | TaskRow widget modification | Replace Text widget with TextField on activation. Save on blur/Enter. Escape to cancel. |
+| Expanded right-click context menu | Current menu has: Edit, Move to, Delete. Users expect: Complete, Set Priority, Set Energy, Set Due Date, Duplicate, and Move to. | Medium | TaskRow context menu | Add missing actions. Group logically with dividers. |
+| Batch/multi-select operations | Select multiple tasks (Shift+click range, Cmd/Ctrl+click individual). Apply actions to all. Standard in Akiflow, Amazing Marvin, OmniFocus. | High | Task list widget, new selection state | Selection bar appears at top with action buttons: Complete, Set Priority, Set Energy, Move to, Delete. Keyboard: Cmd/Ctrl+A for select all. |
+| Keyboard shortcut discoverability | Shortcuts exist but users can't discover them. Need a shortcuts reference. | Low | New overlay/dialog | "?" key opens shortcuts cheat sheet overlay. Standard pattern. |
+
+---
+
+## Differentiators
+
+Features that set the app apart from competitors. Not universally expected, but valued.
+
+| Feature | Value Proposition | Complexity | Dependencies | Notes |
+|---------|------------------|------------|--------------|-------|
+| **GTD-native energy × time × context filtering** | No major GTD app combines all three GTD filters (context, energy, time available) in a single view. OmniFocus has contexts, Todoist has labels, but none provide a unified "What can I do right now?" filter bar. This is the app's existing context+Eisenhower innovation extended. | Medium | Energy levels, time estimates, context views | Combined filter bar: Context (sidebar) → Energy (chips) → Time (dropdown) → Sorted by Eisenhower. This is GTD done right. |
+| **Focus mode with GTD-aware task surfacing** | Most focus apps are standalone timers. Most task apps don't have focus mode. Combining them with GTD context/energy/time filtering means the app picks the right task for right now. Unique value: "Start focus, tell me your energy — here's what to work on." | High | Focus mode + energy + time + context integration | Key differentiator vs Pomodoro apps (which don't know your tasks) and task apps (which don't have timers). |
+| **Habit streaks with compassionate design** | Most habit trackers use punitive streak mechanics (1 miss = reset). Grace periods + "streak saved" feedback is behavioral-science-backed (BJ Fogg's Tiny Habits, Smashing Magazine 2026 research). Aligns with GTD's stress-free philosophy. | Low | Grace period logic | "You missed yesterday but your streak is safe" message. Warm, forgiving, aligned with app's friendly aesthetic. |
+| **Inline Eisenhower cycling** | Already built — one-tap quadrant cycling on task row is uncommon. Most apps require opening a detail view to change priority. Keep and extend. | — | Already built | Already a differentiator. |
+| **Focus session history with energy correlation** | Track which energy levels correlate with task completion speed. "You're most productive on high-energy mornings." | High | Session tracking, analytics | v1.3 candidate. Too complex for v1.2 MVP but worth noting. |
+| **Smart task suggestions in focus mode** | Beyond filtering, actively recommend: "Based on your energy and time, try this task next." Sort by Eisenhower priority within matching tasks. | Medium | Focus mode filtering | Natural extension of the filter — just present the top result prominently. |
+| **Visual streak heatmap** | GitHub-style contribution grid for habits. Shows patterns over weeks/months. | Medium | Habit completion history | Grid of colored squares. More motivating than a number. Could be in habit detail or review dashboard. |
+
+---
+
+## Anti-Features
+
+Features to explicitly NOT build. Adding these would harm the product.
+
+| Anti-Feature | Why Avoid | What to Do Instead |
+|--------------|-----------|-------------------|
+| **Gamification beyond streaks** | Points, levels, badges, XP — these create anxiety and external motivation that conflicts with GTD's intrinsic "stress-free productivity" philosophy. Habitica is the poster child for gamification overload. | Keep streaks as the sole gamification element. Streaks are behavioral reinforcement, not a game. No leaderboards, no points. |
+| **Pomodoro-locked intervals** | Forcing 25-minute intervals is restrictive. Many tasks don't fit 25 minutes. Pomodoro is one technique, not the only one. | Offer flexible duration (any length). Users can self-impose 25-min if they want, but the app shouldn't enforce it. |
+| **Ambient sounds / white noise** | Feature creep. Desktop users have Spotify, system audio, etc. Building an audio player is wasted effort. | Out of scope. Users manage their own audio environment. |
+| **App/website blocking** | Requires OS-level permissions, platform-specific native code, maintenance burden. Separate apps (Cold Turkey, Freedom) do this better. | Out of scope. Focus mode is about task surfacing, not distraction blocking. |
+| **Social features / shared habits** | This is a personal productivity tool. Social accountability adds complexity, privacy concerns, and server requirements (violates local-first constraint). | Keep everything local. No sharing, no accounts, no social pressure. |
+| **Overly granular time estimates** | Allowing minute-level precision (37 minutes) creates false precision. Tasks take as long as they take. | Use rounded presets: 5m, 15m, 30m, 45m, 1h, 1.5h, 2h, 3h, 4h+. Custom input rounds to nearest 5 minutes. |
+| **Energy as 5+ levels or custom labels** | More granularity = more decisions per task = slower organizing. Three levels (High/Medium/Low) map to GTD's natural rhythms. | Stick with 3 levels. If users want finer grain, they can use tags (already exists). |
+| **Habit categories / habit groups** | Over-structuring habits. Users typically track 3-7 habits. Categories add management overhead without value. | Flat habit list. Sort by name or custom order. No categories needed at this scale. |
+| **AI-powered focus recommendations** | Tempting but deferred to v2.0 per PROJECT.md. Don't build AI features in v1.2 even if the focus mode architecture could support it. | Simple algorithmic sorting (Eisenhower priority within energy/time filters). AI layer adds on top later. |
+| **Detailed time tracking / timesheets** | Focus mode tracks session duration, not per-task time. Detailed time tracking is a different product category (Toggl, Clockify). | Track session starts/completions for basic analytics. Don't build timesheet features. |
+
+---
 
 ## Feature Dependencies
 
-Critical ordering — what must exist before other features work.
-
 ```
-Core Data Model (tasks, projects, tags)
-├── Quick Capture / Inbox
-│   └── Inbox Processing Workflow (clarify)
-│       └── Context assignment
-│       └── Eisenhower quadrant assignment
-│       └── Project assignment
-│       └── Someday/Maybe routing
-├── Task CRUD (create, read, update, delete)
-│   ├── Due dates + Recurring tasks
-│   ├── Subtasks
-│   ├── Notes/descriptions
-│   └── Task completion + Logbook
-├── Projects
-│   ├── Next Action surfacing (per project)
-│   ├── Project progress tracking
-│   └── Areas of Responsibility (project grouping)
-├── Contexts (as first-class entity)
-│   └── Context-filtered views
-│       └── Eisenhower ranking within context view ← CORE INNOVATION
-├── Search (keyword)
-│   └── VectorDB semantic search (requires embedding pipeline)
-│       └── Semantic deduplication
-├── File-level sync
-│   └── Conflict resolution
-├── VectorDB infrastructure
-│   ├── Semantic search
-│   ├── Dedup detection
-│   └── AI memory/context
-└── LLM integration (BYO API key + Ollama)
-    ├── AI smart capture (paste → tasks)
-    ├── AI task breakdown (project → subtasks)
-    ├── AI review assistant (stale detection, re-prioritization)
-    ├── AI project planning
-    └── MCP server (external agent access)
-```
+Energy Levels (column) ─────────┐
+                                ├──→ Energy Filter in Context Views
+                                ├──→ Focus Mode Task Suggestions
+                                └──→ Energy Indicator on Task Row
 
-**Key dependency insight:** The core GTD pipeline (capture → clarify → organize → engage) must work perfectly WITHOUT AI. AI enhances each step but is not required for any step. This means the GTD foundation ships first, AI layers on top.
+Time Estimates (column) ────────┐
+                                ├──→ Time Filter in Context Views
+                                ├──→ Focus Mode Task Suggestions
+                                └──→ Time Estimate Display on Task Row
 
-## MVP Definition
+Tasks Table Migration ──────────┤
+  (adds energy_level,           │
+   estimated_minutes columns)   │
+                                ├──→ All energy/time features above
+                                └──→ Task Model + DAO updates
 
-### Launch With (v1) — "GTD That Works"
+Existing Recurring Tasks ───────┐
+  (RRULE engine)                │
+                                └──→ Habits (isHabit flag + completion tracking)
 
-The minimum product that a GTD practitioner would switch to. Every feature below is table stakes for the target audience.
+Habit Completions Table ────────┐
+  (new table)                   │
+                                ├──→ Streak Calculation
+                                ├──→ Habit List View
+                                └──→ Grace Period Logic
 
-1. **Inbox + Quick Capture** — Global hotkey, natural language date parsing, instant task creation
-2. **Inbox Processing Workflow** — Guided clarify step: actionable? → next action / project / someday-maybe / reference / trash
-3. **Projects** — Create, list, nest tasks within, track completion
-4. **Contexts** (first-class) — @computer, @home, @errands, @phone, etc. Filter all views by context
-5. **Eisenhower quadrant assignment** — Each task gets urgent/important flags. Context views rank by quadrant
-6. **Context + Eisenhower hybrid view** — THE differentiating feature. Ship from day one or it's just another task app
-7. **Due dates + Start/Defer dates** — Tasks hidden until defer date arrives
-8. **Recurring tasks** — Natural language: "every Monday," "first of month," "every 2 weeks"
-9. **Subtasks** — One level below tasks. Checklists within tasks
-10. **Tags** — Flexible secondary categorization beyond contexts
-11. **Notes/descriptions** — Markdown support for task details
-12. **Next Action surfacing** — Auto-identify or mark next action per project
-13. **Someday/Maybe list** — Dedicated parking lot, separate from active work
-14. **Waiting For list** — Track delegated items with who/when
-15. **Areas of Responsibility** — Top-level grouping for projects (Work, Home, Health, etc.)
-16. **Search** — Full-text keyword search across all tasks and notes
-17. **Keyboard shortcuts** — Comprehensive, covering all core actions
-18. **Drag and drop** — Reorder and reorganize tasks
-19. **Dark mode + Warm theme** — Wunderlist-inspired design from launch
-20. **Data export** — JSON export of all user data
-21. **File-level sync** — iCloud (macOS) and Syncthing (Linux) support
-22. **Undo** — Multi-level undo for all destructive actions
-23. **Notifications** — OS-native reminders for due tasks
-24. **Logbook / Completed archive** — View completed tasks, sense of progress
+Streak Calculation ─────────────┤
+                                ├──→ Streak Display
+                                └──→ Review Dashboard Integration
 
-### Add After Validation (v1.x) — "AI-Powered GTD"
+Energy Filter + Time Filter ────┤
+                                └──→ Focus Mode (requires both for smart suggestions)
 
-Ship after core GTD loop is proven solid. Each feature builds on the foundation.
+Focus Mode Timer ───────────────┤
+                                ├──→ Session Summary
+                                └──→ Focus Session History (v1.3 candidate)
 
-1. **VectorDB integration** — Embedding pipeline for tasks/projects
-2. **Semantic search** — Find by meaning, replace keyword search as primary
-3. **Semantic dedup detection** — "You already have a similar task" warnings
-4. **AI smart capture** — Paste unstructured text → extracted tasks with metadata
-5. **AI task breakdown** — Select a vague task → generate GTD-compliant subtasks
-6. **AI review assistant** — Flag stale tasks, suggest re-prioritization, find blocked items
-7. **Basic review view** — Show all projects for weekly review walkthrough
-8. **Conflict resolution UI** — For sync conflicts (file-level sync edge cases)
-9. **Energy level tags** — High/Medium/Low energy per task (GTD engagement criteria)
-10. **Time estimate** — Quick estimate per task for "I have 15 minutes, what can I do?"
+Settings Page Rewrite ──────────┤
+  (categorized layout)          │
+                                ├──→ Sync Toggle UI
+                                ├──→ Default Energy/Time Settings
+                                ├──→ Habit Grace Days Setting
+                                └──→ Focus Mode Defaults
 
-### Future Consideration (v2+) — "AI-Native Productivity"
-
-Features that are ambitious, valuable, but not critical for initial adoption.
-
-1. **AI project planning** — Goal → structured project with phases, milestones, risks
-2. **AI memory / persistent context** — VectorDB-stored patterns improve suggestions over time
-3. **MCP server** — External AI agents can read/write task data
-4. **Graph DB relationships** — Visualize dependencies, cross-project connections
-5. **Advanced review workflow** — Guided weekly review with AI prompts per project
-6. **Template projects** — Save project structures as reusable templates
-7. **Focus mode** — Filter to one context + Eisenhower Q2 (important not urgent) for deep work
-8. **Custom filters / Smart lists** — Saved filter combinations (like OmniFocus perspectives)
-9. **Natural language task editing** — "Move this to @home and set due Friday" via text command
-10. **Plugin / Extension system** — Community extensions for niche workflows
-11. **Import from Todoist/OmniFocus** — Migration tools to reduce switching cost
-
-## Feature Prioritization Matrix
-
-| Feature | User Impact | Build Effort | Strategic Value | Priority |
-|---------|-----------|-------------|----------------|----------|
-| Inbox + Quick Capture | Critical | Low | Foundation | P0 |
-| Inbox Processing (Clarify) | Critical | Medium | GTD differentiator | P0 |
-| Projects + Tasks CRUD | Critical | Medium | Foundation | P0 |
-| Contexts (first-class) | Critical | Low | GTD differentiator | P0 |
-| Context + Eisenhower view | High | High | Core innovation | P0 |
-| Due dates / Defer dates | Critical | Medium | Table stakes | P0 |
-| Recurring tasks | High | Medium | Table stakes | P0 |
-| Keyboard shortcuts | High | Medium | Power user retention | P0 |
-| Search (keyword) | High | Low | Table stakes | P0 |
-| Dark mode / Theming | Medium | Low | Visual identity | P0 |
-| File-level sync | High | High | Privacy differentiator | P0 |
-| Subtasks | High | Low | Table stakes | P1 |
-| Tags | Medium | Low | Flexibility | P1 |
-| Someday/Maybe list | High | Low | GTD essential | P1 |
-| Waiting For list | Medium | Low | GTD essential | P1 |
-| Next Action surfacing | High | Medium | GTD core mechanic | P1 |
-| Areas of Responsibility | Medium | Low | Organization | P1 |
-| Notes/descriptions | Medium | Low | Table stakes | P1 |
-| Drag and drop | Medium | Medium | Usability | P1 |
-| Undo | High | Medium | Safety net | P1 |
-| Logbook | Low | Low | Satisfaction | P1 |
-| Notifications | Medium | Medium | Reminders | P1 |
-| Data export | Medium | Low | Trust/freedom | P1 |
-| VectorDB + Semantic search | High | High | Differentiator | P2 |
-| AI smart capture | High | High | Differentiator | P2 |
-| AI task breakdown | High | High | Differentiator | P2 |
-| AI review assistant | Medium | High | Differentiator | P2 |
-| Semantic dedup | Medium | High | Differentiator | P2 |
-| Review workflow | Medium | Medium | GTD completeness | P2 |
-| AI project planning | Medium | Very High | Aspirational | P3 |
-| MCP server | Medium | High | Ecosystem play | P3 |
-| AI memory / context | Low | Very High | Long-term | P3 |
-| Graph DB relationships | Low | Very High | Experimental | P3 |
-
-## Competitor Feature Analysis
-
-### Feature Matrix
-
-| Feature | OmniFocus 4 | Things 3 | Todoist | TickTick | Nirvana | Everdo | GTG |
-|---------|------------|---------|--------|---------|---------|-------|-----|
-| **Platform** | Apple only | Apple only | All platforms | All platforms | Web + mobile | All desktop + mobile | Linux (GNOME) |
-| **GTD Inbox** | Native | Inbox view | Inbox project | Inbox | Native | Native | Basic |
-| **Contexts** | Tags (contexts) | Tags | Labels | Tags | Contexts (native) | Contexts (native) | Tags |
-| **Next Actions** | Perspective-based | Implicit (first task) | Manual | Manual | Next list (native) | Next list (native) | Workview |
-| **Someday/Maybe** | Custom perspective | Someday list | Manual project | Manual | Someday list (native) | Someday list (native) | Not explicit |
-| **Waiting For** | Tag-based | Tag-based | Label-based | Tag-based | Native list | Native list | Not explicit |
-| **Defer/Start dates** | Defer + Planned + Due | When + Deadline | Due date only | Start + Due | Scheduled + Due | Start + Due | Due date only |
-| **Review support** | Review perspective | No | No | No | Partial | No | No |
-| **Areas** | Folders | Areas (native) | Not native | Folders | Areas (native) | Areas (native) | Not native |
-| **Recurring tasks** | Sophisticated | Good | Excellent (NLP) | Good | Basic | Good | Basic |
-| **Subtasks** | Infinite nesting | Headings + checklists | 1 level | Multi-level | 1 level + checklists | Multi-level | Subtasks |
-| **Natural language** | No | Basic | Excellent | Good | No | No | No |
-| **Eisenhower Matrix** | No | No | No (priority 1-4) | Yes (dedicated view) | No | No | No |
-| **AI features** | No | No | Basic (AI assistant) | No | No | No | No |
-| **Semantic search** | No | No | No | No | No | No | No |
-| **Offline** | Full | Full | Limited | Full | No (web) | Full | Full |
-| **Privacy/Local-first** | iCloud sync | iCloud sync | Cloud required | Cloud required | Cloud required | Local-first (optional sync) | Local |
-| **Price model** | $10/mo or $150 one-time | $80 one-time (Mac+iOS+iPad) | Free tier / $5/mo | Free tier / $3/mo | Free tier / $5/mo | Free / $30 one-time Pro | Free (open source) |
-| **Linux support** | No | No | Yes (Electron) | Yes | Web only | Yes (Electron) | Yes (native GTK) |
-
-### Competitor Deep Dives
-
-**OmniFocus 4** — The GTD gold standard. Most powerful perspectives system, deepest GTD compliance. But Apple-only, complex UI, steep learning curve, expensive. Recent 4.7 update added Planned dates (separate from Defer and Due — 3 date types). Mutually exclusive tags are new. No AI, no semantic search, no Linux. Key takeaway: *steal the GTD rigor, avoid the complexity.*
-
-**Things 3** — Design benchmark. Beautiful, fast, focused. Areas + Projects + Headings structure is elegant. But Apple-only, no collaboration, no advanced filtering, no GTD contexts (just tags), no AI. Hasn't had a major update in years. Key takeaway: *steal the design sensibility and "calm" UX. Their restraint is instructive — they ship less, better.*
-
-**Todoist** — Best cross-platform reach, excellent natural language input, strongest integrations ecosystem (80+). But not truly GTD — no contexts, no next actions, no someday/maybe. Priority system is just P1-P4 numbers, not Eisenhower. Recent AI assistant is basic. Key takeaway: *steal the natural language parsing quality and the "capture anywhere" friction level.*
-
-**TickTick** — Most feature-complete all-in-one: tasks + calendar + Pomodoro + habits + Eisenhower Matrix. Eisenhower view is a proper 4-quadrant grid. But GTD support is weak — no inbox processing, no contexts, no next actions, no defer dates. Feature bloat is a risk for users who want focus. Key takeaway: *TickTick proves Eisenhower Matrix UI works. Study their 4-quadrant view. Avoid their kitchen-sink approach.*
-
-**Nirvana** — Purest GTD implementation besides OmniFocus. Native Next/Waiting/Scheduled/Someday lists, Areas, Contexts. Filter by context + time + energy. But web-only, no desktop app, no AI, dated UI, slow development. Key takeaway: *Nirvana's GTD model is the closest to what TaskGTD should build. Study their data model carefully (Next, Later, Scheduled, Someday as first-class states).*
-
-**Everdo** — Best Linux-native GTD option currently. Local-first, privacy-focused, good GTD compliance (projects, next actions, contexts, areas, someday/maybe, waiting for). Electron-based. But no AI, no semantic search, basic search, small community. Key takeaway: *Everdo is the direct competitor on Linux. TaskGTD must exceed it in every dimension — AI, design, and search are the levers.*
-
-**Getting Things GNOME (GTG)** — Open-source, GTK-native, flexible tagging, subtasks. But very basic, no GTD-specific workflow, no contexts, no Someday/Maybe, minimal development activity. CalDAV sync added in 0.6. Key takeaway: *not a real competitor. GTG is a basic task list, not a GTD system. It validates that Linux users want task management but shows the gap.*
-
-### Competitive Positioning Summary
-
-```
-                    More GTD-Pure
-                         │
-              OmniFocus ─┤
-                Nirvana ─┤
-                 Everdo ─┤
-                         │
-    ┌────────────────────┼────────────────────┐
-    │ Simpler            │          Feature-rich│
-    │                    │                     │
-    │        Things 3 ───┤── Todoist           │
-    │                    │                     │
-    │             GTG ───┤── TickTick          │
-    │                    │                     │
-    └────────────────────┼────────────────────┘
-                         │
-                    Less GTD-Pure
-
-TaskGTD target position: Top-right quadrant — GTD-pure AND feature-rich (via AI),
-with the warm design sensibility of Things 3.
+Inline Editing ─────────────────┤ (independent)
+Batch Operations ───────────────┤ (independent, but pairs well with inline editing)
+Right-Click Menu Expansion ─────┤ (independent)
+Keyboard Shortcuts Overlay ─────┤ (independent)
 ```
 
-**The gap TaskGTD fills:**
-- No GTD app has AI task decomposition or semantic search
-- No GTD app combines contexts with Eisenhower ranking
-- No GTD desktop app targets Linux with a polished, warm design
-- No privacy-first GTD app has AI capabilities (BYO key makes this possible)
-- Everdo is the only real Linux GTD competitor, and it has no AI, basic search, and a utilitarian design
+---
+
+## MVP Recommendation
+
+### Phase 1: Data Foundation + Energy/Time (highest priority, unblocks everything)
+
+1. **Tasks table migration** — Add `energy_level` and `estimated_minutes` columns
+2. **Task model + DAO updates** — Extend TaskModel, TaskDao, TaskRepository with new fields
+3. **Energy picker in detail panel** — Three-segment selector (High/Medium/Low)
+4. **Time estimate picker in detail panel** — Preset chips + custom input
+5. **Energy + time indicators on task row** — Subtle inline display
+6. **Energy + time in task creation/clarify** — Optional fields in existing flows
+
+**Rationale:** Energy and time data must exist before filtering or focus mode can use them. Getting users to start annotating tasks immediately means data is available when focus mode ships.
+
+### Phase 2: Filtering + Context View Enhancement
+
+1. **Energy filter in context views** — Chip filter bar
+2. **Time filter in context views** — "Available time" dropdown
+3. **Combined GTD filter bar** — Context (sidebar) × Energy (chips) × Time (dropdown) × Eisenhower (sort)
+
+**Rationale:** This is the core GTD value proposition extension. Once tasks have energy/time data, filtering is the feature that makes that data useful.
+
+### Phase 3: Habits
+
+1. **Habit model** — `isHabit` flag on tasks, or separate habits domain
+2. **Habit completions table** — Track daily completions
+3. **Streak calculation** — Current + best streak with grace period logic
+4. **Habit list view** — Dedicated section showing today's habits
+5. **Habit settings** — Grace days configuration
+
+**Rationale:** Habits are self-contained. Don't depend on energy/time (though habits can have them). Can be built in parallel with focus mode if team capacity allows.
+
+### Phase 4: Focus Mode
+
+1. **Focus mode entry** — Duration picker + energy level selector
+2. **Task suggestion engine** — Query tasks matching time + energy + context
+3. **Focus timer** — Countdown with pause/resume
+4. **Single-task focus view** — Prominent task display with timer
+5. **Session summary** — Completion feedback
+
+**Rationale:** Depends on energy + time data (Phase 1) and ideally filtering logic (Phase 2). The killer feature, but needs foundation first.
+
+### Phase 5: Settings Consolidation
+
+1. **Settings page rewrite** — Categorized layout with sidebar navigation
+2. **Sync toggle** — Enable/disable with directory picker
+3. **Default values** — Default energy, time estimate, habit grace days
+4. **Focus mode defaults** — Duration, energy-aware filtering toggle
+5. **Migrate existing settings** — Theme, density, review day, notifications → new layout
+
+**Rationale:** Settings consolidation can happen anytime but is cleanest after all features exist, so all settings categories are known.
+
+### Phase 6: UX Polish
+
+1. **Inline task editing** — Double-click to edit title in-place
+2. **Expanded right-click menu** — Complete, Priority, Energy, Due Date, Duplicate
+3. **Batch operations** — Multi-select with action bar
+4. **Keyboard shortcuts overlay** — "?" key reference sheet
+5. **Visual consistency pass** — Align remaining rough views with warm amber theme
+
+**Rationale:** Polish is highest-impact when applied to a feature-complete app. Batch operations and inline editing are independent — can be pulled earlier if desired.
+
+### Defer to v1.3+
+
+- Focus session history / analytics
+- Energy correlation insights ("you're most productive at high energy")
+- Visual streak heatmap (GitHub-style contribution grid)
+- AI-powered focus recommendations (v2.0 per PROJECT.md)
+
+---
+
+## Implementation Notes for Existing Codebase
+
+### Task Model Extension
+
+Current `TaskModel` (freezed) needs two new fields:
+```dart
+/// Energy level: 'high', 'medium', 'low', or null (unset)
+String? energyLevel,
+
+/// Estimated duration in minutes, null = unestimated
+int? estimatedMinutes,
+```
+
+Current `Tasks` table (Drift with CrdtColumns) needs:
+```dart
+/// Energy level: high, medium, low. Nullable = unset.
+TextColumn get energyLevel => text().nullable()();
+
+/// Estimated duration in minutes. Nullable = unestimated.
+IntColumn get estimatedMinutes => integer().nullable()();
+```
+
+### Habit Data Model Options
+
+**Option A: Flag on tasks (recommended)**
+- Add `isHabit` boolean to Tasks table
+- Add `HabitCompletions` table: `id`, `taskId`, `completedDate`, CRDT columns
+- Habits are recurring tasks with special completion semantics
+- Reuses existing RRULE engine, TaskRow widget, context assignment
+- Simplest migration, least code duplication
+
+**Option B: Separate habits table**
+- New `Habits` table with its own fields
+- More separation but duplicates scheduling logic
+- Harder to share UI components with tasks
+- Only choose if habit behavior diverges significantly from tasks
+
+**Recommendation:** Option A. Habits are tasks with `isHabit: true` and a daily recurrence rule. Completion logic differs (marks today complete, doesn't archive) but everything else reuses task infrastructure.
+
+### Settings Architecture
+
+Current settings use a key-value store (`SettingsKeys` class + `settings_table`). This pattern scales well — just add new keys for:
+- `default_energy_level` → `'low'` | `'medium'` | `'high'` | `null`
+- `default_estimated_minutes` → `30` | `null`
+- `habit_grace_days` → `1`
+- `focus_default_minutes` → `25`
+- `focus_energy_aware` → `true`
+- `sync_enabled` → `false`
+- `sync_directory` → path string
+
+The settings UI needs restructuring (flat ListView → categorized sidebar layout) but the data layer is fine.
+
+### Task Row Density Concern
+
+The task row trailing section already shows: Eisenhower icon, recurrence badge, subtask count, due date. Adding energy + time estimate risks visual overload.
+
+**Recommendation:** Use a compact visual language:
+- Energy: Tiny colored dot (green = high, amber = medium, blue = low) — 8px, no text
+- Time estimate: Small text "15m" in muted color — same style as subtask count
+- Position: Energy dot → Time estimate → [existing badges] → Due date
+- Only show when set (null = no indicator = no clutter)
+
+### Focus Mode Architecture
+
+Focus mode is a new feature area (`lib/features/focus/`). Key components:
+- `FocusSession` model: duration, energyLevel, contextId, startedAt, tasks
+- `FocusProvider` (Riverpod): manages timer state, task suggestions
+- `FocusEntryPage`: duration/energy picker, shows matching task count
+- `FocusSessionPage`: countdown timer + current task + task list
+- `FocusSummaryDialog`: completion stats
+
+Timer should use `dart:async` `Timer.periodic` with 1-second ticks. Store start time + duration, calculate remaining. Handles app backgrounding gracefully (recalculate on resume from `DateTime.now() - startTime`).
+
+---
+
+## Confidence Assessment
+
+| Feature Area | Confidence | Reasoning |
+|-------------|------------|-----------|
+| Energy Levels | HIGH | GTD explicitly defines this filter dimension. Implementation is straightforward (enum column + filter query). Industry consensus on 3 levels. |
+| Time Estimates | HIGH | Standard feature across all major task apps. Simple integer column + filter. Well-understood UX patterns. |
+| Habit Tracking | HIGH | Streak mechanics well-researched (Smashing Magazine 2026, Mind the Product, behavioral science). Grace periods are industry best practice. isHabit flag reuses existing infrastructure cleanly. |
+| Focus Mode | MEDIUM | Timer implementation is straightforward but the task suggestion UX needs iteration. No major GTD app does this well — it's differentiating because it's novel, which means less prior art for UX patterns. |
+| Settings | HIGH | Settings patterns are well-established (Zed blog 2025, Firefox Acorn design system, GitLab Pajamas). Categorized sidebar is standard. |
+| UX Polish | HIGH | Inline editing, context menus, batch operations are standard patterns with extensive prior art (Todoist, Akiflow, Amazing Marvin, OmniFocus). |
+| Batch Operations | MEDIUM | Implementation complexity is high (selection state management, multi-action application, undo for batch). UX pattern is clear but Flutter desktop implementation needs care. |
+
+---
 
 ## Sources
 
-### HIGH Confidence (Context7 / Official Documentation)
-- OmniFocus 4 Reference Manual: https://support.omnigroup.com/documentation/omnifocus/universal/4.8.5/en/welcome/ — Comprehensive feature reference
-- OmniFocus 4.7 release notes (Planned Dates, Mutually Exclusive Tags): https://learnomnifocus.com/omnifocus-4-7-planned-dates-mutually-exclusive-tags-repeat-limits/
-- Todoist Features page: https://www.todoist.com/features — Official feature listing
-- Todoist 2025 Changelog: https://www.todoist.com/help/articles/changelog-entries-from-2025-SsEIOCtjK
-- TickTick Features: https://ticktick.com/?language=en_US — Official feature listing
-- Nirvana Quick Guide: https://help.nirvanahq.com/category/quick-guide/ — Official GTD workflow
-- Nirvana Next Actions: https://help.nirvanahq.com/category/getting-more-from-nirvana/find-your-next-action/
-- Everdo Snap / Documentation: https://snapcraft.io/everdo, https://everdo.net/docs/getting-started/
-- Getting Things GNOME features: https://snapcraft.io/install/getting-things-gnome/debian
-
-### MEDIUM Confidence (Reviews, verified by multiple sources)
-- Asian Efficiency Best GTD Apps 2026: https://www.asianefficiency.com/technology/best-gtd-apps/ — Updated Feb 2026
-- ToolFinder Best GTD Apps 2026: https://toolfinder.co/best/gtd-task-management-apps — Updated Feb 2026
-- PCMag Things 3 Review: https://au.pcmag.com/productivity/95231/things-3 — Updated May 2025
-- PCMag Todoist Review: https://me.pcmag.com/en/productivity-products/3513/todoist — Updated Feb 2025
-- OmniFocus Review 2026 (Merazoo): https://merazoo.com/omnifocus-review-2026/
-- Things 3 Review (Digital PM): https://thedigitalprojectmanager.com/tools/things-3-review/
-- TickTick Review (Digital PM): https://thedigitalprojectmanager.com/tools/ticktick-review/
-
-### LOW Confidence (single source, unverified)
-- Task manager abandonment rates (73% within 30 days): https://taskfire.io/ — Single source claim
-- Maxim Dorofeev on anti-features in todo apps: https://medium.com/@maxim.dorofeev/ — Opinion piece but well-reasoned
-- Todoist GTD methodology guide: https://www.todoist.com/productivity-methods/getting-things-done — Marketing content
-
-### GTD Methodology References
-- GTD Complete Guide 2026 (Productivity Stack): https://productivitystack.io/guides/getting-things-done-guide/
-- GTD Next Actions guide (Super Productivity): https://super-productivity.com/blog/gtd-next-actions-guide/
-- Someday/Maybe management (FacileThings): https://facilethings.com/blog/en/someday-maybe-under-control
-- MyLifeOrganized GTD Guide: https://www.mylifeorganized.net/articles/getting-things-done.shtml
+- Todoist labels/filters documentation — https://www.todoist.com/inspiration/todoist-labels-filters
+- Things 3 tags documentation — https://culturedcode.com/things/support/articles/2803581/
+- OmniFocus 4 feature overview — https://omnigroup.com/omnifocus
+- Smashing Magazine: "Designing A Streak System: The UX And Psychology Of Streaks" (Feb 2026) — https://www.smashingmagazine.com/2026/02/designing-streak-system-ux-psychology/
+- Mind the Product: "Designing streaks for long-term user growth" (Aug 2024) — https://www.mindtheproduct.com/designing-streaks-for-long-term-user-growth
+- Trophy: "Designing Streaks for Long-Term User Growth" (Oct 2025) — https://trophy.so/blog/designing-streaks-for-long-term-user-growth
+- Zed: "How We Rebuilt Settings in Zed" (Dec 2025) — https://zed.dev/blog/settings-ui
+- Firefox Acorn Design System: Desktop Browser Settings — https://acorn.firefox.com/latest/patterns/desktop-browser-settings-txAMsYCR
+- GitLab Pajamas: Settings Management — https://design.gitlab.com/patterns/settings-management/
+- Salt Design System: Preferences Dialog — https://saltdesignsystem.com/salt/patterns/preferences-dialog
+- Akiflow bulk edit docs — https://product.akiflow.com/en/help/articles/0923357-how-to-bulk-edit-tasks
+- Amazing Marvin bulk editing docs — https://help.amazingmarvin.com/en/articles/1953653-bulk-editing-tasks
+- Super Productivity (open source GTD) — https://super-productivity.com/
+- Focus To-Do (Pomodoro + tasks) — https://spark.mwm.ai/us/apps/focus-to-do-focus-timer-tasks/966057213
+- Context Menu UX Design (Hagan Rivers) — https://medium.com/@hagan.rivers/context-menu-ux-design-75e3093eb127
+- Asian Efficiency: Best GTD Apps 2026 — https://www.asianefficiency.com/technology/best-gtd-apps/
+- malife: "How to Recharge Energy with GTD Principles" — https://malife.app/blog/recharge-energy-gtd-principles
+- BJ Fogg's Behavior Model: Motivation × Ability × Prompt (referenced in multiple streak design articles)
+- David Allen's "Getting Things Done" — canonical source for energy/time/context filtering framework

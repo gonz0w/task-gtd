@@ -1,4 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart'
+    as settings;
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 
@@ -37,23 +39,37 @@ Stream<List<TaskModel>> nextActionTasks(Ref ref) {
   return repo.watchNextActionTasks();
 }
 
-/// Provides a filtered stream of next-action tasks by context IDs.
+/// Provides a filtered stream of next-action tasks by context, energy, and time.
 ///
-/// Watches the repository's next-action stream and filters to only tasks
-/// whose contextId is in the provided [contextIds] set. If contextIds is
-/// empty, returns all tasks (no filtering). Powers the multi-context
-/// filter with OR logic.
+/// Watches the repository's next-action stream and applies three filter layers:
+/// 1. Context: if [contextIds] is non-empty, filter to matching contexts (OR logic)
+/// 2. Energy: if energy filter is active, filter by energy level
+/// 3. Time: if time filter is active, filter by estimated minutes
+/// Filters 2 + 3 use AND logic. Null task values pass through when include-unset is ON.
 @riverpod
 Stream<List<TaskModel>> filteredNextActionTasks(
   Ref ref,
   Set<String> contextIds,
 ) {
   final repo = ref.watch(taskRepositoryProvider);
+  final energyFilter = ref.watch(selectedEnergyFilterProvider);
+  final timeFilter = ref.watch(selectedTimeFilterProvider);
+
   return repo.watchNextActionTasks().map((tasks) {
-    if (contextIds.isEmpty) return tasks;
-    return tasks
-        .where((t) => t.contextId != null && contextIds.contains(t.contextId))
-        .toList();
+    // Step 1: Context filter (existing behavior).
+    var filtered = tasks;
+    if (contextIds.isNotEmpty) {
+      filtered = filtered
+          .where((t) => t.contextId != null && contextIds.contains(t.contextId))
+          .toList();
+    }
+
+    // Step 2 + 3: Energy + time filters.
+    return applyEngageFilters(
+      tasks: filtered,
+      energyFilter: energyFilter,
+      timeFilter: timeFilter,
+    );
   });
 }
 
@@ -95,4 +111,213 @@ class SelectedContextFilter extends _$SelectedContextFilter {
   void selectAll(List<String> contextIds) {
     state = contextIds.toSet();
   }
+}
+
+/// State notifier holding the selected energy level filter.
+///
+/// Default: `null` (no energy filter — show all energy levels).
+/// Values: 'high', 'medium', 'low', or null.
+/// Persists to device-local settings via EnergyFilterMutations.
+@riverpod
+class SelectedEnergyFilter extends _$SelectedEnergyFilter {
+  @override
+  String? build() {
+    // Read initial value from persisted settings.
+    final asyncValue = ref.watch(settings.energyFilterProvider);
+    return asyncValue.asData?.value;
+  }
+
+  /// Selects an energy level filter, or clears it if already selected.
+  void select(String? energyLevel) {
+    if (state == energyLevel) {
+      // Tapping active chip deselects it (per CONTEXT.md).
+      state = null;
+    } else {
+      state = energyLevel;
+    }
+    // Persist to settings for cross-restart recall.
+    ref.read(settings.energyFilterMutationsProvider.notifier).setEnergyFilter(state);
+  }
+
+  /// Clears the energy filter (shows all energy levels).
+  void clear() {
+    state = null;
+    ref.read(settings.energyFilterMutationsProvider.notifier).setEnergyFilter(null);
+  }
+}
+
+/// State notifier holding the selected time filter threshold in minutes.
+///
+/// Default: `null` (no time filter — "Any", show all durations).
+/// Values: 5, 15, 30, 60, 120, or null.
+/// Persists to device-local settings via TimeFilterMutations.
+@riverpod
+class SelectedTimeFilter extends _$SelectedTimeFilter {
+  @override
+  int? build() {
+    // Read initial value from persisted settings.
+    final asyncValue = ref.watch(settings.timeFilterMinutesProvider);
+    return asyncValue.asData?.value;
+  }
+
+  /// Selects a time threshold, or clears it if the same value is selected.
+  void select(int? minutes) {
+    if (state == minutes) {
+      state = null;
+    } else {
+      state = minutes;
+    }
+    ref.read(settings.timeFilterMutationsProvider.notifier).setTimeFilterMinutes(state);
+  }
+
+  /// Clears the time filter (shows all durations / "Any").
+  void clear() {
+    state = null;
+    ref.read(settings.timeFilterMutationsProvider.notifier).setTimeFilterMinutes(null);
+  }
+}
+
+/// State notifier for the "include tasks with no energy level" toggle.
+///
+/// Default: `true` — null-energy tasks pass through the energy filter.
+/// Persists to device-local settings.
+@riverpod
+class IncludeNoEnergy extends _$IncludeNoEnergy {
+  @override
+  bool build() {
+    final asyncValue = ref.watch(settings.includeNoEnergyProvider);
+    return asyncValue.asData?.value ?? true;
+  }
+
+  /// Toggles the include-no-energy setting.
+  void toggle() {
+    state = !state;
+    ref
+        .read(settings.includeNoEnergyMutationsProvider.notifier)
+        .setIncludeNoEnergy(include: state);
+  }
+
+  /// Sets the value directly (used by "Show all" reset).
+  void set({required bool value}) {
+    state = value;
+    ref
+        .read(settings.includeNoEnergyMutationsProvider.notifier)
+        .setIncludeNoEnergy(include: value);
+  }
+}
+
+/// State notifier for the "include tasks with no time estimate" toggle.
+///
+/// Default: `true` — unestimated tasks pass through the time filter.
+/// Persists to device-local settings.
+@riverpod
+class IncludeUnestimated extends _$IncludeUnestimated {
+  @override
+  bool build() {
+    final asyncValue = ref.watch(settings.includeUnestimatedProvider);
+    return asyncValue.asData?.value ?? true;
+  }
+
+  /// Toggles the include-unestimated setting.
+  void toggle() {
+    state = !state;
+    ref
+        .read(settings.includeUnestimatedMutationsProvider.notifier)
+        .setIncludeUnestimated(include: state);
+  }
+
+  /// Sets the value directly (used by "Show all" reset).
+  void set({required bool value}) {
+    state = value;
+    ref
+        .read(settings.includeUnestimatedMutationsProvider.notifier)
+        .setIncludeUnestimated(include: value);
+  }
+}
+
+/// Applies energy + time filters to a task list.
+///
+/// Filter logic (AND semantics — task must pass both):
+/// - Energy: if [energyFilter] is null → all pass; if 'none' → only tasks
+///   with null energyLevel pass; otherwise task.energyLevel must match.
+/// - Time: if [timeFilter] is null → all pass; if set → task.estimatedMinutes
+///   must be <= threshold. Unestimated tasks (null) always pass through.
+List<TaskModel> applyEngageFilters({
+  required List<TaskModel> tasks,
+  required String? energyFilter,
+  required int? timeFilter,
+}) {
+  // Short-circuit: no filters active → return all tasks unchanged.
+  if (energyFilter == null && timeFilter == null) return tasks;
+
+  return tasks.where((task) {
+    // Energy check.
+    if (energyFilter != null) {
+      if (energyFilter == 'none') {
+        // "None" chip: only show tasks with no energy set.
+        if (task.energyLevel != null) return false;
+      } else {
+        // Specific level: match exactly, null-energy tasks excluded.
+        if (task.energyLevel != energyFilter) return false;
+      }
+    }
+
+    // Time check — unestimated tasks always pass through.
+    if (timeFilter != null) {
+      if (task.estimatedMinutes != null && task.estimatedMinutes! > timeFilter) {
+        return false;
+      }
+    }
+
+    return true;
+  }).toList();
+}
+
+/// Whether any energy/time engage filter is currently active.
+///
+/// Used by UI to show/hide "X of Y shown" counter and "Show all" button.
+@riverpod
+bool hasActiveEngageFilters(Ref ref) {
+  final energy = ref.watch(selectedEnergyFilterProvider);
+  final time = ref.watch(selectedTimeFilterProvider);
+  return energy != null || time != null;
+}
+
+/// Provides a filtered stream of tasks for a specific context,
+/// with energy + time filtering applied client-side.
+///
+/// Watches `contextTasks(contextId)` and applies the active engage filters.
+/// Context is already determined by [contextId] — only energy + time applied.
+@riverpod
+Stream<List<TaskModel>> filteredContextTasks(Ref ref, String contextId) {
+  final repo = ref.watch(taskRepositoryProvider);
+  final energyFilter = ref.watch(selectedEnergyFilterProvider);
+  final timeFilter = ref.watch(selectedTimeFilterProvider);
+
+  return repo.watchTasksByContext(contextId).map((tasks) {
+    return applyEngageFilters(
+      tasks: tasks,
+      energyFilter: energyFilter,
+      timeFilter: timeFilter,
+    );
+  });
+}
+
+/// Provides the unfiltered count of tasks in a context.
+///
+/// Used alongside `filteredContextTasks` to display "X of Y shown".
+/// This watches the raw (unfiltered) context task stream.
+@riverpod
+Stream<int> unfilteredContextTaskCount(Ref ref, String contextId) {
+  final repo = ref.watch(taskRepositoryProvider);
+  return repo.watchTasksByContext(contextId).map((tasks) => tasks.length);
+}
+
+/// Provides the unfiltered count of all next-action tasks.
+///
+/// Used alongside `filteredNextActionTasks` to display "X of Y shown".
+@riverpod
+Stream<int> unfilteredNextActionTaskCount(Ref ref) {
+  final repo = ref.watch(taskRepositoryProvider);
+  return repo.watchNextActionTasks().map((tasks) => tasks.length);
 }

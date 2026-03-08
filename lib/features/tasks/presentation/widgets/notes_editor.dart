@@ -5,6 +5,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:markdown_quill/markdown_quill.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 
 /// Rich-text notes editor using flutter_quill.
 ///
@@ -121,7 +122,7 @@ class _NotesEditorState extends State<NotesEditor> {
       return GestureDetector(
         onTap: _enterEditMode,
         child: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.symmetric(vertical: Spacing.sm),
           child: Text(
             'Add notes...',
             style: TextStyle(
@@ -173,15 +174,17 @@ class _NotesEditorState extends State<NotesEditor> {
               scrollController: _scrollController,
               config: QuillEditorConfig(
                 placeholder: 'Add notes...',
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
                 scrollable: true,
                 autoFocus: false,
                 expands: false,
                 customStyles: DefaultStyles(
                   paragraph: DefaultTextBlockStyle(
-                    const TextStyle(
+                    TextStyle(
                       fontSize: 14,
-                      color: AppColors.textPrimary,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary,
                       height: 1.5,
                     ),
                     HorizontalSpacing.zero,

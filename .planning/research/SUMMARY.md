@@ -1,235 +1,328 @@
-# Project Research Summary
+# Research Summary
 
-**Project:** TaskGTD
-**Domain:** GTD Desktop Task Manager with AI
-**Researched:** 2026-03-06
-**Confidence:** HIGH (core GTD + Flutter + SQLite), MEDIUM (AI/vector/sync integration)
+**Project:** TaskGTD v1.2 — Daily Driver
+**Domain:** Energy Levels, Time Estimates, Habit Tracking, Focus Mode, Settings, UX Polish
+**Researched:** 2026-03-08
+**Confidence:** HIGH
 
 <compact_summary>
-TaskGTD is a local-first GTD desktop app (Linux + macOS) with AI-powered task breakdown, semantic search, and file-level sync. The core innovation is Context + Eisenhower hybrid: GTD contexts filter availability, Eisenhower ranks priority within. No competitor occupies this niche.
+**Summary:** TaskGTD v1.2 transforms the app from a GTD organizer into a daily driver by adding the three GTD engage-time filters (energy, time available, context — already has context), habit tracking with compassionate streaks, a time-boxed focus mode that surfaces the right task for right now, comprehensive settings, and cross-cutting UX polish (inline editing, batch operations, expanded context menus). The killer differentiator is GTD-native energy × time × context filtering combined with a focus timer — no competitor does this.
 
-**Stack:** Flutter 3.38+ / Dart 3.10+ / Riverpod 3.x / Drift 2.x + SQLite / sqlite_vector 0.9.x / llm_dart 0.10.x / mcp_dart 2.0 / drift_crdt 2.2.x. Skip graph DB entirely — SQLite recursive CTEs handle all hierarchy/dependency needs.
+**Stack additions: ZERO new dependencies.** All features build on existing Flutter/Drift/Riverpod/Freezed stack. One optional dep (audioplayers) deferred — use existing flutter_local_notifications for timer completion sound.
 
-**Architecture:** Feature-first Clean Architecture (inbox/clarify/organize/engage). GTD pipeline as finite state machine. MCP dual-role (client for LLM calls, server for agent access). Single SQLite engine for relational + vector, but separate DB files (tasks.db, vectors.db). CRDT operation-log sync over iCloud/Syncthing.
+**Architecture:** Extend existing feature-based architecture. Two new feature modules (`lib/features/habits/`, `lib/features/focus/`), two new Drift tables (habits, habit_completions), two new columns on tasks table (energyLevel, estimatedMinutes), extended settings keys. No structural changes.
 
-**Top pitfalls:** (1) iCloud sync is architecturally broken for app data — must design CRDT from Phase 1 or face rewrite. (2) Flutter Linux is least stable platform — budget 30%+ extra QA. (3) GTD apps die when users lose trust — zero-friction capture and explicit Clarify step are non-negotiable. (4) AI will hallucinate subtasks — suggest-not-commit pattern mandatory. (5) sqlite_vector is very new (Feb 2026) — have fallback plan. (6) Eisenhower+GTD cognitive overload — use progressive disclosure, Eisenhower as sort order not visible matrix.
+**Top pitfalls:**
+1. **CRDT sync breaks cross-version** — ChangesetEngine doesn't filter unknown columns; older devices fail on newer schema changesets. Fix: make column handling defensive before adding any columns.
+2. **Habit streaks reset on recurring task completion** — completeRecurringTask() creates new ID, destroying streak continuity. Fix: separate habits table with stable identity; compute streaks from completion history.
+3. **Focus timer drifts when app loses focus** — Timer.periodic stops ticking on unfocused/minimized desktop windows. Fix: store absolute end DateTime, recalculate remaining on window focus-gained.
 
-**Suggested phases:** (1) Foundation — data model, database, CRDT schema, project scaffold. (2) GTD Pipeline — capture, clarify, organize, engage without AI. (3) Context+Eisenhower — the differentiating hybrid view. (4) Sync — CRDT operation log, iCloud/Syncthing, conflict resolution. (5) AI Integration — LLM providers, task breakdown, smart capture, review assistant. (6) Vector/Semantic — embedding pipeline, semantic search, dedup. (7) Polish — theming, keyboard shortcuts, notifications, export, Linux QA.
+**Suggested phases:**
+1. Phase 1: Data Foundation (energy/time columns + migration + CRDT sync hardening)
+2. Phase 2: Filtering + Context Views (energy/time filter bar — the GTD value proposition)
+3. Phase 3: Habit Tracking (tables, streaks, grace periods, habit list UI)
+4. Phase 4: Focus Mode (timer, task surfacing, session flow)
+5. Phase 5: Settings Consolidation (expanded settings page, sync toggle, defaults)
+6. Phase 6: UX Polish (inline edit, batch ops, context menus, keyboard shortcuts)
 
-**Confidence gaps:** sqlite_vector stability (MEDIUM — very new, 0 likes, segfault reports on sqlite-vec), drift_crdt maturity (MEDIUM — 16 likes, migration limitations), iCloud sync reliability (LOW — academic paper documents fundamental flaws), llm_dart stability (LOW-MEDIUM — pre-v1, unverified publisher).
+**Confidence:** HIGH | **Gaps:** Focus mode task suggestion UX needs design iteration; audioplayers Linux desktop untested (deferred)
 </compact_summary>
 
-## Executive Summary
+---
 
-TaskGTD targets an unoccupied niche: a GTD-pure desktop app with AI capabilities, local-first architecture, and a warm Wunderlist-inspired design. Research confirms no competitor combines GTD pipeline + Eisenhower ranking + AI task breakdown + semantic search. The closest competitors are OmniFocus (Apple-only, no AI), Everdo (Linux but basic), and Nirvana (web-only, dated). The Context + Eisenhower hybrid — where GTD contexts filter *what you can do* and Eisenhower quadrants rank *what you should do* — is a genuinely novel UX pattern that should ship from day one.
+## 1. Stack Additions
 
-The recommended stack centers on Flutter desktop with Riverpod state management and Drift/SQLite for persistence. All four research streams (stack, features, architecture, pitfalls) agree: skip a separate graph database entirely — SQLite recursive CTEs handle task hierarchies and dependency graphs at personal-task-manager scale. The unified SQLite approach (relational + vector in one engine) simplifies sync dramatically. The most critical architectural decision is designing CRDT-based sync from Phase 1: the pitfalls research documents extensive evidence (academic papers, Obsidian/Joplin/Logseq bug reports) that iCloud file sync is fundamentally unreliable for structured data, and retrofitting CRDTs onto an existing schema is effectively a rewrite.
+### Key Finding: Zero New Dependencies
 
-The AI layer (LLM task breakdown, smart capture, review assistant, MCP server) is strategically important but must be additive, not foundational. The core GTD pipeline — capture, clarify, organize, engage — must work flawlessly without any AI. AI enhances each step but users must never be blocked by AI unavailability. The BYO API key + Ollama fallback model ensures zero hosting costs while maintaining offline capability.
+v1.2 adds **no new pub dependencies**. Every feature builds on the existing stack:
 
-## Key Findings
+| Feature | Implementation | Why No New Dep |
+|---------|---------------|----------------|
+| Energy levels | Drift column + Dart enum + Freezed field | Data model extension |
+| Time estimates | Drift column + int minutes + Freezed field | Data model extension |
+| Habit tracking | New Drift tables + domain logic + Riverpod | Standard CRUD feature |
+| Streak calculation | Pure Dart backward date scan | ~30 lines of code |
+| Focus mode timer | `dart:async` Timer.periodic + Riverpod Notifier | Flutter SDK primitive |
+| Circular timer UI | Custom `CustomPainter` (~50 lines) | Flutter SDK primitive |
+| Settings expansion | Existing Settings KV table + new keys | Extend existing pattern |
+| Right-click menus | Already implemented (showMenu + onSecondaryTapDown) | Already built |
+| Batch operations | Riverpod Notifier + Set<String> state | State management |
+| Inline editing | TextEditingController + FocusNode | Flutter SDK primitives |
 
-### Recommended Stack
+**One optional dependency deferred:** `audioplayers` ^5.3.1 for focus timer completion sound. Linux desktop support (GStreamer) is documented but not battle-tested. Use existing `flutter_local_notifications` (v19.0.0, already in project) for timer completion alert instead.
 
-| Technology | Purpose | Confidence | Risk |
-|------------|---------|------------|------|
-| **Flutter 3.38+ / Dart 3.10+** | Desktop UI framework (Linux + macOS) | HIGH | Linux stability (CP-2) |
-| **Riverpod 3.x** | State management | HIGH | None significant |
-| **Drift 2.x + SQLite** | Primary database, reactive streams | HIGH | None significant |
-| **sqlite_vector 0.9.x** | Vector search in SQLite | MEDIUM | Very new (Feb 2026), low adoption, potential segfaults |
-| **llm_dart 0.10.x** | Unified LLM API client | LOW-MEDIUM | Pre-v1, unverified publisher |
-| **mcp_dart 2.0** | MCP protocol (client + server) | HIGH | None significant |
-| **ollama_dart 1.2.x** | Local LLM integration | HIGH | None significant |
-| **drift_crdt 2.2.x** | CRDT conflict resolution | MEDIUM | Small community (16 likes), migration limitations |
-| **window_manager 0.5.x** | Window management | HIGH | Mature (1.1k likes) |
-| **freezed 2.x** | Immutable data classes | HIGH | None significant |
+**Packages explicitly avoided:**
 
-**Key decision: No graph DB.** All four researchers agree SQLite recursive CTEs handle task dependencies and project hierarchies. Adding a graph DB would double sync complexity for no measurable benefit at personal-task-manager scale (<50K tasks).
+| Package | Why Not | Use Instead |
+|---------|---------|-------------|
+| circular_countdown_timer | Conflicts with Riverpod timer state management | CustomPainter (50 lines) |
+| shared_preferences | Redundant with existing Drift Settings table | SettingsDao |
+| hive / isar | Second database engine = architectural confusion | Drift tables |
+| habit_tracker (any) | Opinionated full-app solutions, not composable | Custom domain models |
+| flutter_heatmap_calendar | Mobile-oriented, overkill for sidebar streaks | 7-dot row + Container |
+| file_picker | Native plugin for a one-time-use feature | Text field for sync path |
 
-**Fallback plan for sqlite_vector:** If it proves unstable, fall back to sqlite-vec (brute-force, works for <10K tasks) or ObjectBox (mature HNSW, but adds second DB engine).
+**Current stack versions confirmed current:** Drift ^2.32, Riverpod ^3.2.1, Freezed ^3.2.5, flutter_animate ^4.5.2, go_router ^17.1.0, flutter_local_notifications ^19.0.0.
 
-### Expected Features
+---
 
-**v1 — "GTD That Works" (24 features):**
-- Full GTD pipeline: Inbox + Quick Capture, Inbox Processing (Clarify), Projects, Contexts (first-class), Next Actions
-- Context + Eisenhower hybrid view (core differentiator — ship from day one)
-- Due dates, defer/start dates, recurring tasks, subtasks, tags, notes
-- Someday/Maybe, Waiting For, Areas of Responsibility, Logbook
-- Search (keyword), keyboard shortcuts, drag-and-drop, undo
-- Dark mode + warm theming, data export, notifications
-- File-level sync (iCloud + Syncthing), CRDT conflict resolution
+## 2. Feature Landscape
 
-**v1.x — "AI-Powered GTD" (10 features):**
-- VectorDB + semantic search, semantic dedup detection
-- AI smart capture, AI task breakdown, AI review assistant
-- Basic review view, conflict resolution UI
-- Energy level tags, time estimates
+### Table Stakes (Must Have)
 
-**v2+ — "AI-Native Productivity":**
-- AI project planning, AI memory, MCP server, advanced review, templates, focus mode, custom filters, NLP editing, plugin system, import tools
+| Category | Feature | Complexity | Notes |
+|----------|---------|------------|-------|
+| **Energy** | Three-level model (High/Medium/Low) | Low | Matches GTD canon, industry standard (Todoist, OmniFocus) |
+| **Energy** | Energy filter in context views | Medium | The whole point of tracking energy |
+| **Energy** | Energy indicator on task row | Low | Subtle icon badge, don't compete with Eisenhower |
+| **Energy** | Energy picker in detail panel | Low | Segmented button, mirrors Eisenhower picker |
+| **Time** | Duration estimate on tasks (int minutes) | Low | Every major GTD app has this |
+| **Time** | Time estimate display + filter | Medium | "I have 30 minutes — show matching tasks" |
+| **Time** | Time estimate picker (presets + custom) | Low | 5m/15m/30m/1h/2h chips |
+| **Habits** | Habits as distinct concept (not recurring tasks) | Medium | Different lifecycle than tasks |
+| **Habits** | Streak tracking (current + best) | Medium | Core motivation mechanic |
+| **Habits** | Daily completion (done today, resets tomorrow) | Medium | Different from task completion |
+| **Habits** | Grace periods (1 miss ≠ streak reset) | Medium | Behavioral science best practice |
+| **Focus** | Duration picker to start session | Low | Presets (15/25/45/60min) + custom |
+| **Focus** | Task suggestions (time + energy + context) | High | Core value proposition of focus mode |
+| **Focus** | Countdown timer with pause/resume | Medium | CustomPainter + Riverpod Notifier |
+| **Focus** | Session completion summary | Low | "3 tasks in 45 minutes" |
+| **Settings** | Categorized settings (sections, not tabs) | Medium | Scrollable sections, not tab bar |
+| **Settings** | Sync enable/disable toggle | Medium | Deferred from v1.0 Phase 4 |
+| **UX** | Inline task title editing (double-click) | Medium | Standard in Todoist, Things 3 |
+| **UX** | Expanded right-click context menu | Medium | Add Complete, Priority, Energy, Duplicate |
+| **UX** | Batch/multi-select operations | High | Shift+click range, Cmd+click individual |
+| **UX** | Keyboard shortcuts reference ("?") | Low | Standard pattern |
 
-**Anti-features (explicitly excluded):** Kanban boards, collaboration, time tracking, habit tracking, calendar view, infinite nesting, custom fields, Gantt charts, web version, gamification, email integration.
+### Differentiators (Set App Apart)
 
-### Architecture Approach
+| Feature | Why It's Unique | Priority |
+|---------|----------------|----------|
+| **GTD-native energy × time × context filtering** | No major GTD app combines all three GTD engage filters in one view. This is GTD done right. | HIGH — build in v1.2 |
+| **Focus mode with GTD-aware task surfacing** | Combines timer (Pomodoro apps) with task knowledge (GTD apps). "Start focus, tell me your energy — here's what to work on." | HIGH — build in v1.2 |
+| **Compassionate streak design** | Grace periods + "streak saved" feedback. Aligns with GTD's stress-free philosophy. Most trackers are punitive. | MEDIUM — build in v1.2 |
+| **Smart task suggestions in focus** | Top-result recommendation within filtered tasks, sorted by Eisenhower priority. | MEDIUM — natural extension of filtering |
+| **Focus session history + analytics** | Energy correlation insights. | LOW — defer to v1.3 |
+| **Visual streak heatmap** | GitHub-style contribution grid. | LOW — defer to v1.3 |
 
-**Pattern:** Feature-first Clean Architecture (Presentation → Domain → Data) with Riverpod state management.
+### Anti-Features (Do NOT Build)
 
-**GTD as Finite State Machine:** Task states (inbox → clarified → organized → active → completed) with typed transitions. Invalid transitions are prevented at the domain level.
+- Gamification beyond streaks (conflicts with GTD stress-free philosophy)
+- Pomodoro-locked intervals (allow any duration)
+- Ambient sounds / white noise (feature creep)
+- App/website blocking (separate tools do this better)
+- Social features (local-first constraint)
+- >3 energy levels (decision fatigue)
+- AI-powered recommendations (v2.0 per PROJECT.md)
+- Detailed time tracking / timesheets (different product category)
 
-**Project structure:**
-- `lib/features/` — inbox, clarify, organize, engage, projects, search, settings
-- `lib/core/` — database, sync, AI, vector, theme, routing
-- Each feature has domain/data/presentation layers
+---
 
-**Database strategy:** Separate SQLite files from day one:
-- `tasks.db` — core task/project data (small, frequently synced)
-- `vectors.db` — embeddings (large, rebuildable, infrequently synced)
-- `settings.db` — user preferences
-- `ai_memory.db` — AI context/history
+## 3. Architecture
 
-**Sync architecture:** Custom CRDT operation log (Tonsky's file-per-device pattern). Each device writes to its own directory; file sync (iCloud/Syncthing) replicates between devices; merge engine applies CRDT resolution. Never sync the raw SQLite file.
+### Integration Points
 
-**AI integration:** MCP dual-role — client (calling LLMs for task breakdown/capture) and server (exposing task data to external AI agents). LLM provider abstraction via llm_dart. Graceful degradation: Cloud LLM → Ollama → Cached → Manual.
+**Extend, don't restructure.** The existing pipeline works for all new features:
+```
+Drift Table → DAO → Repository → Riverpod Provider → Widget
+```
 
-### Critical Pitfalls
+#### New Feature Modules
 
-| ID | Pitfall | Severity | Phase Impact |
-|----|---------|----------|--------------|
-| **CP-1** | iCloud sync is architecturally broken for app data — academic paper documents it, Obsidian/Joplin/Logseq all have data loss issues | CRITICAL | Must design CRDT from Phase 1; retrofitting = rewrite |
-| **CP-2** | Flutter Linux desktop is least stable — segfaults, blank windows, X11 freezes, snap build failures | HIGH | Budget 30%+ extra QA; test 3+ distros from first build |
-| **CP-3** | GTD apps fail when users lose trust — leaky capture, vague next actions, zombie Someday/Maybe | CRITICAL | Zero-friction capture and explicit Clarify step are non-negotiable |
-| **CP-4** | AI task breakdown will hallucinate subtasks — 5-30% incorrect outputs | HIGH | Suggest-not-commit pattern; never auto-create tasks |
-| **UX-1** | Eisenhower + GTD creates cognitive overload | HIGH | Progressive disclosure; Eisenhower as sort order, not visible matrix |
-| **PT-3** | sqlite-vec storage bloat (3.7GB for 80K rows) | MEDIUM | Separate vectors.db; periodic rebuild; 384-dim embeddings |
-| **TD-1** | Single SQLite file for everything becomes unsyncable/unrecoverable | CRITICAL | Separate DB files from start |
-| **SM-1** | API keys stored in plain text | HIGH | flutter_secure_storage from day one |
-| **IG-4** | sqlite_vector extension loading fails per-platform | MEDIUM | Bundle pre-compiled binaries; pure-Dart fallback |
-| **PT-1** | SQLite locking blocks Flutter UI | HIGH | NativeDatabase.createInBackground; WAL mode; read pools |
+```
+lib/features/habits/     — NEW (data/, domain/, presentation/)
+lib/features/focus/      — NEW (domain/, presentation/ — no data/ layer, ephemeral state)
+```
 
-## Implications for Roadmap
+#### Modified Modules
 
-### Suggested Phase Structure
+| Module | Changes |
+|--------|---------|
+| `core/database/tables/tasks_table.dart` | +2 columns: energyLevel (TEXT NULL), estimatedMinutes (INT NULL) |
+| `core/database/database.dart` | +2 tables, +1 DAO, schema v7→v8 |
+| `features/tasks/domain/task_model.dart` | +2 Freezed fields |
+| `features/tasks/presentation/widgets/task_row.dart` | +energy/time badges in trailing area |
+| `features/tasks/presentation/widgets/task_detail_panel.dart` | +energy picker, +time estimate field |
+| `features/engage/presentation/providers/` | +energy/time filter providers (client-side) |
+| `features/engage/presentation/pages/` | +filter controls in context views |
+| `features/settings/domain/settings_model.dart` | +8-12 new SettingsKeys |
+| `features/settings/presentation/pages/settings_page.dart` | Restructure into sectioned layout |
+| `core/routing/app_router.dart` | +2 branches: /habits, /focus |
 
-**Phase 1: Foundation + Data Model**
-*Goal:* A running Flutter desktop app with the database schema, CRDT-ready columns, and project scaffold.
-*Delivers:* App launches on Linux and macOS. SQLite database created with all GTD entity tables (tasks, projects, contexts, tags, areas). CRDT metadata columns (HLC timestamps, device IDs) baked in from the start. Separate DB files for tasks vs vectors vs settings. Basic navigation shell.
-*Addresses:* TD-1 (separate DBs), CP-1 (CRDT schema from day one), PT-1 (background isolates, WAL mode), CP-2 (Linux launch verification).
-*Rationale:* CRDT schema must be present from the very first migration. Adding HLC columns and device IDs later requires migrating all existing data. This phase validates Flutter desktop works on both platforms before investing in features.
+#### Key Data Decisions
 
-**Phase 2: GTD Pipeline (No AI)**
-*Goal:* A complete, working GTD workflow — capture through engage — without any AI features.
-*Delivers:* Quick Capture with global hotkey. Explicit Clarify step (the decision tree UI). Organize: assign contexts, projects, Eisenhower quadrant, due/defer dates, tags. Engage: view active tasks filtered by context, sorted by Eisenhower. Someday/Maybe, Waiting For, Logbook. Subtasks, recurring tasks, notes. Keyword search.
-*Addresses:* CP-3 (GTD trust — the pipeline must work perfectly without AI), UX-4 (explicit Clarify step), UX-2 (inbox anxiety).
-*Rationale:* Feature research emphasizes the core GTD pipeline must work without AI before layering AI on top. This is the "GTD That Works" foundation. If this phase isn't solid, nothing else matters.
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Habits: separate table vs task flag | **Separate table** | Habits have different lifecycle (no GTD pipeline), need per-day completions, don't need contexts/Eisenhower/projects |
+| Streaks: stored counter vs computed | **Computed from completions** | Stored counters drift with CRDT sync, undo, timezone changes. Compute is correct-by-construction. |
+| Focus sessions: persisted vs ephemeral | **Ephemeral (Riverpod only)** | Timer dies with app. Session history deferred to v2.0. Avoids another synced table. |
+| Energy/time filtering: SQL vs client | **Client-side** | Task lists already loaded; ≤100 items; avoids DAO query explosion (2^N filter combos) |
+| Settings storage: new table vs extend | **Extend existing KV table** | Settings table has no CrdtColumns (device-local). Just add new SettingsKeys. |
+| New tables: sync or local | **Sync (CrdtColumns)** | Habits and completions should sync between devices |
 
-**Phase 3: Context + Eisenhower Hybrid View**
-*Goal:* The core UX differentiator ships and feels intuitive.
-*Delivers:* Context-filtered views where Eisenhower quadrant drives sort order. Progressive disclosure — Eisenhower ranking is implicit (priority-sorted list), not an overwhelming 2×2 matrix. Default priority assignment (Q2: Important, Not Urgent). The "pick your context, see what matters" workflow.
-*Addresses:* UX-1 (cognitive overload — progressive disclosure), the core innovation identified in all research.
-*Rationale:* This is what makes TaskGTD different from every competitor. Must ship early to validate the hypothesis. Could be folded into Phase 2 if scope allows, but keeping separate ensures it gets the UX attention it deserves.
+#### CRDT Sync: New Table Registration
 
-**Phase 4: Sync Infrastructure**
-*Goal:* Two devices can edit tasks independently (including offline) and converge to a consistent state.
-*Delivers:* CRDT operation log (file-per-device pattern). iCloud Drive adapter (macOS). Syncthing adapter (Linux/cross-platform). Conflict detection and auto-resolution. Conflict UI for unresolvable cases. Rolling backups of DB state.
-*Addresses:* CP-1 (iCloud unreliability — CRDT merge, never sync raw SQLite), TD-4 (offline testing).
-*Rationale:* Sync is the hardest technical challenge. The CRDT schema was designed in Phase 1 — this phase builds the sync engine on top. Placed before AI because sync bugs corrupt data; AI bugs just produce bad suggestions.
+New tables MUST be added to `ChangesetEngine._tableOrder`:
+```
+Current: areas → projects → contexts → tags → tasks → subtasks → task_tags
+New:     areas → projects → contexts → tags → tasks → subtasks → task_tags → habits → habit_completions
+```
 
-**Phase 5: AI Integration**
-*Goal:* AI enhances every GTD step without ever blocking it.
-*Delivers:* BYO API key setup wizard with validation and cost estimation. Ollama local model detection and fallback. AI smart capture (paste messy text → extracted tasks). AI task breakdown (suggest-not-commit pattern). AI review assistant (flag stale tasks, suggest re-prioritization). AI-assisted clarification suggestions. Secure API key storage.
-*Addresses:* CP-4 (hallucination — suggest-not-commit), IG-1 (Ollama availability), IG-2 (API key UX), SM-1 (key security), SM-3 (privacy warnings for cloud LLM).
-*Rationale:* AI features build on the working GTD pipeline from Phases 2-3. The graceful degradation chain (Cloud → Ollama → Manual) ensures the app never breaks when AI is unavailable.
+#### Database Migration Strategy
 
-**Phase 6: Semantic Search + Vector**
-*Goal:* Users find tasks by meaning, not just keywords, and get warned about duplicates.
-*Delivers:* Embedding pipeline (generate on task create/edit, store in vectors.db). Semantic search replacing keyword search as primary. Duplicate detection ("You already have a similar task"). Model versioning for future embedding model migration. DB size monitoring.
-*Addresses:* PT-3 (vector storage bloat — separate DB, 384-dim, periodic rebuild), TD-3 (embedding model lock-in — store model ID), IG-4 (extension loading — fallback plan), PT-2 (embedding blocks UI — background isolate).
-*Rationale:* Depends on AI integration (Phase 5) for embedding generation. Separated from AI phase because vector search has distinct technical risks (sqlite_vector maturity, storage management) that benefit from focused attention.
+| Version | Changes |
+|---------|---------|
+| v7 | Add `energyLevel` TEXT NULL + `estimatedMinutes` INT NULL to tasks |
+| v8 | Create `habits` + `habit_completions` tables |
 
-**Phase 7: Polish + Platform Hardening**
-*Goal:* The app feels polished, professional, and reliable on both platforms.
-*Delivers:* Wunderlist-inspired warm theming (flex_color_scheme). Comprehensive keyboard shortcuts. Drag-and-drop reordering. Multi-level undo. OS-native notifications. Data export (JSON). System tray integration. Linux multi-distro testing (Ubuntu, Fedora, Arch × X11/Wayland). AppImage/Flatpak distribution. Crash recovery. Startup time optimization.
-*Addresses:* CP-2 (Linux stability — multi-distro QA), PT-4 (startup time), IG-3 (desktop plugin gaps).
-*Rationale:* Polish comes last because it's applied to stable features. Linux QA is in this phase because it requires testing the complete app, not individual features.
+Decoupled migrations: if either fails, the other is independent. Follow existing `m.addColumn()` / `m.createTable()` pattern exactly (proven 5 times in v1→v6).
+
+### Build Order (Dependency-Driven)
+
+```
+Schema Migration (energy/time columns)
+    │
+    ├──→ Energy/Time on TaskModel, TaskRow, TaskDetailPanel
+    │       │
+    │       └──→ Energy/Time Filter Providers + Context View UI
+    │               │
+    │               └──→ Focus Mode (needs time+energy data + filter logic)
+    │
+    └──→ Settings Keys (parallel — no dependency)
+
+Habit Tables (independent of above)
+    │
+    └──→ Habit Domain + UI + Streak Logic
+            │
+            └──→ Settings: Habit preferences
+
+UX Polish (independent — after features structurally complete)
+```
+
+---
+
+## 4. Critical Pitfalls & Prevention
+
+### CRITICAL (data loss / sync corruption / rewrite risk)
+
+| # | Pitfall | Phase | Prevention |
+|---|---------|-------|------------|
+| P1 | **CRDT sync breaks cross-version.** ChangesetEngine builds SQL from all incoming changeset keys. Device on schema v6 receiving v7 changeset with unknown columns (`energy_level`) → INSERT fails → sync silently breaks. | Schema migration | Make `_insertRow()` / `_updateRow()` filter incoming keys against `PRAGMA table_info()`. New columns MUST be nullable. Test: v6 DB ↔ v7 DB sync round-trip. |
+| P2 | **drift_crdt migration interception.** drift_crdt "hijacks" SQL queries. Standard `m.addColumn()` might not work. | Schema migration | Follow EXACT pattern from existing 5 successful migrations (`database.dart:64-97`). Use `m.addColumn(tasks, tasks.newColumn)` in `if (from < N)` block. Verify CRDT `modified` timestamp updates on new column change. |
+| P3 | **Habit streaks reset on recurring task completion.** `completeRecurringTask()` creates new UUIDv7 → streak counter on task row resets to 0. | Habit tracking | Separate `habits` table with stable identity. Compute streaks from `habit_completions` history. NEVER store streak as a column. |
+
+### MODERATE (broken UX / wrong behavior)
+
+| # | Pitfall | Phase | Prevention |
+|---|---------|-------|------------|
+| P4 | **Settings: two sources of truth.** New settings stored in mix of Settings table, Riverpod state, hardcoded constants. | Settings | ALL settings through SettingsDao. ALL keys in SettingsKeys class. No exceptions. |
+| P5 | **Focus timer drifts when unfocused.** Timer.periodic stops on minimized/unfocused desktop windows (macOS App Nap, Linux compositor throttling). | Focus mode | Store absolute `endTime` DateTime. Display = `endTime - DateTime.now()`. Timer.periodic only triggers UI refresh. Use `window_manager` focus events to recalculate. |
+| P6 | **Batch operations overflow undo stack.** 15-task batch delete creates 15 undo entries. `maxDepth: 30` can lose tasks permanently. | UX polish | Create `BatchUndoAction` wrapping `List<UndoAction>`. One undo entry per conceptual operation. Run batch mutations in DB transaction. |
+| P7 | **Energy filter creates empty views.** Context (8 tasks) × energy "low" (1 task) → view looks empty. Users think tasks are deleted. | Filtering | Null energy = shows in ALL filters. Show "3 of 20 shown (filtered: low energy)". Provide one-click "Show all" reset. |
+| P8 | **Right-click menu dismissal bugs.** Flutter's showMenu has documented desktop issues (flutter/flutter#136706, #139555). More menu items = more bug surface. | UX polish | Keep menus flat (no cascading beyond existing Move To). Test on both platforms. Consider MenuAnchor API. Add `mounted` checks. |
+| P9 | **Stale time estimates on recurring tasks.** Time estimate copies forever via completeRecurringTask() — never adjusts. | Focus mode | Keep estimates static + manually editable for v1.2. Use as sorting signal, not hard filter. Show actual elapsed in session summary. |
+| P10 | **New habit tables not added to sync engine.** `_tableOrder` is hardcoded. Forgetting habits/habit_completions → data never syncs. | Habit tracking | Checklist: CrdtColumns mixin ✓, _tableOrder entry ✓, @DriftDatabase tables ✓, DAO ✓, migration ✓. Write sync round-trip integration test. |
+
+### MINOR (polish / UX friction)
+
+| # | Pitfall | Phase | Prevention |
+|---|---------|-------|------------|
+| P11 | **Inline edit gesture conflict.** Click-to-edit vs click-to-open-detail-panel. | UX polish | Double-click or F2 to enter edit mode. Single click = detail panel (existing). |
+| P12 | **Focus auto-completes unfinished tasks.** Timer end ≠ task completion. | Focus mode | Never auto-complete. Prompt: "Did you finish [task]?" → Complete / Continue / Done for now. |
+| P13 | **Visual consistency breaks warm theme.** Using `colorScheme.surface` instead of `AppColors.surface` loses warm amber. | UX polish | Use WarmthTheme extension for all styling. Before/after screenshots. Test both light + dark mode. |
+| P14 | **Sync toggle during in-progress operation.** Disabling sync mid-merge leaves partial state. | Settings | Check `syncEnabled` flag between files in import loop. Show "Finishing sync…" briefly. |
+
+---
+
+## 5. Recommended Phase Ordering
+
+### Phase Structure (6 phases)
+
+Derived from dependency chains and risk reduction:
+
+| Phase | Name | Goal | Key Dependencies | Risk |
+|-------|------|------|-----------------|------|
+| 1 | **Data Foundation** | Tasks carry energy and time metadata; CRDT sync handles schema evolution safely | None (first) | Low (column adds, proven pattern) — but P1/P2 sync hardening is critical |
+| 2 | **Filtering & Context Views** | Users filter tasks by energy + time in context views — the core GTD value proposition | Phase 1 (energy/time data must exist) | Low (client-side filtering, existing provider pattern) |
+| 3 | **Habit Tracking** | Users track daily habits with streaks and compassionate grace periods | None (independent of phases 1-2, but needs schema migration coordination) | Medium (new tables, CRDT sync registration, streak algorithm) |
+| 4 | **Focus Mode** | Users start a timed focus session and the app surfaces the right task for right now | Phase 1 (time estimates), Phase 2 (filter logic) | Medium (timer lifecycle, task suggestion UX is novel) |
+| 5 | **Settings Consolidation** | All app preferences accessible from one organized settings page | Phases 1-4 (all settings categories known) | Low (extends existing KV pattern) |
+| 6 | **UX Polish** | Task management feels fast and professional with inline editing, batch ops, keyboard shortcuts | Phases 1-4 (polish feature-complete app) | Low per-item, medium aggregate (many files) |
 
 ### Phase Ordering Rationale
 
-```
-Phase 1: Foundation → Phase 2: GTD Pipeline → Phase 3: Eisenhower Hybrid
-                                                        ↓
-Phase 7: Polish ← Phase 6: Vector/Semantic ← Phase 5: AI ← Phase 4: Sync
-```
+1. **Data Foundation first** — Lowest-risk change (column additions), but unblocks everything. Energy/time data must exist before filtering or focus mode can use it. CRDT sync hardening (P1) must happen before any new columns ship. Getting users to annotate tasks early means data is ready when focus mode arrives.
 
-**Why this order:**
-1. **Foundation before everything** — CRDT schema must exist from the first migration
-2. **GTD Pipeline before AI** — the core workflow must work perfectly without AI (feature research is emphatic on this)
-3. **Eisenhower early** — the core differentiator, validates the product hypothesis before investing in sync/AI
-4. **Sync before AI** — sync bugs corrupt data (catastrophic); AI bugs produce bad suggestions (recoverable)
-5. **AI before Vector** — vector search depends on embedding generation which requires LLM provider infrastructure
-6. **Polish last** — applied to the complete, stable feature set
+2. **Filtering second** — This IS the GTD value proposition extension. Once tasks have energy/time data, the combined filter bar (context × energy × time × Eisenhower sort) makes that data useful. Also provides the filter logic that focus mode reuses.
+
+3. **Habits third** — Self-contained feature with its own tables. No dependency on energy/time, but schema migration should coordinate with Phase 1 (v7 vs v8). Can be built in parallel with Phase 2 if desired.
+
+4. **Focus Mode fourth** — Depends on time estimates (Phase 1) and ideally filtering logic (Phase 2). The flagship differentiating feature — needs its foundation first. Timer lifecycle and task suggestion UX need the most design iteration.
+
+5. **Settings fifth** — Cleanest after all features exist so all settings categories are known. Self-contained UI restructuring.
+
+6. **UX Polish last** — Cross-cutting changes that touch widgets across all features. Best applied after features are structurally complete for consistent treatment. Batch operations and inline editing are the highest-value items.
 
 ### Research Flags
 
-| Phase | Flag | Action |
-|-------|------|--------|
-| Phase 1 | drift_crdt migration limitations | Evaluate if custom HLC columns on plain Drift are safer than drift_crdt dependency |
-| Phase 1 | Flutter Linux launch reliability | Smoke-test on 3 distros before proceeding; if launch fails, investigate immediately |
-| Phase 4 | iCloud sync strategy | May need to test file-per-device pattern on actual iCloud before committing to the approach |
-| Phase 5 | llm_dart stability | If pre-v1 API breaks, fall back to separate openai_dart + ollama_dart packages |
-| Phase 6 | sqlite_vector maturity | If extension fails to load or segfaults, fall back to sqlite-vec (brute-force) or defer semantic search |
-| Phase 6 | Vector storage growth | Monitor DB size during development; if bloat is severe, investigate binary quantization early |
-| Phase 7 | Linux Wayland support | Flutter's Wayland support is improving but not guaranteed stable; X11 may be the safe default |
+| Phase | Status | Flag |
+|-------|--------|------|
+| Phase 1: Data Foundation | Standard patterns | **Flag:** CRDT sync hardening (P1) is critical-path — must be addressed before any columns added |
+| Phase 2: Filtering | Standard patterns | **Flag:** Empty-state UX for multi-filter intersection (P7) needs careful design |
+| Phase 3: Habits | Standard patterns | **Flag:** Sync engine registration (P10) is easy to forget — use checklist |
+| Phase 4: Focus Mode | **Novel UX** | **Flag:** Task suggestion UX has limited prior art — no major GTD app does this well. Timer drift (P5) needs wall-clock approach. Never auto-complete tasks (P12). |
+| Phase 5: Settings | Standard patterns | No flags |
+| Phase 6: UX Polish | Standard patterns | **Flag:** Batch undo (P6) and gesture conflicts (P11) need careful implementation |
+
+---
 
 ## Confidence Assessment
 
-| Area | Confidence | Rationale |
-|------|-----------|-----------|
-| Flutter desktop (macOS) | HIGH | Stable since Flutter 3.0, used in production apps |
-| Flutter desktop (Linux) | MEDIUM | Stable but documented P2 issues with X11/Wayland, GPU drivers |
-| Riverpod + Drift | HIGH | Community consensus, excellent docs, battle-tested |
-| SQLite for all storage | HIGH | Universal, proven, single-file simplicity |
-| Skip graph DB | HIGH | All 4 research streams agree; recursive CTEs sufficient |
-| GTD pipeline UX | HIGH | Well-documented methodology, clear competitor analysis |
-| Context + Eisenhower hybrid | HIGH (concept), MEDIUM (UX) | Novel — no competitor does this, so no validation data |
-| CRDT sync design | MEDIUM | Proven pattern (Tonsky), but drift_crdt is immature and iCloud is unreliable |
-| sqlite_vector | LOW-MEDIUM | Very new (Feb 2026), 0 likes, segfault reports on related sqlite-vec |
-| llm_dart | LOW-MEDIUM | Pre-v1, unverified publisher, but functional and actively maintained |
-| AI task breakdown quality | MEDIUM | LLMs are capable but hallucination is documented; UX patterns can mitigate |
-| MCP integration | HIGH | mcp_dart 2.0 is solid, official Flutter docs reference MCP server |
-| iCloud sync reliability | LOW | Academic paper + multi-app evidence of fundamental flaws |
-| File-level sync (Syncthing) | HIGH | Proven, reliable, well-understood |
+| Area | Confidence | Notes |
+|------|------------|-------|
+| Stack (zero new deps) | HIGH | Every feature verified implementable with existing packages |
+| Energy/time data model | HIGH | Follows proven Eisenhower column pattern from v1.0 |
+| Habit tracking architecture | HIGH | Separate table + computed streaks is industry consensus |
+| Focus mode timer | HIGH | dart:async Timer.periodic + Riverpod is canonical pattern |
+| Focus mode task suggestion UX | MEDIUM | Novel — limited prior art. Filtering is clear, presentation needs iteration |
+| CRDT sync with new columns | HIGH | 5 prior migrations prove the pattern, but cross-version sync (P1) needs hardening |
+| Settings expansion | HIGH | Extends existing KV store, no structural changes |
+| Batch operations | MEDIUM | Selection state + undo integration is complex. UX pattern is clear but implementation needs care |
+| Phase ordering | HIGH | Driven by hard dependency chains, not arbitrary structure |
 
-### Gaps to Address
+## Gaps to Address
 
-1. **sqlite_vector vs sqlite-vec real-world testing** — Need to load the extension in a Flutter desktop app on both platforms and run vector operations before committing. The Feb 2026 release date and 0 pub.dev likes are concerning.
-2. **drift_crdt migration story** — drift_crdt warns about migration limitations. Need to evaluate whether custom HLC columns on plain Drift tables are more reliable than the drift_crdt abstraction.
-3. **iCloud file-per-device pattern validation** — The CRDT operation log pattern is proven in theory (Tonsky), but needs testing with actual iCloud Drive behavior (eviction, throttling, conflict handling).
-4. **Eisenhower UX validation** — The Context + Eisenhower hybrid is novel but unproven. Need user testing early (Phase 3) to validate the progressive disclosure approach works.
-5. **Ollama model availability on Linux** — Need to verify which embedding models run well on consumer hardware (8GB RAM minimum). nomic-embed-text at 270MB may be too heavy for some users.
-6. **Flutter Linux distribution strategy** — Snap has issues on non-Ubuntu. AppImage and Flatpak need evaluation as primary Linux distribution channels.
+- **Focus mode task suggestion UX:** No major GTD app combines timer + task surfacing. The filtering logic is clear, but the presentation (how to show "here's what to work on") needs design iteration during build.
+- **audioplayers Linux desktop:** Deferred. MEDIUM confidence on Linux/GStreamer support. Use flutter_local_notifications instead.
+- **Cross-version sync testing:** No existing test infrastructure for two databases at different schema versions syncing. Must be built as part of Phase 1.
+- **Habit frequency beyond daily:** 'daily' is the 90% case. 'weekdays' and 'weekly' frequencies need streak algorithm adaptation (skip non-applicable days). Design during Phase 3.
 
 ## Sources
 
-### Stack Research
-- Context7: Flutter desktop docs, Drift docs, Riverpod 3.x docs, ObjectBox docs
-- pub.dev: sqlite_vector 0.9.85, llm_dart 0.10.6, mcp_dart 2.0.0, ollama_dart 1.2.0, drift_crdt 2.2.2, window_manager 0.5.1
-- Community: "Best Flutter State Management 2026" (foresightmobile.com), "State of Vector Search in SQLite" (Marco Bambini)
+### Codebase Analysis (HIGH confidence)
+- `changeset_engine.dart` — raw SQL column handling, hardcoded `_tableOrder` (7 tables)
+- `database.dart` — schema v6, 5 successful prior migrations
+- `task_repository.dart` — recurring task completion flow (new UUIDv7 on complete)
+- `task_model.dart` — Freezed model, all current fields
+- `tasks_table.dart` — CrdtColumns mixin, nullable column pattern
+- `settings_model.dart` — 5 settings keys, string-typed KV store
+- `task_row.dart` — trailing section badges, gesture handlers, right-click menu
+- `warmth_theme_extension.dart` — WarmthTheme ThemeExtension pattern
+- `undo_action.dart` — 4 single-task undo types, no batch support
 
-### Feature Research
-- Official docs: OmniFocus 4 Reference Manual, Todoist Features, TickTick, Nirvana Quick Guide, Everdo, GTG
-- Reviews: Asian Efficiency Best GTD Apps 2026, PCMag Reviews (Things 3, Todoist), ToolFinder 2026
-- GTD methodology: ProductivityStack GTD Guide, Super Productivity Next Actions Guide
+### Library Documentation (HIGH confidence)
+- Drift migrations: Context7 /simolus3/drift — addColumn, createTable patterns
+- Riverpod Timer: Context7 /rrousselgit/riverpod — Timer.periodic + ref.onDispose
+- drift_crdt: "migrations are not supported" warning; proven workaround in codebase
+- Flutter CustomPainter: SDK docs for circular progress
 
-### Architecture Research
-- Flutter Official Architecture Guide (docs.flutter.dev)
-- Context7: Riverpod, BLoC, Drift, mcp_dart (595 snippets), LangChain.dart (1178 snippets)
-- sqlite-vector GitHub (sqliteai/sqlite-vector)
-- Tonsky's CRDT file sync pattern (tonsky.me)
-- codewithandrea.com Flutter project structure
+### Feature Research (HIGH confidence)
+- GTD energy/time/context: David Allen's "Getting Things Done" — canonical filtering framework
+- Habit streaks: Smashing Magazine (Feb 2026), Mind the Product, BJ Fogg's Tiny Habits
+- Settings patterns: Zed blog (Dec 2025), Firefox Acorn, GitLab Pajamas
+- Competitor analysis: Todoist, Things 3, OmniFocus 4, Amazing Marvin, Akiflow
 
-### Pitfalls Research
-- Academic: Borrill "Why iCloud Fails" (arxiv 2602.19433v2, Feb 2026), Meta HalluLens (Apr 2025), MIT CSAIL CRDT integrity (PaPoC 2022)
-- Flutter tracker: #169470, #170937, #178977, #180729, #180614 (all Linux-specific)
-- sqlite-vec issues: #220 (VACUUM bloat), #245 (segfault on insert)
-- Community: Carlo Zottmann iCloud deep dive, "Why GTD Fails" (smartremotegigs.com), Addy Osmani on AI productivity
-- App-specific: Obsidian LiveSync #553, Joplin #12777, Logseq #10499 (all iCloud sync failures)
+### Known Flutter Issues (MEDIUM confidence)
+- flutter/flutter#136706: TapRegion doesn't detect right-click
+- flutter/flutter#139555: MenuAnchor doesn't close on outside right-click
+- Timer.periodic drift on unfocused desktop windows: documented across multiple sources

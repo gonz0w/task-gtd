@@ -2,7 +2,13 @@
 
 ## Overview
 
-TaskGTD delivers a complete GTD desktop task manager across 5 phases covering 45 v1 requirements: foundation and data model → full GTD pipeline (capture through organize) → the Context + Eisenhower differentiating view → file-level CRDT sync → polish and platform hardening. Each phase delivers a coherent, testable capability. The CRDT-ready schema is baked in from Phase 1 per research guidance, and AI features (v2) are excluded from this roadmap.
+TaskGTD delivers a complete GTD desktop task manager across three milestones. v1.0 (Phases 1–5) shipped the full GTD pipeline, Context + Eisenhower hybrid views, CRDT sync, and platform polish. v1.1 (Phases 6–9) added GTD's Reflect stage with guided weekly review and elevated visual quality with warm styling and transitions. v1.2 (Phases 10–15) makes the app a daily driver — energy levels, time estimates, habit tracking, focus mode, consolidated settings, and UX polish so it feels complete enough to use as a primary task manager.
+
+## Milestones
+
+- ✅ **v1.0 Foundation + Full GTD Pipeline** — Phases 1–5 (shipped 2026-03-07)
+- ✅ **v1.1 Weekly Review + Visual Polish** — Phases 6–9 (shipped 2026-03-08)
+- 🚧 **v1.2 Daily Driver** — Phases 10–15 (in progress)
 
 ## Phases
 
@@ -12,13 +18,34 @@ TaskGTD delivers a complete GTD desktop task manager across 5 phases covering 45
 
 Decimal phases appear between their surrounding integers in numeric order.
 
+### v1.0 — Foundation + Full GTD Pipeline (Complete)
+
 - [x] **Phase 1: Foundation + Data Model** - Running Flutter app with CRDT-ready SQLite schema, task CRUD, and navigation shell on Linux and macOS
 - [x] **Phase 2: GTD Pipeline** - Complete capture → clarify → organize workflow with projects, contexts, areas, and all task capabilities
-- [x] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant (completed 2026-03-07)
-- [x] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server (completed 2026-03-07)
+- [x] **Phase 3: Context + Eisenhower Engage** - The differentiating hybrid view: context-filtered task lists ranked by Eisenhower quadrant
+- [x] **Phase 4: Sync Infrastructure** - Two devices edit independently and converge via CRDT file-level sync without a backend server
 - [ ] **Phase 5: Polish + Platform Hardening** - Search, theming, keyboard shortcuts, notifications, performance targets, and cross-platform QA
 
+### v1.1 — Weekly Review + Visual Polish (Complete)
+
+- [x] **Phase 6: Visual Foundation + Component Warmth** - Warm color palette, rounded corners, soft shadows, spacing grid, and typography consistency across all views (completed 2026-03-07)
+- [x] **Phase 7: Transitions + Motion** - Page transitions, task completion animations, list stagger effects, celebration effects, and remaining visual consistency (completed 2026-03-07)
+- [x] **Phase 8: Weekly Review Core** - Guided 5-step review wizard with keyboard navigation, quick capture, scheduling, and project health indicators (completed 2026-03-07)
+- [x] **Phase 9: Review Dashboard + Enhancements** - Dashboard overview with system health metrics, review streak tracking, and post-review summary (completed 2026-03-08)
+
+### v1.2 — Daily Driver (In Progress)
+
+- [ ] **Phase 10: Data Foundation** - Energy levels and time estimates on tasks with schema migration, model updates, CRDT sync hardening, and task row badges
+- [ ] **Phase 11: Energy & Time Filtering** - Filter tasks by energy level and available time in context views and Next Actions, with combined GTD triple filter
+- [ ] **Phase 12: Habit Tracking** - Habits as a distinct concept with daily completions, compassionate streak tracking, grace periods, and visual heatmap
+- [ ] **Phase 13: Focus Mode** - Time-boxed focus sessions with countdown timer, energy-aware task suggestions, single-task view, and session summary
+- [ ] **Phase 14: Settings Consolidation** - Categorized settings page with sync enable/disable UI and defaults for all new features
+- [ ] **Phase 15: UX Polish** - Inline task editing, expanded right-click menus, batch multi-select operations, and keyboard shortcuts reference
+
 ## Phase Details
+
+<details>
+<summary>✅ v1.0 Foundation + Full GTD Pipeline (Phases 1–5) — SHIPPED 2026-03-07</summary>
 
 ### Phase 1: Foundation + Data Model
 **Goal**: A running Flutter desktop app with the complete database schema (CRDT-ready), basic task CRUD, list-based navigation shell, and verified launch on both Linux and macOS
@@ -149,15 +176,232 @@ Plans:
 - flex_color_scheme for theming infrastructure
 - Search is keyword-only in v1; semantic/vector search is v2 (SEM-01)
 
+</details>
+
+<details>
+<summary>✅ v1.1 Weekly Review + Visual Polish (Phases 6–9) — SHIPPED 2026-03-08</summary>
+
+### Phase 6: Visual Foundation + Component Warmth
+**Goal**: Every view in the app uses a warm, consistent visual language — rounded corners, soft shadows, warm color palette, unified spacing grid, and consistent typography — replacing the current Material/clinical defaults
+**Depends on**: Phase 5
+**Requirements**: WRM-01, WRM-02, WRM-03, WRM-04, WRM-05, WRM-06, CON-01, CON-02
+**Success Criteria** (what must be TRUE):
+  1. User sees rounded corners on all cards (12-16px), buttons (8-12px), inputs (8px), and dialogs (16-20px) consistently across the entire app
+  2. User sees warm off-white backgrounds in light mode and warm dark grays in dark mode — no pure white or pure black surfaces anywhere
+  3. Shadows throughout the app are soft, warm, and low-opacity — no sharp Material elevation shadows remain
+  4. All views use consistent spacing from a 4px grid (4, 8, 12, 16, 24, 32, 48) with no hardcoded spacing values, and typography follows a consistent scale with 3-4 font weights
+  5. Buttons show hover color shift (not Material ripple), and input fields use background-fill style with smooth focus transitions (not Material outlined style)
+**Plans**: 5/5 plans complete
+
+Plans:
+- [x] 06-01-PLAN.md — Theme infrastructure: ThemeExtension tokens, spacing constants, warm palette, typography scale
+- [x] 06-02-PLAN.md — Component themes: buttons (no ripple, hover shift), inputs (filled, focus glow), cards/dialogs (warm shadows)
+- [x] 06-03-PLAN.md — Density toggle: Comfortable/Compact setting in Settings page with persistence
+- [x] 06-04-PLAN.md — Core view migration: sidebar, shell, task_row, task_detail_panel, task_list_page, subtask_list
+- [x] 06-05-PLAN.md — Remaining view migration: clarify, engage, capture, search, projects, areas, tags, contexts, logbook + verification
+
+### Phase 7: Transitions + Motion
+**Goal**: Navigation between pages feels smooth and intentional, task completion is satisfying and celebratory, and list interactions have polished entrance/exit animations — all performing at 60fps on both Linux and macOS
+**Depends on**: Phase 6
+**Requirements**: MOT-01, MOT-02, MOT-03, MOT-04, MOT-05, CON-03, CON-04, CON-05
+**Success Criteria** (what must be TRUE):
+  1. User sees smooth animated page transitions — fade-through for lateral navigation and shared-axis for drill-down — at 250-300ms duration
+  2. Completing a task plays a multi-stage animation: checkbox fill, text strikethrough sweep, and row fade-collapse — feeling satisfying, not abrupt
+  3. List items animate on insert/remove with slide+fade effects, and stagger-animate on view transitions with 50-80ms cascading delays
+  4. Reaching inbox zero or completing a weekly review triggers a visible celebration effect (confetti/particle burst)
+  5. Empty views show friendly illustrated/icon-based empty states with encouraging copy, scroll physics are platform-appropriate (bouncing on macOS, clamping on Linux), and all interactive elements show visible warm keyboard focus indicators
+**Plans**: 4/4 plans complete
+
+Plans:
+- [x] 07-01-PLAN.md — Page transition infrastructure (fade-through, shared-axis, dialog scale) + Phase 7 packages
+- [x] 07-02-PLAN.md — List stagger entrance animations + animated item insert/remove
+- [x] 07-03-PLAN.md — Consistent warm empty states + tiered celebration effects (glow, confetti)
+- [x] 07-04-PLAN.md — Platform scroll physics, warm keyboard focus indicators, reduce-motion, human verification
+
+### Phase 8: Weekly Review Core
+**Goal**: Users can complete a full GTD weekly review through a guided wizard that walks through all 5 Reflect steps, navigable entirely by keyboard, with the ability to capture new tasks without leaving the flow
+**Depends on**: Phase 7
+**Requirements**: REV-01, REV-02, REV-03, REV-04, REV-08
+**Success Criteria** (what must be TRUE):
+  1. User can start a guided weekly review wizard that walks through 5 GTD Reflect steps in sequence (empty inbox → review next actions → review projects → review waiting for → review someday/maybe) with a visible progress indicator
+  2. User can navigate the entire review wizard via keyboard — PgUp/PgDown between steps, Enter to mark complete, Escape to exit — without touching the mouse
+  3. User can quick-capture a new task during any review step and return to the review without losing their place
+  4. User can configure which day of the week to be reminded for review, and sees a badge/notification when review is due
+  5. User can see project health indicators (has next action, stalled duration, recently active) in both the review wizard's project step and the regular project list view
+**Plans**: 4/4 plans complete
+
+Plans:
+- [x] 08-01-PLAN.md — Review data layer: ReviewSessions table, DAO, repository, state machine providers, review day setting
+- [x] 08-02-PLAN.md — Project health indicators + review aggregate providers, health badges on project detail page
+- [x] 08-03-PLAN.md — Review wizard UI: 5-step PageView with step indicator, keyboard navigation, quick capture, live data
+- [x] 08-04-PLAN.md — Route registration, sidebar integration with due badge, review day setting in Settings
+
+### Phase 9: Review Dashboard + Enhancements
+**Goal**: Users can see their GTD system health at a glance in a dashboard view, track their review consistency with a streak counter, and see a summary of what they accomplished during each review
+**Depends on**: Phase 8
+**Requirements**: REV-05, REV-06, REV-07
+**Success Criteria** (what must be TRUE):
+  1. User can view a dashboard overview showing system health at a glance — inbox count, stale projects, overdue items, and waiting-for age — without starting a full review
+  2. User can see a review streak counter showing consecutive completed weekly reviews, encouraging the habit
+  3. User sees a summary after completing a review showing actions taken during the review session — items processed, projects marked, tasks promoted/deferred
+**Plans**: 2/2 plans complete
+
+Plans:
+- [x] 09-01-PLAN.md — Streak computation, duration getter, dashboard data providers
+- [x] 09-02-PLAN.md — Dashboard page UI, route + sidebar integration, enhanced post-review completion view
+
+</details>
+
+### 🚧 v1.2 Daily Driver (In Progress)
+
+**Milestone Goal:** Make the app viable for daily use — add the remaining GTD engage-time filters (energy, time), habit tracking with streaks, time-boxed focus mode, consolidated settings, and UX polish so it feels complete enough to use as a primary task manager.
+
+### Phase 10: Data Foundation
+**Goal**: Tasks carry energy level and time estimate metadata, the CRDT sync engine handles schema evolution safely across device versions, and users can see energy/time at a glance on task rows
+**Depends on**: Phase 9
+**Requirements**: ENR-01, ENR-02, ENR-04, TIM-01, TIM-02, TIM-04
+**Success Criteria** (what must be TRUE):
+  1. User can assign an energy level (High/Medium/Low) to any task via a segmented picker in the detail panel, and set it during the clarify/organize flow
+  2. User can assign a time estimate to any task via preset chips (5m, 15m, 30m, 1h, 2h) or custom input, including during task creation
+  3. User can see energy level indicators and time estimate badges on task rows at a glance without opening the detail panel
+  4. A device on the previous schema version can sync with a device on the new schema version without data loss or sync failure (CRDT cross-version hardening)
+**Plans**: 3/4 plans executed
+
+Plans:
+- [x] 10-01-PLAN.md — Schema v7 migration (energyLevel + estimatedMinutes), EnergyLevel enum, TaskModel, repository, provider mutations
+- [x] 10-02-PLAN.md — CRDT ChangesetEngine cross-version hardening (PRAGMA table_info column filtering) + sync tests
+- [x] 10-03-PLAN.md — Task row badges (energy bolt icon + time pill) + detail panel pickers (energy chips, time chips)
+- [ ] 10-04-PLAN.md — Task creation form, clarify routing bar, quick capture + inline add NL tokens (!high, ~30m)
+
+#### Notes
+- Schema migration v7: add `energyLevel` TEXT NULL + `estimatedMinutes` INT NULL to tasks table — follow existing nullable column pattern
+- CRITICAL (P1): ChangesetEngine must filter unknown columns via `PRAGMA table_info()` before any columns are added — older devices receiving newer schema changesets will fail otherwise
+- CRITICAL (P2): Follow EXACT migration pattern from existing 5 successful migrations in `database.dart:64-97`
+- Energy picker mirrors existing Eisenhower picker pattern in detail panel
+- Time chips follow existing badge pattern in task row trailing section
+- New columns MUST be nullable (drift_crdt pattern)
+- Write cross-version sync round-trip test: v6 DB ↔ v7 DB
+
+### Phase 11: Energy & Time Filtering
+**Goal**: Users can filter tasks by energy level and available time in context views and Next Actions — completing GTD's canonical triple filter (context × energy × time) with Eisenhower sort
+**Depends on**: Phase 10
+**Requirements**: ENR-03, ENR-05, TIM-03
+**Success Criteria** (what must be TRUE):
+  1. User can filter context views and Next Actions by energy level to show only tasks matching their current energy (e.g., "show only low-energy tasks")
+  2. User can filter tasks by available time to show only tasks that fit (e.g., "show tasks ≤ 30 minutes")
+  3. User can combine energy + time + context filters in a unified filter bar — the GTD triple filter — with tasks sorted by Eisenhower priority within results
+  4. Null energy/time values pass through all filters (tasks without metadata always show), and filtered views display "X of Y shown" with a one-click "Show all" reset
+**Plans**: 4 plans in 4 waves
+
+Plans:
+- [x] 11-01-PLAN.md — Filter state layer + settings persistence (SettingsKeys, SettingsRepository, providers, engage filter notifiers, filtered task providers)
+- [x] 11-02-PLAN.md — EngageFilterBar widget (energy chips, time slider, include-unset toggles, counter, reset, responsive collapse)
+- [x] 11-03-PLAN.md — View integration (Context View + Next Actions wiring, filtered providers, stagger animation reset)
+- [x] 11-04-PLAN.md — Filter animations + filtered empty state (cross-fade transitions, smart suggestions, Show All button)
+
+#### Notes
+- This IS the v1.2 value proposition — context × energy × time × Eisenhower sort is GTD done right; no major competitor does this
+- Client-side filtering (not SQL) — task lists already loaded, ≤100 items, avoids DAO query explosion (2^N filter combos)
+- Reuses existing engage provider pattern — add energy/time filter state alongside existing context/Eisenhower providers
+- CAUTION (P7): Multi-filter intersection can create empty views — null energy = shows in ALL energy filters; show clear "filtered" indicator with reset
+
+### Phase 12: Habit Tracking
+**Goal**: Users can track daily habits with compassionate streak tracking, see completion patterns over time, and build consistency without punitive streak resets
+**Depends on**: Phase 10 (schema migration coordination)
+**Requirements**: HAB-01, HAB-02, HAB-03, HAB-04, HAB-05, HAB-06
+**Success Criteria** (what must be TRUE):
+  1. User can mark a recurring task as a habit, and habits appear in a dedicated habit list showing today's completion status and current streak
+  2. User can complete a habit for today with a single tap — completion means "done today" not "done forever" — without affecting the recurring schedule
+  3. User can see current and best streak counts per habit, with streaks computed from completion history and respecting configurable grace periods (0-2 missed days)
+  4. User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months per habit
+**Plans**: TBD
+
+#### Notes
+- New feature module: `lib/features/habits/` (data/, domain/, presentation/)
+- Schema migration v8: create `habits` + `habit_completions` tables with CrdtColumns
+- CRITICAL (P3): Separate `habits` table with stable identity — `completeRecurringTask()` creates new UUIDv7 which destroys streak continuity
+- CRITICAL (P10): New tables MUST be added to `ChangesetEngine._tableOrder` — forgetting = data never syncs
+- Streaks MUST be computed from `habit_completions` history, NEVER stored as a column (stored counters drift with CRDT sync, undo, timezone changes)
+- Grace periods: streak survives 1-2 missed days depending on user setting — compassionate design aligned with GTD stress-free philosophy
+- Sync registration checklist: CrdtColumns mixin ✓, _tableOrder entry ✓, @DriftDatabase tables ✓, DAO ✓, migration ✓
+- Habit frequency: 'daily' is the 90% case; 'weekdays' and 'weekly' need streak algorithm adaptation
+
+### Phase 13: Focus Mode
+**Goal**: Users can start a timed focus session and the app surfaces the right task for right now — combining a countdown timer with GTD-aware task suggestions based on energy, time, and context
+**Depends on**: Phase 11 (filter logic), Phase 12 (not strictly required but all feature data should exist)
+**Requirements**: FOC-01, FOC-02, FOC-03, FOC-04, FOC-05
+**Success Criteria** (what must be TRUE):
+  1. User can start a focus session by selecting a duration (15m, 25m, 45m, 1h, 2h, or custom) and sees a countdown timer with pause/resume controls
+  2. Focus mode suggests tasks that fit the remaining time and match the user's current energy level, sorted by Eisenhower priority — the app tells you what to work on
+  3. User can work in a single-task focused view showing only the current task with its subtask checklist and the running timer
+  4. User sees a completion summary at the end of a focus session showing tasks completed and time spent
+**Plans**: TBD
+
+#### Notes
+- New feature module: `lib/features/focus/` (domain/, presentation/ — no data/ layer, ephemeral state only)
+- CRITICAL (P5): Timer MUST use absolute `endTime` DateTime — Timer.periodic drifts when desktop windows are unfocused/minimized (macOS App Nap, Linux compositor throttling). Display = `endTime - DateTime.now()`. Timer.periodic only triggers UI refresh.
+- CRITICAL (P12): NEVER auto-complete tasks when timer ends. Prompt: "Did you finish [task]?" → Complete / Continue / Done for now
+- Circular timer UI via CustomPainter (~50 lines) — no external dependency needed
+- Task suggestion reuses Phase 11 filter logic (energy + time + context), adds Eisenhower sort
+- Focus sessions are ephemeral (Riverpod only, not persisted) — session history deferred to v2.0
+- Novel UX: No major GTD app combines timer + task surfacing well. Filtering logic is clear; presentation needs design iteration during build.
+- Stale time estimates on recurring tasks (P9): keep static + manually editable; show actual elapsed in summary
+
+### Phase 14: Settings Consolidation
+**Goal**: All app preferences are accessible from one organized settings page — appearance, workflow, sync, and defaults for all new v1.2 features — replacing the current scattered settings
+**Depends on**: Phases 10–13 (all settings categories must be known)
+**Requirements**: SET-01, SET-02, SET-03, SET-04, SET-05, SET-06
+**Success Criteria** (what must be TRUE):
+  1. Settings page uses a categorized sidebar layout (Appearance, Workflow, Sync, About) with a content area per category — all settings are discoverable and organized
+  2. User can enable/disable file sync and select the sync directory from within the Settings UI (the deferred v1.0 Phase 4 feature)
+  3. User can configure defaults for new features: default energy level, default time estimate, habit grace days (0-2), and focus mode defaults (duration, energy-aware filtering toggle)
+  4. All existing settings (theme, density, review day) are organized into appropriate categories in the new layout — nothing is lost or duplicated
+**Plans**: TBD
+
+#### Notes
+- ALL settings through SettingsDao with ALL keys in SettingsKeys class — no exceptions (P4: avoid two sources of truth)
+- Extends existing KV Settings table (device-local, no CrdtColumns needed)
+- Sync toggle must check `syncEnabled` flag between files during import loop (P14) — show "Finishing sync…" if disabling mid-operation
+- 8-12 new SettingsKeys for v1.2 features
+- Cleanest after all features exist so all categories are known
+
+### Phase 15: UX Polish
+**Goal**: Task management feels fast and professional — inline editing eliminates unnecessary panel opens, context menus provide quick access to common actions, batch operations handle bulk changes efficiently, and keyboard shortcuts are discoverable
+**Depends on**: Phases 10–14 (polish feature-complete app)
+**Requirements**: UXP-01, UXP-02, UXP-03, UXP-04
+**Success Criteria** (what must be TRUE):
+  1. User can edit a task title inline by double-clicking or pressing Enter/F2 on a task row — changes save on blur or Enter, cancel on Escape — without opening the detail panel
+  2. Right-click context menu on tasks includes Complete, Set Priority, Set Energy, Set Due Date, Duplicate, Move To, and Delete — providing quick access to all common task mutations
+  3. User can select multiple tasks (Ctrl/Cmd+click individual, Shift+click range) and apply batch actions (complete, delete, move, set priority/energy) with a single undo entry per batch operation
+  4. User can view a keyboard shortcuts reference by pressing "?" showing all available shortcuts grouped by category (navigation, tasks, views, focus mode)
+**Plans**: TBD
+
+#### Notes
+- CRITICAL (P6): Batch operations MUST use `BatchUndoAction` wrapping `List<UndoAction>` — one undo entry per conceptual operation. Run batch mutations in DB transaction. Without this, 15-task batch delete creates 15 undo entries and `maxDepth: 30` can lose tasks permanently.
+- Inline edit gesture (P11): Double-click or F2 to enter edit mode. Single click = detail panel (existing behavior). TextEditingController + FocusNode, save on blur/Enter, cancel on Escape.
+- Right-click menu (P8): Flutter showMenu has documented desktop issues (flutter/flutter#136706, #139555). Keep menus flat, no cascading beyond existing Move To. Add `mounted` checks. Consider MenuAnchor API.
+- Existing right-click menu already partially implemented — extend it with new actions (Complete, Energy, Duplicate)
+- Warm theme consistency (P13): Use WarmthTheme extension for all new UI. Before/after screenshots. Test both light + dark mode.
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15
 
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. Foundation + Data Model | 5/5 | Complete | 2026-03-07 |
-| 2. GTD Pipeline | 7/7 | Complete | 2026-03-07 |
-| 3. Context + Eisenhower Engage | 3/3 | Complete   | 2026-03-07 |
-| 4. Sync Infrastructure | 3/3 | Complete | 2026-03-07 |
-| 5. Polish + Platform Hardening | 3/4 | In Progress | - |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Foundation + Data Model | v1.0 | 5/5 | Complete | 2026-03-07 |
+| 2. GTD Pipeline | v1.0 | 7/7 | Complete | 2026-03-07 |
+| 3. Context + Eisenhower Engage | v1.0 | 3/3 | Complete | 2026-03-07 |
+| 4. Sync Infrastructure | v1.0 | 3/3 | Complete | 2026-03-07 |
+| 5. Polish + Platform Hardening | v1.0 | 3/4 | Complete | 2026-03-07 |
+| 6. Visual Foundation + Component Warmth | v1.1 | 5/5 | Complete | 2026-03-07 |
+| 7. Transitions + Motion | v1.1 | 4/4 | Complete | 2026-03-07 |
+| 8. Weekly Review Core | v1.1 | 4/4 | Complete | 2026-03-07 |
+| 9. Review Dashboard + Enhancements | v1.1 | 2/2 | Complete | 2026-03-08 |
+| 10. Data Foundation | v1.2 | 4/4 | Complete | 2026-03-08 |
+| 11. Energy & Time Filtering | v1.2 | 4/4 | Complete | 2026-03-08 |
+| 12. Habit Tracking | v1.2 | 0/? | Not started | - |
+| 13. Focus Mode | v1.2 | 0/? | Not started | - |
+| 14. Settings Consolidation | v1.2 | 0/? | Not started | - |
+| 15. UX Polish | v1.2 | 0/? | Not started | - |

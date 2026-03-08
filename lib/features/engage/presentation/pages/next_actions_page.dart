@@ -1,10 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/engage/presentation/widgets/context_filter_popover.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/engage_filter_bar.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/filter_transition_wrapper.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/filtered_empty_state.dart';
 import 'package:task_gtd/features/engage/presentation/widgets/newly_available_section.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
@@ -27,21 +34,62 @@ import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 ///   - Each task row shows project + context metadata
 ///   - Supports 3-column layout with TaskDetailPanel
 ///   - Empty state guides user to process inbox
-class NextActionsPage extends ConsumerWidget {
+class NextActionsPage extends ConsumerStatefulWidget {
   const NextActionsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NextActionsPage> createState() => _NextActionsPageState();
+}
+
+class _NextActionsPageState extends ConsumerState<NextActionsPage> {
+  bool _hasAnimated = false;
+  Set<String> _previousFilterIds = {};
+  String? _previousEnergyFilter;
+  int? _previousTimeFilter;
+
+  @override
+  Widget build(BuildContext context) {
     final selectedContextIds = ref.watch(selectedContextFilterProvider);
+
+    // Reset stagger when context filter changes.
+    if (!setEquals(selectedContextIds, _previousFilterIds)) {
+      _hasAnimated = false;
+      _previousFilterIds = Set.of(selectedContextIds);
+    }
+
+    // Reset stagger when energy/time filter changes.
+    final currentEnergy = ref.watch(selectedEnergyFilterProvider);
+    final currentTime = ref.watch(selectedTimeFilterProvider);
+    if (currentEnergy != _previousEnergyFilter) {
+      _hasAnimated = false;
+      _previousEnergyFilter = currentEnergy;
+    }
+    if (currentTime != _previousTimeFilter) {
+      _hasAnimated = false;
+      _previousTimeFilter = currentTime;
+    }
+
+    // Composite filter key for cross-fade transition wrapper.
+    final filterKey = '${currentEnergy ?? "all"}_${currentTime ?? "any"}';
+
     final projectsAsync = ref.watch(projectListProvider);
     final contextsAsync = ref.watch(contextListProvider);
 
-    // Choose provider based on filter state
-    final tasksAsync = selectedContextIds.isEmpty
-        ? ref.watch(nextActionTasksProvider)
-        : ref.watch(
-            filteredNextActionTasksProvider(selectedContextIds),
-          );
+    // Always use filtered provider — it handles context, energy, and time.
+    // When selectedContextIds is empty, context filter is a no-op inside
+    // the provider (passes all contexts through).
+    final tasksAsync = ref.watch(
+      filteredNextActionTasksProvider(selectedContextIds),
+    );
+
+    // Compute total/filtered counts for "X of Y shown" counter.
+    final unfilteredCountAsync = ref.watch(unfilteredNextActionTaskCountProvider);
+    final totalCount = unfilteredCountAsync.asData?.value ?? 0;
+    final filteredCount = tasksAsync.asData?.value.length ?? 0;
+
+    // Watch unfiltered tasks for FilteredEmptyState smart suggestions.
+    final unfilteredTasksAsync = ref.watch(nextActionTasksProvider);
+    final unfilteredTasks = unfilteredTasksAsync.asData?.value ?? [];
 
     // Build lookup maps for project/context names
     final projectNames = projectsAsync.when(
@@ -72,14 +120,16 @@ class NextActionsPage extends ConsumerWidget {
       children: [
         // ── Header: title + filter button ─────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 16, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.xl, Spacing.lg, Spacing.sm),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   'Next Actions',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: AppColors.textPrimary,
+                        color: AppColors.isDark(context)
+                            ? AppColors.darkTextPrimary
+                            : AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                 ),
@@ -89,65 +139,126 @@ class NextActionsPage extends ConsumerWidget {
           ),
         ),
 
+        // ── Filter Bar ────────────────────────────────────
+        EngageFilterBar(
+          totalTaskCount: totalCount,
+          filteredTaskCount: filteredCount,
+        ),
+
         // ── Content ───────────────────────────────────────
         Expanded(
-          child: tasksAsync.when(
-            loading: () =>
-                const Center(child: CircularProgressIndicator()),
-            error: (error, stack) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Something went wrong.\n$error',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: tasksAsync.when(
+              loading: () =>
+                  const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(Spacing.xl),
+                  child: Text(
+                    'Something went wrong.\n$error',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
                 ),
               ),
-            ),
-            data: (tasks) {
-              if (tasks.isEmpty) {
-                return const _NextActionsEmptyState();
-              }
+              data: (tasks) {
+                if (tasks.isEmpty) {
+                  // If unfiltered has tasks, filters are hiding everything.
+                  if (unfilteredTasks.isNotEmpty) {
+                    return FilteredEmptyState(
+                      unfilteredTasks: unfilteredTasks,
+                      selectedEnergy: currentEnergy,
+                      timeThreshold: currentTime,
+                      onShowAll: () {
+                        ref.read(selectedEnergyFilterProvider.notifier).clear();
+                        ref.read(selectedTimeFilterProvider.notifier).clear();
+                      },
+                    );
+                  }
+                  return const EmptyStateView(
+                    icon: Icons.playlist_play_rounded,
+                    title: 'No next actions',
+                    subtitle: 'Time to review your projects.',
+                  );
+                }
 
-              // Group tasks by Eisenhower quadrant
-              final grouped = <Eisenhower, List<TaskModel>>{};
-              for (final q in Eisenhower.values) {
-                grouped[q] = [];
-              }
-              for (final task in tasks) {
-                final q = Eisenhower.fromString(task.eisenhowerQuadrant);
-                grouped[q]!.add(task);
-              }
+                final shouldAnimate = !_hasAnimated;
+                if (shouldAnimate) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) _hasAnimated = true;
+                  });
+                }
 
-              // Sort within each quadrant by due date (soonest first,
-              // null due date at bottom)
-              for (final entry in grouped.entries) {
-                entry.value.sort((a, b) {
-                  if (a.dueDate == null && b.dueDate == null) return 0;
-                  if (a.dueDate == null) return 1;
-                  if (b.dueDate == null) return -1;
-                  return a.dueDate!.compareTo(b.dueDate!);
-                });
-              }
+                // Group tasks by Eisenhower quadrant
+                final grouped = <Eisenhower, List<TaskModel>>{};
+                for (final q in Eisenhower.values) {
+                  grouped[q] = [];
+                }
+                for (final task in tasks) {
+                  final q = Eisenhower.fromString(task.eisenhowerQuadrant);
+                  grouped[q]!.add(task);
+                }
 
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 72),
-                children: [
-                  // ── Newly available section ────────────
+                // Sort within each quadrant by due date (soonest first,
+                // null due date at bottom)
+                for (final entry in grouped.entries) {
+                  entry.value.sort((a, b) {
+                    if (a.dueDate == null && b.dueDate == null) return 0;
+                    if (a.dueDate == null) return 1;
+                    if (b.dueDate == null) return -1;
+                    return a.dueDate!.compareTo(b.dueDate!);
+                  });
+                }
+
+                // Build children with stagger animation
+                var staggerIndex = 0;
+                final children = <Widget>[
                   const NewlyAvailableSection(),
+                ];
+                for (final q in Eisenhower.values) {
+                  if (grouped[q]!.isNotEmpty) {
+                    final section = _QuadrantSection(
+                      quadrant: q,
+                      tasks: grouped[q]!,
+                      projectNames: projectNames,
+                      contextNames: contextNames,
+                    );
 
-                  // ── Quadrant sections ──────────────────
-                  for (final q in Eisenhower.values)
-                    if (grouped[q]!.isNotEmpty)
-                      _QuadrantSection(
-                        quadrant: q,
-                        tasks: grouped[q]!,
-                        projectNames: projectNames,
-                        contextNames: contextNames,
-                      ),
-                ],
-              );
-            },
+                    if (shouldAnimate && staggerIndex < 10) {
+                      children.add(
+                        section
+                            .animate()
+                            .fadeIn(
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                              delay: (staggerIndex * 55).ms,
+                            )
+                            .slideY(
+                              begin: 0.15,
+                              end: 0,
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                              delay: (staggerIndex * 55).ms,
+                            ),
+                      );
+                    } else {
+                      children.add(section);
+                    }
+                    staggerIndex++;
+                  }
+                }
+
+                return FilterTransitionWrapper(
+                  filterKey: filterKey,
+                  child: ListView(
+                    key: ValueKey('next-actions-${selectedContextIds.join(',')}'),
+                    padding: const EdgeInsets.only(bottom: 72),
+                    children: children,
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -177,7 +288,7 @@ class _QuadrantSection extends ConsumerWidget {
       children: [
         // ── Section header ────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+          padding: const EdgeInsets.fromLTRB(Spacing.xl, Spacing.lg, Spacing.xl, Spacing.sm),
           child: Row(
             children: [
               Icon(
@@ -185,18 +296,20 @@ class _QuadrantSection extends ConsumerWidget {
                 size: 18,
                 color: quadrant.color,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Spacing.sm),
               Text(
                 quadrant.label,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.textPrimary,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Spacing.sm),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
+                  horizontal: Spacing.sm,
                   vertical: 2,
                 ),
                 decoration: BoxDecoration(
@@ -256,7 +369,7 @@ class _QuadrantSection extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(
                     left: 68,
-                    bottom: 4,
+                    bottom: Spacing.xs,
                   ),
                   child: Row(
                     children: [
@@ -267,15 +380,19 @@ class _QuadrantSection extends ConsumerWidget {
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.divider
+                            color: (AppColors.isDark(context)
+                                    ? AppColors.darkDivider
+                                    : AppColors.divider)
                                 .withValues(alpha: 0.5),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             projectName,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
-                              color: AppColors.textHint,
+                              color: AppColors.isDark(context)
+                                  ? AppColors.darkTextHint
+                                  : AppColors.textHint,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -287,7 +404,9 @@ class _QuadrantSection extends ConsumerWidget {
                           '@$contextName',
                           style: TextStyle(
                             fontSize: 10,
-                            color: AppColors.textHint
+                            color: (AppColors.isDark(context)
+                                    ? AppColors.darkTextHint
+                                    : AppColors.textHint)
                                 .withValues(alpha: 0.8),
                             fontWeight: FontWeight.w400,
                           ),
@@ -300,9 +419,11 @@ class _QuadrantSection extends ConsumerWidget {
         }),
 
         // ── Section divider ──────────────────────────────
-        const Divider(
+        Divider(
           height: 1,
-          color: AppColors.divider,
+          color: AppColors.isDark(context)
+              ? AppColors.darkDivider
+              : AppColors.divider,
           indent: 24,
           endIndent: 24,
         ),
@@ -311,51 +432,4 @@ class _QuadrantSection extends ConsumerWidget {
   }
 }
 
-/// Empty state for the Next Actions view.
-///
-/// Guides user to process inbox when no actionable tasks exist.
-class _NextActionsEmptyState extends StatelessWidget {
-  const _NextActionsEmptyState();
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.playlist_play_rounded,
-            size: 48,
-            color: AppColors.textHint.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No next actions',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Process your inbox to create actionable tasks',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textHint,
-                ),
-          ),
-          const SizedBox(height: 16),
-          TextButton.icon(
-            onPressed: () {
-              // Navigate to clarify page
-              // Use GoRouter context extension
-            },
-            icon: const Icon(Icons.bolt_rounded, size: 18),
-            label: const Text('Go to Clarify'),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.primary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

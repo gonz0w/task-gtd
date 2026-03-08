@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/clarify/presentation/widgets/inbox_zero_celebration.dart';
 import 'package:task_gtd/features/clarify/presentation/widgets/routing_bar.dart';
@@ -37,8 +38,11 @@ class _ClarifyPageState extends ConsumerState<ClarifyPage> {
   Widget build(BuildContext context) {
     final inboxAsync = ref.watch(inboxTasksProvider);
 
+    final isDark = AppColors.isDark(context);
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor:
+          isDark ? AppColors.darkBackground : AppColors.background,
       body: inboxAsync.when(
         loading: () => const Center(
           child: CircularProgressIndicator(),
@@ -62,16 +66,16 @@ class _ClarifyPageState extends ConsumerState<ClarifyPage> {
               // ── Header with count and skip ──────────────────
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
+                  horizontal: Spacing.xl,
+                  vertical: Spacing.lg,
                 ),
                 child: Row(
                   children: [
                     // Inbox count badge
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+                        horizontal: Spacing.md,
+                        vertical: Spacing.xs,
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.1),
@@ -98,7 +102,9 @@ class _ClarifyPageState extends ConsumerState<ClarifyPage> {
                       icon: const Icon(Icons.skip_next_rounded, size: 18),
                       label: const Text('Skip'),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
+                        foregroundColor: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -108,7 +114,7 @@ class _ClarifyPageState extends ConsumerState<ClarifyPage> {
               // ── Triage card with animation ─────────────────
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.xl),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -135,7 +141,7 @@ class _ClarifyPageState extends ConsumerState<ClarifyPage> {
                         ),
                       ),
 
-                      const SizedBox(height: 32),
+                      const SizedBox(height: Spacing.xxl),
 
                       // Routing bar
                       RoutingBar(
@@ -148,7 +154,7 @@ class _ClarifyPageState extends ConsumerState<ClarifyPage> {
                 ),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: Spacing.xl),
             ],
           );
         },

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/theme/warmth_theme_extension.dart';
 import 'package:task_gtd/features/search/domain/search_result_model.dart';
 import 'package:task_gtd/features/search/presentation/providers/search_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
@@ -39,7 +41,7 @@ class _SearchResultsPopoverState extends ConsumerState<SearchResultsPopover> {
       loading: () => _buildContainer(
         isDark: isDark,
         child: const Padding(
-          padding: EdgeInsets.all(16),
+          padding: EdgeInsets.all(Spacing.lg),
           child: Center(
             child: SizedBox(
               width: 20,
@@ -55,7 +57,7 @@ class _SearchResultsPopoverState extends ConsumerState<SearchResultsPopover> {
           return _buildContainer(
             isDark: isDark,
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(Spacing.lg),
               child: Text(
                 'No results found',
                 style: TextStyle(
@@ -107,12 +109,12 @@ class _SearchResultsPopoverState extends ConsumerState<SearchResultsPopover> {
               constraints: const BoxConstraints(maxHeight: 400),
               child: ListView(
                 shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
                 children: [
                   ..._buildItems(flatItems, isDark),
                   if (hasMore)
                     Padding(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(Spacing.sm),
                       child: Text(
                         '${results.length - 20} more results...',
                         textAlign: TextAlign.center,
@@ -134,19 +136,21 @@ class _SearchResultsPopoverState extends ConsumerState<SearchResultsPopover> {
   }
 
   Widget _buildContainer({required bool isDark, required Widget child}) {
+    final warmth = Theme.of(context).extension<WarmthTheme>();
     return Material(
-      elevation: 8,
-      borderRadius: BorderRadius.circular(8),
+      elevation: 0,
+      borderRadius: BorderRadius.circular(Spacing.md),
       color: isDark ? AppColors.darkSurface : AppColors.surface,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(Spacing.md),
           border: Border.all(
             color: isDark ? AppColors.darkBorder : AppColors.border,
           ),
+          boxShadow: warmth?.dialogShadow,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(Spacing.md),
           child: child,
         ),
       ),
@@ -175,7 +179,7 @@ class _SearchResultsPopoverState extends ConsumerState<SearchResultsPopover> {
 
   Widget _buildCategoryHeader(SearchEntityType type, bool isDark) {
     return Padding(
-      padding: const EdgeInsets.only(left: 12, right: 12, top: 8, bottom: 2),
+      padding: const EdgeInsets.only(left: Spacing.md, right: Spacing.md, top: Spacing.sm, bottom: 2),
       child: Text(
         _categoryLabel(type),
         style: TextStyle(
@@ -197,7 +201,7 @@ class _SearchResultsPopoverState extends ConsumerState<SearchResultsPopover> {
     return InkWell(
       onTap: () => _navigateToResult(result),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
         color: isSelected
             ? (isDark
                 ? AppColors.darkSidebarSelected
@@ -212,7 +216,7 @@ class _SearchResultsPopoverState extends ConsumerState<SearchResultsPopover> {
                   ? AppColors.darkTextSecondary
                   : AppColors.textSecondary,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Spacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

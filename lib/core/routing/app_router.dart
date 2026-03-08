@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:go_router/go_router.dart' hide NoTransitionPage;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:task_gtd/core/routing/page_transitions.dart';
+import 'package:task_gtd/core/theme/motion.dart';
 import 'package:task_gtd/features/areas/presentation/pages/area_dashboard_page.dart';
 import 'package:task_gtd/features/clarify/presentation/pages/clarify_page.dart';
 import 'package:task_gtd/features/contexts/presentation/pages/context_management_page.dart';
 import 'package:task_gtd/features/engage/presentation/pages/context_view_page.dart';
 import 'package:task_gtd/features/engage/presentation/pages/next_actions_page.dart';
 import 'package:task_gtd/features/projects/presentation/pages/project_detail_page.dart';
+import 'package:task_gtd/features/review/presentation/pages/review_dashboard_page.dart';
+import 'package:task_gtd/features/review/presentation/pages/review_wizard_page.dart';
 import 'package:task_gtd/features/settings/presentation/pages/settings_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tags/presentation/pages/tag_management_page.dart';
@@ -17,6 +21,35 @@ import 'package:task_gtd/features/tasks/presentation/pages/waiting_for_page.dart
 
 part 'app_router.g.dart';
 
+/// Returns a [FadeThroughPage] or [NoTransitionPage] depending on the
+/// system reduce-motion accessibility setting.
+///
+/// When reduce-motion is active, all page transitions use instant switch
+/// to respect the user's accessibility preference.
+Page<T> _fadeThroughOrNone<T>({
+  required BuildContext context,
+  required GoRouterState state,
+  required Widget child,
+}) {
+  if (shouldReduceMotion(context)) {
+    return NoTransitionPage<T>(key: state.pageKey, child: child);
+  }
+  return FadeThroughPage<T>(key: state.pageKey, child: child);
+}
+
+/// Returns a [SharedAxisPage] or [NoTransitionPage] depending on the
+/// system reduce-motion accessibility setting.
+Page<T> _sharedAxisOrNone<T>({
+  required BuildContext context,
+  required GoRouterState state,
+  required Widget child,
+}) {
+  if (shouldReduceMotion(context)) {
+    return NoTransitionPage<T>(key: state.pageKey, child: child);
+  }
+  return SharedAxisPage<T>(key: state.pageKey, child: child);
+}
+
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Provides the [GoRouter] instance for the entire app.
@@ -25,10 +58,11 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// preserves its own navigation state independently.
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
-///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags, 9: Clarify,
-///   10: Projects, 11: Areas, 12: Settings
+///   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+///   5: Someday, 6: Waiting For, 7: Logbook,
+///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
+///   10: Clarify, 11: Dashboard,
+///   12: Projects, 13: Areas, 14: Settings
 @riverpod
 GoRouter appRouter(Ref ref) {
   return GoRouter(
@@ -46,145 +80,229 @@ GoRouter appRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: '/inbox',
-                builder: (context, state) =>
-                    const TaskListPage(section: 'Inbox'),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const TaskListPage(section: 'Inbox'),
+                ),
               ),
             ],
           ),
-          // 1: Today
+          // 1: Review Wizard
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/review',
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const ReviewWizardPage(),
+                ),
+              ),
+            ],
+          ),
+          // 2: Today
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/today',
-                builder: (context, state) =>
-                    const TaskListPage(section: 'Today'),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const TaskListPage(section: 'Today'),
+                ),
               ),
             ],
           ),
-          // 2: Upcoming
+          // 3: Upcoming
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/upcoming',
-                builder: (context, state) =>
-                    const TaskListPage(section: 'Upcoming'),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const TaskListPage(section: 'Upcoming'),
+                ),
               ),
             ],
           ),
-          // 3: Next Actions (was Anytime)
+          // 4: Next Actions
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/next-actions',
-                builder: (context, state) => const NextActionsPage(),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const NextActionsPage(),
+                ),
               ),
             ],
           ),
-          // 4: Someday
+          // 5: Someday
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/someday',
-                builder: (context, state) => const SomedayPage(),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const SomedayPage(),
+                ),
               ),
             ],
           ),
-          // 5: Waiting For
+          // 6: Waiting For
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/waiting-for',
-                builder: (context, state) => const WaitingForPage(),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const WaitingForPage(),
+                ),
               ),
             ],
           ),
-          // 6: Logbook
+          // 7: Logbook
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/logbook',
-                builder: (context, state) => const LogbookPage(),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const LogbookPage(),
+                ),
               ),
             ],
           ),
 
-          // ── Management Pages ──────────────────────────────
-          // 7: Contexts
+          // ── Management Pages (hidden from sidebar) ────────
+          // 8: Contexts
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/contexts',
-                builder: (context, state) =>
-                    const ContextManagementPage(),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const ContextManagementPage(),
+                ),
                 routes: [
                   GoRoute(
                     path: ':contextId',
-                    builder: (context, state) {
+                    pageBuilder: (context, state) {
                       final contextId =
                           state.pathParameters['contextId']!;
-                      return ContextViewPage(contextId: contextId);
+                      return _sharedAxisOrNone(
+                        context: context,
+                        state: state,
+                        child: ContextViewPage(contextId: contextId),
+                      );
                     },
                   ),
                 ],
               ),
             ],
           ),
-          // 8: Tags
+          // 9: Tags
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/tags',
-                builder: (context, state) => const TagManagementPage(),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const TagManagementPage(),
+                ),
               ),
             ],
           ),
 
           // ── Clarify Page ────────────────────────────────────
-          // 9: Clarify/Triage (inbox processing)
+          // 10: Clarify/Triage (inbox processing)
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/clarify',
-                builder: (context, state) => const ClarifyPage(),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const ClarifyPage(),
+                ),
+              ),
+            ],
+          ),
+
+          // ── Dashboard Page ──────────────────────────────────
+          // 11: Dashboard
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/dashboard',
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const ReviewDashboardPage(),
+                ),
               ),
             ],
           ),
 
           // ── Dynamic Project Routes ────────────────────────
-          // 10+: Individual projects (dynamic, one branch per project)
-          // Sidebar navigates via goBranch for static items (0-9),
+          // 12: Projects
+          // Sidebar navigates via goBranch for static items (0-11),
           // and context.go('/projects/:id') for dynamic projects.
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/projects',
-                builder: (context, state) =>
-                    const TaskListPage(section: 'Projects'),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const TaskListPage(section: 'Projects'),
+                ),
                 routes: [
                   GoRoute(
                     path: ':projectId',
-                    builder: (context, state) {
-                      final projectId = state.pathParameters['projectId']!;
-                      return ProjectDetailPage(projectId: projectId);
+                    pageBuilder: (context, state) {
+                      final projectId =
+                          state.pathParameters['projectId']!;
+                      return _sharedAxisOrNone(
+                        context: context,
+                        state: state,
+                        child: ProjectDetailPage(projectId: projectId),
+                      );
                     },
                   ),
                 ],
               ),
             ],
           ),
-          // 11: Areas overview
+          // 13: Areas
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/areas',
-                builder: (context, state) =>
-                    const TaskListPage(section: 'Areas'),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const TaskListPage(section: 'Areas'),
+                ),
                 routes: [
                   GoRoute(
                     path: ':areaId',
-                    builder: (context, state) {
-                      final areaId = state.pathParameters['areaId']!;
-                      return AreaDashboardPage(areaId: areaId);
+                    pageBuilder: (context, state) {
+                      final areaId =
+                          state.pathParameters['areaId']!;
+                      return _sharedAxisOrNone(
+                        context: context,
+                        state: state,
+                        child: AreaDashboardPage(areaId: areaId),
+                      );
                     },
                   ),
                 ],
@@ -192,12 +310,16 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
 
-          // 12: Settings
+          // 14: Settings
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/settings',
-                builder: (context, state) => const SettingsPage(),
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const SettingsPage(),
+                ),
               ),
             ],
           ),

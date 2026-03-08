@@ -77,6 +77,26 @@ class TaskDetailMutations extends _$TaskDetailMutations {
     await repo.updateTask(task.copyWith(eisenhowerQuadrant: quadrant));
   }
 
+  /// Updates the energy level assignment.
+  ///
+  /// Pass null to clear the energy level.
+  Future<void> updateEnergyLevel(String? energyLevel) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final task = await ref.read(taskDetailProvider(taskId).future);
+    if (task == null) return;
+    await repo.updateTask(task.copyWith(energyLevel: energyLevel));
+  }
+
+  /// Updates the estimated time in minutes.
+  ///
+  /// Pass null to clear the time estimate.
+  Future<void> updateEstimatedMinutes(int? minutes) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final task = await ref.read(taskDetailProvider(taskId).future);
+    if (task == null) return;
+    await repo.updateTask(task.copyWith(estimatedMinutes: minutes));
+  }
+
   /// Updates the recurrence rule and type.
   Future<void> updateRecurrence(String? rrule, String? type) async {
     final repo = ref.read(taskRepositoryProvider);

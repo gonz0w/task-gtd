@@ -1,344 +1,798 @@
-# Stack Research
+# Technology Stack — v1.2 Daily Driver
 
-**Domain:** GTD Desktop Task Manager with AI
-**Researched:** 2026-03-06
-**Confidence:** HIGH (core stack) / MEDIUM (vector/AI integration)
+**Project:** TaskGTD
+**Milestone:** v1.2 — Energy, Time Estimates, Habits, Focus Mode, Settings, UX Polish
+**Researched:** 2026-03-08
+**Overall Confidence:** HIGH
 
 <stack_compact>
-Flutter desktop (Linux + macOS) with Riverpod 3.x state management. Drift + SQLite for primary storage with sqlite_vector extension for embedded vector search. llm_dart for unified LLM API access (OpenAI, Anthropic, Ollama). mcp_dart 2.0 for MCP protocol. drift_crdt for CRDT-based conflict resolution with file-level sync. ObjectBox evaluated but rejected in favor of SQLite-unified approach. No separate graph DB needed -- SQLite recursive CTEs handle task hierarchies and dependency graphs.
+**v1.2 adds ZERO new pub dependencies.** All features build on existing stack.
+
+| Feature | Implementation Approach | New Dependencies |
+|---------|------------------------|------------------|
+| Energy levels | Drift column + enum + Freezed field | None |
+| Time estimates | Drift column + int minutes + Freezed field | None |
+| Habit tracking + streaks | New Drift tables + domain logic + Riverpod providers | None |
+| Focus mode timer | `dart:async` Timer.periodic + Riverpod Notifier | None |
+| Circular countdown UI | Custom `CustomPainter` (50 lines) | None |
+| Timer completion sound | `audioplayers` ^5.3.1 | **One new dep** (optional) |
+| Comprehensive settings | Extend existing Settings KV table + SettingsKeys | None |
+| Right-click context menus | Already implemented (showMenu + onSecondaryTapDown) | None |
+| Batch operations | Riverpod Notifier + multi-select state | None |
+| Inline editing | TextEditingController + FocusNode in existing TaskRow | None |
+
+**One optional new dependency:** `audioplayers` ^5.3.1 for focus timer completion sound. Can be deferred — system notification bell via `flutter_local_notifications` (already in project) is an alternative.
+
+**Avoid:** circular_countdown_timer (pulls in unnecessary widget for a 50-line CustomPainter), shared_preferences (redundant with existing Drift Settings table), any habit-tracking packages (too opinionated, need GTD-integrated model), flutter_heatmap_calendar (overkill for streak display).
 </stack_compact>
 
-## Recommended Stack
+---
 
-### Core Technologies
+## Executive Summary
 
-| Technology | Version | Purpose | Why | Confidence |
-|------------|---------|---------|-----|------------|
-| **Flutter** | 3.38+ (stable) | Desktop UI framework | Only serious cross-platform desktop framework that isn't Electron. Native rendering, hot reload, mature Linux/macOS support (stable since Flutter 3.0). Used by RustDesk, Ubuntu installer. | HIGH |
-| **Dart** | 3.8+ | Language | Comes with Flutter. Strong typing, null safety, excellent async support, FFI for native libs. | HIGH |
-| **Riverpod** | 3.x | State management | Industry consensus for 2025-2026. Compile-time safety, code generation with `@riverpod`, built-in caching, no `BuildContext` dependency. BLoC is enterprise-grade but more boilerplate; Riverpod wins for team size = 1-3. | HIGH |
-| **Drift** | 2.x | Primary database (SQLite) | The best SQLite toolkit for Dart. Type-safe queries, reactive streams via `watch()`, code generation, migrations, joins, raw SQL escape hatch. Battle-tested, actively maintained by simolus3. | HIGH |
-| **SQLite** | 3.46+ (via sqlite3_flutter_libs) | Storage engine | Universal, embedded, file-based, zero-config. Perfect for local-first apps. Syncthing/iCloud-friendly (single file or WAL). | HIGH |
-| **sqlite_vector** | 0.9.x | Vector search extension | SQLite extension bringing HNSW vector search to SQLite. Published by sqlite.ai, supports Float32/Float16/Int8, ~30MB memory. Cross-platform (Linux, macOS, Android, iOS, Windows). Integrates directly with Drift. Eliminates need for separate vector DB. | MEDIUM |
-| **llm_dart** | 0.10.x | LLM API client | Unified interface for OpenAI, Anthropic, Google, DeepSeek, Ollama, xAI, Groq. Streaming, tool calling, embeddings, thinking process access, MCP integration. Builder pattern API. MIT licensed. All platforms including Linux/macOS. | MEDIUM |
-| **mcp_dart** | 2.0.0 | MCP protocol | Full MCP spec 2025-11-25 implementation. Client + server in one package. Stdio, StreamableHTTP transports. 55 likes, verified publisher, active development (last push 2 days ago). Official Dart MCP SDK. | HIGH |
-| **ollama_dart** | 1.2.x | Local LLM integration | Official Dart client for Ollama. Chat completions, streaming, tool calling, embeddings. Published by langchaindart.dev (verified). All platforms. | HIGH |
-| **drift_crdt** | 2.2.x | CRDT conflict resolution | CRDT layer on top of Drift/SQLite. Hybrid Logical Clocks, changeset export/import, soft deletes, automatic conflict resolution. Enables file-level sync without a server. | MEDIUM |
+v1.2's features are primarily **domain logic and data model extensions**, not UI infrastructure. The existing stack (Flutter 3.41, Drift 2.32, Riverpod 3.x, Freezed 3.x, flutter_animate 4.5.2, fl_chart 1.1.1) already covers every UI need. The work is in Drift schema migrations, new Freezed models, Riverpod providers, and widget composition — not new library integration.
 
-### Supporting Libraries
+The only genuinely new capability gap is **audio playback** for the focus timer completion sound. Even this is optional since the existing `flutter_local_notifications` package can trigger a system notification bell.
 
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| **window_manager** | 0.5.x | Window management | Always. Title bar customization, window sizing/positioning, close behavior, system tray prep. 1.1k likes, used by RustDesk, Ubuntu installer. |
-| **system_tray** | 2.0.x | System tray | When implementing minimize-to-tray, quick capture via tray icon. Supports Linux + macOS + Windows. 282 likes. |
-| **hotkey_manager** | 0.2.x | Global hotkeys | For system-wide quick capture (e.g., Cmd+Shift+Space to add task). Desktop-only. |
-| **flutter_riverpod** | 3.x | Riverpod Flutter bindings | Always (comes with Riverpod). |
-| **riverpod_annotation** | 3.x | Riverpod code generation | Always. Use `@riverpod` annotations for cleaner provider definitions. |
-| **build_runner** | 2.x | Code generation | Dev dependency. Required for Riverpod and Drift code generation. |
-| **riverpod_generator** | 3.x | Riverpod codegen | Dev dependency. Generates provider code from annotations. |
-| **drift_dev** | 2.x | Drift code generation | Dev dependency. Generates database code from table definitions. |
-| **path_provider** | 2.x | App directory paths | Always. Resolves platform-specific directories for database files, config, sync data. |
-| **path** | 1.8.x | Path manipulation | Always. File path construction and manipulation. |
-| **sqlite3_flutter_libs** | 0.5.x | SQLite native libs | Always. Bundles SQLite binaries for all platforms. |
-| **dio** | 5.x | HTTP client | Comes as dependency of llm_dart. Can also use for any HTTP needs. |
-| **json_annotation** | 4.x | JSON serialization | For data models, changeset serialization, API payloads. |
-| **json_serializable** | 6.x | JSON codegen | Dev dependency. Generates JSON serialization code. |
-| **freezed** | 2.x | Immutable data classes | For domain models (Task, Project, Context). Generates copyWith, equality, sealed unions. |
-| **freezed_annotation** | 2.x | Freezed annotations | Always with freezed. |
-| **uuid** | 4.x | UUID generation | For task/project IDs. CRDTs need globally unique IDs, not auto-increment. |
-| **intl** | 0.x | Internationalization | Date/time formatting, future i18n support. |
-| **flex_color_scheme** | 8.x | Theming | Wunderlist-inspired warm theming. Pre-built Material 3 color schemes with easy customization. |
-| **flutter_adaptive_scaffold** | 0.2.x | Responsive layout | Adaptive layouts for different window sizes (compact, medium, expanded). |
-| **crdt_lf** | 2.5.x | Pure CRDT primitives | If drift_crdt doesn't meet needs. Standalone CRDT implementation in Dart with HLC, set/map/list/text editing. Alternative/complement to drift_crdt. |
+---
 
-### Development Tools
+## Schema Changes (Drift)
 
-| Tool | Version | Purpose | Why |
-|------|---------|---------|-----|
-| **flutter_lints** | 5.x | Lint rules | Standard Flutter lint rules for consistent code style. |
-| **very_good_analysis** | 7.x | Strict lints | Stricter lint rules from Very Good Ventures. Use instead of flutter_lints if you want higher quality enforcement. |
-| **mocktail** | 1.x | Mocking | Null-safe mocking for unit tests. No codegen needed unlike mockito. |
-| **flutter_test** | (bundled) | Widget testing | Built into Flutter SDK. |
-| **integration_test** | (bundled) | Integration testing | Built into Flutter SDK. Desktop integration tests. |
-| **patrol** | 3.x | E2E testing | If native desktop E2E tests are needed beyond Flutter's integration_test. |
-| **dart_code_linter** | 1.x | Code metrics | Cyclomatic complexity, lines of code, maintainability checks. |
+### Tasks Table — Add Energy & Time Estimate Columns
 
-## Installation
+**Schema version: 7** (currently at 6)
+
+```dart
+// In tasks_table.dart — add to Tasks class:
+
+/// Energy level required: 'high', 'medium', 'low'. Nullable for
+/// backwards compatibility — null treated as unset (medium default in UI).
+TextColumn get energyLevel => text().nullable()();
+
+/// Estimated time in minutes. Nullable — null means "no estimate".
+/// Stored as integer, displayed as "5m", "15m", "30m", "1h", "2h", "4h+".
+IntColumn get estimatedMinutes => integer().nullable()();
+```
+
+**Migration:**
+
+```dart
+if (from < 7) {
+  await m.addColumn(tasks, tasks.energyLevel);
+  await m.addColumn(tasks, tasks.estimatedMinutes);
+}
+```
+
+**Rationale:** These are simple nullable columns with no default — existing tasks get `null` (displayed as "unset" in UI). No data backfill needed. Energy is a text column (not int) because the enum values ('high', 'medium', 'low') are more readable in the database and match the existing pattern for `status` and `eisenhowerQuadrant`. Time estimate is integer minutes because all arithmetic (filtering, summing for focus mode) is numeric.
+
+**Confidence:** HIGH — follows exact same pattern as eisenhowerQuadrant column added in migration v4.
+
+### New Tables — Habit Tracking
+
+**Schema version: 8** (or combined with v7)
+
+```dart
+// New table: habits.dart
+/// Habit definitions — what habits the user is tracking.
+/// Uses CrdtColumns for sync since habits should sync across devices.
+class Habits extends Table with CrdtColumns {
+  TextColumn get id => text()();              // UUIDv7
+  TextColumn get name => text().withLength(min: 1, max: 200)();
+  TextColumn get description => text().withDefault(const Constant(''))();
+  
+  /// Frequency: 'daily', 'weekly', 'weekdays', or RRULE string
+  /// for custom schedules. Daily is the common case.
+  TextColumn get frequency => text().withDefault(const Constant('daily'))();
+  
+  /// Optional target count per period (e.g., "drink 8 glasses").
+  /// Null means boolean completion (done/not done).
+  IntColumn get targetCount => integer().nullable()();
+  
+  /// Sort order for habit list display.
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  
+  /// When the habit was created (for streak anchoring).
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  
+  /// Optional link to a recurring task that triggers this habit.
+  TextColumn get linkedTaskId => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+// New table: habit_completions.dart
+/// Daily completion records for habits.
+/// Each row = "habit X was completed on date Y".
+/// Uses CrdtColumns for sync.
+class HabitCompletions extends Table with CrdtColumns {
+  TextColumn get id => text()();              // UUIDv7
+  TextColumn get habitId => text().references(Habits, #id)();
+  
+  /// Date of completion (date only, no time — stored as midnight UTC).
+  DateTimeColumn get completedDate => dateTime()();
+  
+  /// For count-based habits: how many units completed that day.
+  /// For boolean habits: always 1.
+  IntColumn get count => integer().withDefault(const Constant(1))();
+  
+  /// Optional notes for the day's completion.
+  TextColumn get notes => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+```
+
+**Migration:**
+
+```dart
+if (from < 8) {
+  await m.createTable(habits);
+  await m.createTable(habitCompletions);
+}
+```
+
+**Rationale for separate tables (not reusing Tasks):**
+- Habits have different lifecycle: they don't flow through GTD pipeline (Inbox → Clarify → Organize)
+- Habits need per-day completion records (many-to-one with habit), tasks have single completion
+- Streak calculation requires querying completion dates — separate table enables efficient SQL
+- Habits sync via CRDT (same as tasks) but don't need contexts, Eisenhower, projects, etc.
+- The `linkedTaskId` FK allows connecting a habit to a recurring task for users who want both
+
+**Confidence:** HIGH — follows Drift table patterns established in the codebase.
+
+### Settings Keys — New Entries
+
+No schema change needed. The existing `Settings` key-value table handles this:
+
+```dart
+// Add to settings_model.dart SettingsKeys:
+
+/// Whether sync is enabled: 'true' or 'false'. Default 'false'.
+static const String syncEnabled = 'sync_enabled';
+
+/// Sync directory path (platform-specific). Default empty.
+static const String syncDirectory = 'sync_directory';
+
+/// Sync transport type: 'icloud' or 'syncthing'. Default empty.
+static const String syncTransport = 'sync_transport';
+
+/// Focus mode default duration in minutes: '25', '50', '90'. Default '25'.
+static const String focusDefaultDuration = 'focus_default_duration';
+
+/// Whether to play sound on focus timer completion: 'true' or 'false'.
+static const String focusCompletionSound = 'focus_completion_sound';
+
+/// Whether to show energy level badges on task rows: 'true' or 'false'.
+static const String showEnergyBadges = 'show_energy_badges';
+
+/// Whether to show time estimate badges on task rows: 'true' or 'false'.
+static const String showTimeBadges = 'show_time_badges';
+
+/// Habit tracking widget position: 'sidebar' or 'dashboard'. Default 'sidebar'.
+static const String habitWidgetPosition = 'habit_widget_position';
+```
+
+**Confidence:** HIGH — extends existing pattern, no migration needed.
+
+---
+
+## Domain Models (Freezed)
+
+### Energy Level Enum
+
+```dart
+// New file: lib/features/tasks/domain/energy_level.dart
+
+/// GTD energy level for task filtering.
+///
+/// Used in Focus Mode to match available energy to task requirements,
+/// and in context-filtered views to further narrow "what can I do right now?"
+enum EnergyLevel {
+  high,
+  medium,
+  low;
+
+  String get label => switch (this) {
+    EnergyLevel.high => 'High',
+    EnergyLevel.medium => 'Medium',
+    EnergyLevel.low => 'Low',
+  };
+
+  String get dbValue => switch (this) {
+    EnergyLevel.high => 'high',
+    EnergyLevel.medium => 'medium',
+    EnergyLevel.low => 'low',
+  };
+
+  IconData get icon => switch (this) {
+    EnergyLevel.high => Icons.bolt_rounded,
+    EnergyLevel.medium => Icons.battery_std_rounded,
+    EnergyLevel.low => Icons.battery_1_bar_rounded,
+  };
+
+  Color get color => switch (this) {
+    EnergyLevel.high => const Color(0xFFE8A838),  // warm amber
+    EnergyLevel.medium => const Color(0xFF4A90D9), // primary blue
+    EnergyLevel.low => const Color(0xFF8E9AAF),    // muted gray
+  };
+
+  static EnergyLevel? fromString(String? value) => switch (value) {
+    'high' => EnergyLevel.high,
+    'medium' => EnergyLevel.medium,
+    'low' => EnergyLevel.low,
+    _ => null,
+  };
+}
+```
+
+**Pattern:** Mirrors `Eisenhower` enum exactly — `.fromString()`, `.dbValue`, `.label`, `.icon`, `.color`.
+
+### TaskModel Extension
+
+```dart
+// Add to TaskModel factory:
+/// Energy level: high, medium, low. Null = unset.
+String? energyLevel,
+
+/// Estimated time in minutes. Null = no estimate.
+int? estimatedMinutes,
+```
+
+### HabitModel & HabitCompletionModel
+
+```dart
+// New Freezed models following existing conventions:
+
+@freezed
+abstract class HabitModel with _$HabitModel {
+  const factory HabitModel({
+    required String id,
+    required String name,
+    @Default('') String description,
+    @Default('daily') String frequency,
+    int? targetCount,
+    @Default(0) int sortOrder,
+    required DateTime createdAt,
+    String? linkedTaskId,
+    // Computed fields (not stored):
+    @Default(0) int currentStreak,
+    @Default(0) int longestStreak,
+    @Default(false) bool completedToday,
+  }) = _HabitModel;
+}
+
+@freezed
+abstract class HabitCompletionModel with _$HabitCompletionModel {
+  const factory HabitCompletionModel({
+    required String id,
+    required String habitId,
+    required DateTime completedDate,
+    @Default(1) int count,
+    @Default('') String notes,
+  }) = _HabitCompletionModel;
+}
+```
+
+**Confidence:** HIGH — follows existing TaskModel/SubtaskModel pattern exactly.
+
+---
+
+## State Management (Riverpod)
+
+### Focus Mode Timer
+
+The countdown timer is a classic Riverpod `Notifier` with `Timer.periodic`:
+
+```dart
+// lib/features/focus/presentation/providers/focus_timer_provider.dart
+
+@freezed
+abstract class FocusTimerState with _$FocusTimerState {
+  const factory FocusTimerState({
+    @Default(25) int durationMinutes,
+    @Default(0) int elapsedSeconds,
+    @Default(false) bool isRunning,
+    @Default(false) bool isCompleted,
+    String? activeTaskId,
+  }) = _FocusTimerState;
+}
+
+@riverpod
+class FocusTimer extends _$FocusTimer {
+  Timer? _timer;
+
+  @override
+  FocusTimerState build() {
+    ref.onDispose(() => _timer?.cancel());
+    return const FocusTimerState();
+  }
+
+  void start(int durationMinutes, {String? taskId}) {
+    _timer?.cancel();
+    state = FocusTimerState(
+      durationMinutes: durationMinutes,
+      activeTaskId: taskId,
+      isRunning: true,
+    );
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final totalSeconds = state.durationMinutes * 60;
+      if (state.elapsedSeconds >= totalSeconds - 1) {
+        _timer?.cancel();
+        state = state.copyWith(
+          elapsedSeconds: totalSeconds,
+          isRunning: false,
+          isCompleted: true,
+        );
+      } else {
+        state = state.copyWith(elapsedSeconds: state.elapsedSeconds + 1);
+      }
+    });
+  }
+
+  void pause() { /* ... */ }
+  void resume() { /* ... */ }
+  void reset() { /* ... */ }
+}
+```
+
+**Why NOT a StreamProvider:** The timer needs imperative control (start/pause/resume/reset). A `Notifier` with internal `Timer.periodic` is the established Riverpod pattern — confirmed in Riverpod docs (ref.onDispose for cleanup).
+
+**Why NOT a separate timer package:** `dart:async` `Timer.periodic` is 3 lines of code. Packages like `circular_countdown_timer` couple the timer logic to a specific UI widget, preventing reuse across focus mode views.
+
+**Confidence:** HIGH — Riverpod Tick example in official docs uses exactly this pattern.
+
+### Batch Selection State
+
+```dart
+@riverpod
+class BatchSelection extends _$BatchSelection {
+  @override
+  Set<String> build() => {};
+
+  void toggle(String taskId) {
+    if (state.contains(taskId)) {
+      state = {...state}..remove(taskId);
+    } else {
+      state = {...state, taskId};
+    }
+  }
+
+  void selectAll(List<String> taskIds) => state = taskIds.toSet();
+  void clear() => state = {};
+  bool get isActive => state.isNotEmpty;
+}
+```
+
+**Pattern:** Simple `Set<String>` state. Batch operations (move, delete, set energy, set context) read this set and apply mutations via existing repository methods in a loop with `batch()`.
+
+### Habit Streak Calculation
+
+```dart
+// Pure Dart domain logic — no external package needed.
+abstract final class StreakCalculator {
+  /// Calculate current streak from a sorted list of completion dates.
+  static int currentStreak(List<DateTime> completionDates) {
+    if (completionDates.isEmpty) return 0;
+    
+    final today = DateTime.now();
+    final todayDate = DateTime(today.year, today.month, today.day);
+    var streak = 0;
+    var checkDate = todayDate;
+    
+    final dateSet = completionDates
+        .map((d) => DateTime(d.year, d.month, d.day))
+        .toSet();
+    
+    while (dateSet.contains(checkDate)) {
+      streak++;
+      checkDate = checkDate.subtract(const Duration(days: 1));
+    }
+    
+    return streak;
+  }
+  
+  static int longestStreak(List<DateTime> completionDates) {
+    // Similar backward scan tracking max consecutive run
+  }
+}
+```
+
+**Why not store streak as a column:** Streaks are derived data. Storing them creates sync conflicts (two devices complete on the same day, streak column conflicts). Computing from `habit_completions` is correct-by-construction and CRDT-safe.
+
+**Confidence:** HIGH — standard algorithm, no library needed.
+
+---
+
+## UI Components
+
+### Circular Timer Widget (Focus Mode)
+
+```dart
+// Custom painter — ~50 lines, no package needed.
+class CircularTimerPainter extends CustomPainter {
+  final double progress; // 0.0 to 1.0
+  final Color backgroundColor;
+  final Color progressColor;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - strokeWidth) / 2;
+    
+    // Background circle
+    canvas.drawCircle(center, radius, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..color = backgroundColor);
+    
+    // Progress arc
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -pi / 2, // Start from top
+      2 * pi * progress,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..color = progressColor,
+    );
+  }
+}
+```
+
+**Why not circular_countdown_timer package (607 likes):** It's a full widget with its own controller, text formatting, and state management. We already have Riverpod managing timer state. Adding the package means fighting two state management systems. A 50-line CustomPainter reads from the Riverpod provider's `elapsedSeconds / totalSeconds` — simpler, more maintainable, fully themeable.
+
+### Streak Visualization
+
+Options (all built-in, no packages):
+
+1. **Row of dots** — Last 7 days, filled/unfilled circles. Simple Row + Container with BoxDecoration.
+2. **Number badge** — "🔥 12" with the streak count. Text widget + emoji or Icon.
+3. **Mini heatmap** — 4-week grid using GridView + Container with color intensity. ~30 lines.
+
+**Recommendation:** Start with the dot row (7 days) + number badge. Add heatmap only if users want it. All implementable with Flutter primitives.
+
+**Why not flutter_heatmap_calendar:** GitHub-style full-year heatmap is overkill for daily habit streaks in a task manager. The package is also designed for mobile scroll, not desktop sidebar.
+
+### Right-Click Context Menus
+
+**Already implemented** in `task_row.dart` line 481 (`_showContextMenu`). The current implementation uses:
+
+```dart
+GestureDetector(
+  onSecondaryTapDown: (details) {
+    _showContextMenu(details.globalPosition);
+  },
+  child: /* row content */,
+)
+```
+
+with `showMenu<String>()` for the popup. This pattern is correct for desktop and matches Flutter's recommended approach.
+
+**v1.2 enhancement plan:**
+- Extract reusable `TaskContextMenu` widget from `TaskRow._showContextMenu()`
+- Add energy level, time estimate, and batch selection items to the menu
+- Share the same menu builder between task list pages
+- No new package needed — `showMenu` + `PopupMenuItem` + `PopupMenuDivider` cover all cases
+
+### Inline Editing
+
+Pattern: Replace the task title `Text` widget with a `TextField` on double-click.
+
+```dart
+// In TaskRow — toggle between display and edit mode:
+GestureDetector(
+  onDoubleTap: () => setState(() => _isEditing = true),
+  child: _isEditing
+    ? TextField(
+        controller: _editController..text = widget.task.title,
+        autofocus: true,
+        onSubmitted: (value) {
+          ref.read(taskDetailMutationsProvider(widget.task.id).notifier)
+              .updateTitle(value);
+          setState(() => _isEditing = false);
+        },
+        onTapOutside: (_) => setState(() => _isEditing = false),
+      )
+    : Text(widget.task.title, /* existing style */),
+)
+```
+
+**No new package needed.** Flutter's `TextField` with `autofocus: true` + `onSubmitted` + `onTapOutside` handles the full inline editing lifecycle.
+
+---
+
+## Comprehensive Settings Page
+
+The existing `SettingsPage` already has Appearance, Weekly Review, and Notifications sections. v1.2 extends this:
+
+### New Sections to Add
+
+| Section | Controls | Implementation |
+|---------|----------|----------------|
+| **Sync** | Enable/disable toggle, directory picker, transport selector | Read/write `SettingsKeys.syncEnabled/syncDirectory/syncTransport` |
+| **Task Display** | Show energy badges toggle, show time badges toggle | Read/write new SettingsKeys |
+| **Focus Mode** | Default duration selector (25/50/90 min), completion sound toggle | Read/write new SettingsKeys |
+| **Habits** | Widget position (sidebar/dashboard) | Read/write new SettingsKeys |
+| **Data** | Export, import, reset (future) | Direct repository calls |
+
+### Directory Picker for Sync Path
+
+Flutter desktop doesn't have a built-in directory picker, but the project already uses `path_provider` ^2.1.5. For a sync directory picker:
+
+**Option A (Recommended):** Text field where user pastes/types the path + validation. Simplest, no new dependency, works on both Linux and macOS.
+
+**Option B:** `file_picker` package (5.9k likes, ^9.2.0) for native directory picker dialog. Adds one dependency but provides native OS dialog.
+
+**Recommendation:** Start with Option A (text field). The sync directory is set once and rarely changed. A native picker is a nice-to-have UX improvement but not essential for v1.2.
+
+---
+
+## Optional New Dependency: audioplayers
+
+### Case For
+
+Focus mode timer completion benefits from an audible signal. A gentle bell/chime when the timer ends is a standard Pomodoro feature. `audioplayers` ^5.3.1 is the canonical Flutter audio package:
+
+| Attribute | Value |
+|-----------|-------|
+| Package | `audioplayers` |
+| Version | ^5.3.1 |
+| Likes | 3.2k |
+| Publisher | bluefireteam |
+| Platforms | Android, iOS, Linux, macOS, Windows, Web |
+| Desktop support | Linux (via GStreamer), macOS (native AVFoundation) |
+| Size impact | ~30KB Dart + platform plugin |
+
+**Usage in project:**
+
+```dart
+// In FocusTimer provider — on completion:
+final player = AudioPlayer();
+await player.play(AssetSource('sounds/timer-bell.wav'), mode: PlayerMode.lowLatency);
+ref.onDispose(() => player.dispose());
+```
+
+### Case Against
+
+- `flutter_local_notifications` (already in project) can trigger a system notification with sound
+- One more native plugin to maintain across Linux and macOS
+- Linux requires GStreamer libs installed (usually present on GNOME/KDE desktops)
+
+### Recommendation
+
+**Defer audioplayers to a UX polish pass.** Use `flutter_local_notifications` for the timer completion signal initially — it's already a dependency and triggers a native notification bell. Add `audioplayers` only if users want an in-app sound without a notification banner.
+
+**Confidence:** MEDIUM — audioplayers Linux desktop support is documented but not as battle-tested as mobile.
+
+---
+
+## What NOT to Add
+
+| Package | Why Not | Use Instead |
+|---------|---------|-------------|
+| `circular_countdown_timer` ^0.2.4 | Brings its own state management (CountDownController), conflicts with Riverpod-managed timer state. 607 likes but designed for standalone widget, not integration with existing state. | Custom `CustomPainter` (50 lines) reading Riverpod state |
+| `shared_preferences` ^2.5.0 | Redundant. The project already has a Drift `Settings` key-value table that serves the same purpose. Adding shared_preferences creates two sources of truth for settings. | Existing `SettingsDao` + `SettingsRepository` |
+| `hive` / `isar` | Sometimes suggested for habit data. Redundant — Drift SQLite handles all persistence needs. Adding a second database engine would be architectural confusion. | Drift tables for habits + completions |
+| `habit_tracker` (any pub package) | All pub habit-tracker packages are opinionated full-app solutions, not composable libraries. They dictate UI, state management, and data models. | Custom domain models + Drift tables + Riverpod providers |
+| `flutter_heatmap_calendar` | Full-year GitHub-style heatmap is wrong UX for a GTD task manager sidebar. Visually heavy, mobile-oriented scroll. | Simple 7-dot row or mini-grid with Container + BoxDecoration |
+| `pomodoro_timer` (any) | Same issue as countdown timer packages — couples timer logic to UI widget. | `dart:async` Timer.periodic + Riverpod Notifier |
+| `file_picker` ^9.2.0 | Nice-to-have for sync directory selection but adds a native plugin dependency for a one-time-use feature. | Text field with path validation for v1.2 |
+| `percent_indicator` ^4.2.5 | Already in v1.0 research but not needed for v1.2 specifically. Habit progress can use Flutter's built-in `LinearProgressIndicator` or a simple Container with fractional width. | Flutter SDK `LinearProgressIndicator` or custom Container |
+| `fl_chart` ^1.1.1 | Already in project from v1.0. No new chart types needed for v1.2 — habit visualization uses simple dots/numbers, not charts. | Existing fl_chart if dashboard graphs needed |
+
+---
+
+## Integration Points with Existing Code
+
+### Energy & Time in TaskRow
+
+The existing `TaskRow` trailing section (line 410-467) already shows Eisenhower icon, recurrence, subtask count, and due date. Energy and time estimate badges slot in naturally:
+
+```dart
+// After Eisenhower icon, before recurrence indicator:
+
+// Energy level badge
+if (widget.task.energyLevel != null)
+  Tooltip(
+    message: energy.label,
+    child: Icon(energy.icon, size: 14, color: energy.color),
+  ),
+
+// Time estimate badge
+if (widget.task.estimatedMinutes != null)
+  Text(
+    _formatMinutes(widget.task.estimatedMinutes!),
+    style: theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+  ),
+```
+
+### Focus Mode Task Filtering
+
+Focus mode needs to query tasks by energy + time estimate + context:
+
+```dart
+// In TaskDao — new query method:
+Future<List<Task>> getTasksForFocus({
+  required int maxMinutes,
+  String? energyLevel,
+  String? contextId,
+}) {
+  final query = select(tasks)
+    ..where((t) => t.status.equals('next_action'))
+    ..where((t) => t.isCompleted.equals(false))
+    ..where((t) => t.estimatedMinutes.isSmallerOrEqualValue(maxMinutes));
+  
+  if (energyLevel != null) {
+    query.where((t) => t.energyLevel.equals(energyLevel));
+  }
+  if (contextId != null) {
+    query.where((t) => t.contextId.equals(contextId));
+  }
+  
+  return query.get();
+}
+```
+
+### Habit ↔ Recurring Task Link
+
+The `linkedTaskId` FK on `Habits` connects to existing recurring tasks. When a linked recurring task is completed, the habit completion is automatically recorded:
+
+```dart
+// In task completion logic — after marking task complete:
+if (task.recurrenceRule != null) {
+  final linkedHabit = await habitDao.getByLinkedTaskId(task.id);
+  if (linkedHabit != null) {
+    await habitCompletionDao.recordCompletion(linkedHabit.id, DateTime.now());
+  }
+}
+```
+
+### Settings Page Sections
+
+The existing `SettingsPage` uses a `ListView` with section headers + dividers. New sections follow the same pattern — add below existing Notifications section:
+
+```
+Appearance (existing)
+  ├── Theme mode
+  └── List density
+Weekly Review (existing)
+  └── Review day
+Notifications (existing)
+  └── Reminder timing
+─────────────────────── (new sections below)
+Task Display (new)
+  ├── Show energy badges
+  └── Show time estimate badges  
+Focus Mode (new)
+  ├── Default duration
+  └── Completion sound
+Sync (new — deferred from v1.0 Phase 4)
+  ├── Enable/disable toggle
+  ├── Sync directory path
+  └── Transport selector
+Data (new)
+  └── Export / Import
+```
+
+---
+
+## Drift Migration Strategy
+
+Current schema version: **6** (ReviewSessions table added last)
+
+Recommended migration plan:
+
+| Version | Changes | Migration Code |
+|---------|---------|----------------|
+| 7 | Add `energyLevel` TEXT NULL + `estimatedMinutes` INT NULL to `tasks` | `m.addColumn(tasks, tasks.energyLevel)` + `m.addColumn(tasks, tasks.estimatedMinutes)` |
+| 8 | Create `habits` + `habit_completions` tables | `m.createTable(habits)` + `m.createTable(habitCompletions)` |
+
+**Why two versions:** Decouples energy/time (which touch the existing tasks table) from habits (entirely new tables). If either migration fails, the other is independent. Matches existing pattern where each migration adds one logical feature.
+
+**Alternative:** Combine into a single version 7 if you prefer fewer migration steps. Both approaches are valid — the codebase's existing pattern does both (v2 was a big multi-table migration, v4-6 were single-column/table each).
+
+**Confidence:** HIGH — Drift migration patterns confirmed via Context7 docs.
+
+---
+
+## Build & Code Generation
+
+No changes to build process. The existing `build_runner` + `freezed` + `riverpod_generator` + `drift_dev` pipeline handles all new models:
 
 ```bash
-# Core dependencies
-flutter pub add flutter_riverpod riverpod_annotation \
-  drift drift_flutter sqlite3_flutter_libs path_provider path \
-  sqlite_vector \
-  llm_dart ollama_dart mcp_dart \
-  drift_crdt \
-  window_manager system_tray hotkey_manager \
-  freezed_annotation json_annotation uuid intl \
-  flex_color_scheme dio
-
-# Dev dependencies  
-flutter pub add -d riverpod_generator build_runner \
-  drift_dev freezed json_serializable \
-  very_good_analysis mocktail
-
-# Generate code after defining models
+# Same command as always:
 dart run build_runner build --delete-conflicting-outputs
 ```
 
-## Alternatives Considered
+New files that need code generation:
+- `habit_model.dart` → `habit_model.freezed.dart`
+- `habit_completion_model.dart` → `habit_completion_model.freezed.dart`
+- `focus_timer_provider.dart` → `focus_timer_provider.g.dart`
+- `batch_selection_provider.dart` → `batch_selection_provider.g.dart`
+- `habit_providers.dart` → `habit_providers.g.dart`
+- `database.dart` → `database.g.dart` (regenerated for new tables)
 
-### Database Layer
+**No new dev dependencies needed.**
 
-| Category | Recommended | Alternative | Why Not Alternative |
-|----------|-------------|-------------|---------------------|
-| Primary DB | **Drift + SQLite** | ObjectBox | ObjectBox has built-in vector search (HNSW) and is fast, but it's not open source (proprietary C core). SQLite is universally understood, has better tooling, and file-level sync is simpler with a single .db file. ObjectBox sync requires their server. |
-| Primary DB | **Drift + SQLite** | Isar | Isar was popular but development stalled in 2024. Isar 4.0 was never released. Community has moved to Drift. Not a safe bet for a new project. |
-| Primary DB | **Drift + SQLite** | Hive | Hive is key-value only, no relational queries. Task management needs joins, filtering, complex queries. Hive is for simple caching. |
+---
 
-### Vector Search
+## Feature-by-Feature Stack Summary
 
-| Category | Recommended | Alternative | Why Not Alternative |
-|----------|-------------|-------------|---------------------|
-| Vector DB | **sqlite_vector** (SQLite extension) | ObjectBox (built-in HNSW) | ObjectBox has excellent vector search deeply integrated, but adds a second DB engine. Using sqlite_vector keeps everything in SQLite -- one file, one engine, simpler sync. |
-| Vector DB | **sqlite_vector** (SQLite extension) | sqlite-vec (Alex Garcia) | sqlite-vec uses brute-force scan, not HNSW. Works for small datasets but doesn't scale. sqlite_vector uses HNSW with much better performance at scale. |
-| Vector DB | **sqlite_vector** (SQLite extension) | Qdrant (embedded/local) | Qdrant's embedded mode is Python-only. Running Qdrant as a sidecar process adds complexity. No Dart client exists. Overkill for a desktop app with <100K vectors. |
-| Vector DB | **sqlite_vector** (SQLite extension) | LanceDB | LanceDB is excellent but Python/JS/Rust only. No Dart bindings. Would need FFI bridge to Rust lib, adding significant build complexity. |
-| Vector DB | **sqlite_vector** (SQLite extension) | Chroma | Chroma requires a server process or Python runtime. Not embeddable in a Flutter desktop app. |
+### 1. Energy Levels
+- **Data:** Drift nullable TEXT column, Dart enum
+- **Model:** Freezed field on TaskModel
+- **UI:** Icon + color badge in TaskRow trailing, dropdown in TaskDetailPanel
+- **Filtering:** Drift WHERE clause, Riverpod filter provider
+- **New deps:** None
 
-### State Management
+### 2. Time Estimates
+- **Data:** Drift nullable INTEGER column (minutes)
+- **Model:** Freezed field on TaskModel
+- **UI:** Text badge in TaskRow trailing, preset selector (5/15/30/60/120 min) in TaskDetailPanel
+- **Filtering:** Drift WHERE `<=` clause, used by Focus Mode
+- **New deps:** None
 
-| Category | Recommended | Alternative | Why Not Alternative |
-|----------|-------------|-------------|---------------------|
-| State Mgmt | **Riverpod 3.x** | BLoC | BLoC is more verbose (events, states, blocs for everything). Better for large enterprise teams needing strict patterns. For a solo/small team, Riverpod's flexibility and lower boilerplate win. |
-| State Mgmt | **Riverpod 3.x** | GetX | GetX is opinionated, tightly couples routing/DI/state. Community has consolidated around Riverpod as the "right way" in 2025-2026. GetX has maintenance concerns. |
-| State Mgmt | **Riverpod 3.x** | Signals | Signals (flutter_signals) is rising for performance-critical apps but ecosystem is smaller. Riverpod has more packages, patterns, community support. Signals worth watching. |
+### 3. Habit Tracking with Streaks
+- **Data:** Two new Drift tables (habits, habit_completions) with CrdtColumns
+- **Model:** Two new Freezed models
+- **Logic:** Pure Dart `StreakCalculator` class (current streak, longest streak, completion rate)
+- **UI:** Habit list in sidebar or dashboard, 7-dot streak row, streak counter badge
+- **State:** Riverpod providers for habit list, completion recording, streak computation
+- **New deps:** None
 
-### LLM Integration
+### 4. Time-Boxed Focus Mode
+- **Timer:** `dart:async` Timer.periodic inside Riverpod Notifier
+- **UI:** Custom `CircularTimerPainter` (CustomPainter, ~50 lines), duration selector, task suggestions
+- **Task Matching:** Drift query filtering by time estimate ≤ remaining time + energy + context
+- **Completion:** `flutter_local_notifications` for sound/alert (already in project)
+- **New deps:** None (audioplayers optional later)
 
-| Category | Recommended | Alternative | Why Not Alternative |
-|----------|-------------|-------------|---------------------|
-| LLM Client | **llm_dart** | openai_dart + anthropic_dart separately | llm_dart provides a unified interface across all providers. Using separate packages means managing different APIs, different error handling, different streaming patterns. llm_dart abstracts this away. |
-| LLM Client | **llm_dart** | langchain_dart | LangChain Dart exists but is heavier, more opinionated. We don't need chains/agents/memory abstractions -- we need clean API access. llm_dart is lighter and more appropriate for direct integration. |
-| MCP | **mcp_dart** | dart_mcp (official Google) | dart_mcp is Google's official package but focused on Dart tooling (IDE integration). mcp_dart is community-built specifically for app integration, has 55 likes, verified publisher, more active development (v2.0.0 just released). Both are viable; mcp_dart has better Flutter integration story. |
+### 5. Comprehensive Settings Page
+- **Data:** Existing `Settings` key-value table + new SettingsKeys constants
+- **UI:** Extend existing `SettingsPage` with new sections
+- **Sync UI:** Toggle + text field for path + transport selector (deferred from v1.0)
+- **New deps:** None
 
-### CRDT / Sync
+### 6. UX Polish (Right-Click, Batch, Inline Edit)
+- **Right-click:** Extract and enhance existing `_showContextMenu` from TaskRow
+- **Batch:** New `BatchSelection` Riverpod Notifier with Set<String> state
+- **Inline edit:** TextField swap on double-click in TaskRow
+- **New deps:** None
 
-| Category | Recommended | Alternative | Why Not Alternative |
-|----------|-------------|-------------|---------------------|
-| CRDT | **drift_crdt** | crdt_lf | crdt_lf is excellent pure CRDT library but operates at a different abstraction level. drift_crdt integrates directly with Drift (our DB layer), adding HLC columns automatically and providing changeset export/import. Less glue code needed. |
-| CRDT | **drift_crdt** | Custom HLC implementation | Building CRDT from scratch is educational but risky. drift_crdt is battle-tested and handles edge cases (soft deletes, merge conflicts, timestamp ordering). |
-| Sync | **File-level (iCloud/Syncthing)** | CouchDB / PouchDB sync | Requires a server. Project explicitly rules out backend servers. |
+---
 
-### Graph Database
+## Version Verification
 
-| Category | Recommended | Alternative | Why Not Alternative |
-|----------|-------------|-------------|---------------------|
-| Graph queries | **SQLite recursive CTEs** | Dedicated graph DB (Neo4j embedded, GraphLite) | Task hierarchies and dependency graphs are relatively shallow (typically <10 levels deep). SQLite's WITH RECURSIVE handles this well. Adding a second database engine adds complexity, build issues, and sync challenges. Graph DBs shine at millions of relationships with complex traversals -- a task manager won't have that. |
-| Graph queries | **SQLite recursive CTEs** | sqlitegraph (Rust crate) | Interesting project (graph + vector in SQLite), but Rust crate with no Dart bindings. Would require FFI bridge. Immature (GPL-3 license, beta). |
-| Graph queries | **SQLite recursive CTEs** | graphqlite (SQLite extension) | Adds Cypher query language to SQLite. Cool but unnecessary -- Drift's query builder + raw SQL for recursive CTEs is sufficient and doesn't add a C extension dependency. |
+| Package | In pubspec.yaml | Current Latest | Status |
+|---------|----------------|----------------|--------|
+| drift | ^2.32.0 | 2.32.x | ✅ Current |
+| drift_flutter | ^0.3.0 | 0.3.x | ✅ Current |
+| flutter_riverpod | ^3.2.1 | 3.2.x | ✅ Current |
+| freezed_annotation | ^3.1.0 | 3.1.x | ✅ Current |
+| freezed | ^3.2.5 | 3.2.x | ✅ Current |
+| riverpod_annotation | ^4.0.2 | 4.0.x | ✅ Current |
+| riverpod_generator | ^4.0.0 | 4.0.x | ✅ Current |
+| flutter_animate | ^4.5.2 | 4.5.x | ✅ Current |
+| fl_chart | Not in pubspec yet | 1.1.1 | Listed in v1.0 research, add if dashboard charts needed |
+| flutter_local_notifications | ^19.0.0 | 19.0.x | ✅ Current — use for timer alert |
+| go_router | ^17.1.0 | 17.1.x | ✅ Current |
 
-## What NOT to Use
+**Confidence:** HIGH — versions verified against pub.dev via Context7 and web search.
 
-| Technology | Why Not | What to Use Instead |
-|------------|---------|---------------------|
-| **Electron / Tauri** | Project requires Flutter, not JS/HTML. Electron is 200MB+ and slow. | Flutter desktop |
-| **Isar** | Development stalled. Isar 4.0 never released. Community exodus. | Drift + SQLite |
-| **Hive** | Key-value only. No relational queries, no joins, no vector search. | Drift + SQLite |
-| **GetX** | Maintenance concerns, tight coupling, community moving away. | Riverpod |
-| **Provider (original)** | Predecessor to Riverpod. Riverpod fixes all of Provider's limitations. Official migration path exists. | Riverpod |
-| **Firebase** | Requires Google cloud backend. Violates local-first, privacy-first constraints. | Drift + drift_crdt |
-| **Supabase** | Cloud service. Violates no-backend-server constraint. | Drift + drift_crdt |
-| **SharedPreferences** | For simple key-value settings only. Not for structured data. | Drift for data, SharedPreferences only for app settings |
-| **sqflite** | Older SQLite package. Drift wraps SQLite with much better DX (type safety, reactive queries, migrations). | Drift |
-| **Neo4j / ArangoDB** | Client-server graph DBs. Way too heavy for a desktop task manager. | SQLite recursive CTEs |
-| **Pinecone / Weaviate** | Cloud vector databases. Violates local-first constraint. | sqlite_vector |
-| **realm_flutter_vector_db** | Realm/MongoDB Atlas deprecated Device Sync in Sept 2024. Dead technology. | sqlite_vector |
-
-## Stack Patterns
-
-### Pattern 1: Layered Architecture
-
-```
-UI Layer (Flutter Widgets)
-    |
-State Layer (Riverpod providers)
-    |
-Service Layer (business logic, GTD pipeline)
-    |
-Repository Layer (data access abstraction)
-    |
-Data Layer (Drift DAOs, sqlite_vector, LLM clients)
-    |
-Storage (SQLite file on disk)
-```
-
-### Pattern 2: Feature-First Project Structure
-
-```
-lib/
-  core/             # Shared utilities, theme, routing
-  features/
-    inbox/          # GTD Inbox capture
-    clarify/        # GTD Clarify stage
-    organize/       # GTD Organize (contexts, lists)
-    engage/         # GTD Engage (next actions)
-    projects/       # Project management
-    ai/             # AI integration (LLM, embeddings)
-    sync/           # File sync, CRDT
-    settings/       # App settings, API keys
-  data/
-    database/       # Drift database, tables, DAOs
-    vector/         # Vector search service
-    models/         # Freezed data models
-    repositories/   # Data access repositories
-```
-
-### Pattern 3: Database + Vector Unified
-
-```dart
-// Single SQLite database with vector extension loaded
-// Drift handles relational queries
-// sqlite_vector handles vector similarity search
-// Both operate on the same .db file
-
-// In database setup:
-sqlite3.loadSqliteVectorExtension();  // Load once at startup
-
-// Tasks table (Drift)
-class Tasks extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get title => text()();
-  TextColumn get description => text().nullable()();
-  BlobColumn get embedding => blob().nullable()();  // Vector stored as blob
-  // ... GTD fields (context, status, priority)
-}
-
-// Vector search (raw SQL through Drift)
-// SELECT t.*, v.distance FROM tasks AS t
-// JOIN vector_full_scan('tasks', 'embedding', vector_as_f32(?), 10) AS v
-// ON t.id = v.rowid
-// WHERE t.is_deleted = 0
-```
-
-### Pattern 4: LLM Provider Abstraction
-
-```dart
-// llm_dart handles provider switching transparently
-final provider = await ai()
-    .provider(userSelectedProvider)  // 'openai', 'anthropic', 'ollama'
-    .apiKey(userApiKey)
-    .model(userSelectedModel)
-    .build();
-
-// Same code works regardless of provider
-final response = await provider.chat(messages);
-
-// Embeddings for vector search
-final embeddingProvider = await ai()
-    .ollama()  // Local embeddings, no API cost
-    .model('nomic-embed-text')
-    .buildEmbedding();
-final vectors = await embeddingProvider.embed(['task description']);
-```
-
-### Pattern 5: File-Level Sync with CRDT
-
-```
-User's Machine
-  └── ~/Library/Application Support/TaskGTD/  (macOS)
-  └── ~/.local/share/TaskGTD/                 (Linux)
-      ├── taskgtd.db          # Main SQLite database (with CRDT columns)
-      ├── taskgtd.db-wal      # WAL file (excluded from sync)
-      └── sync/
-          ├── changeset_*.json  # Exported CRDT changesets
-          └── .sync_state       # Last sync timestamp
-
-Sync Flow:
-1. On save: drift_crdt automatically adds HLC timestamps
-2. On sync trigger: Export changeset since last sync → JSON file
-3. File sync service (iCloud/Syncthing) moves files
-4. On incoming changeset: drift_crdt.merge() applies with conflict resolution
-5. Reactive Drift watchers auto-update UI
-```
-
-## Version Compatibility
-
-| Package | Min Dart SDK | Min Flutter SDK | Notes |
-|---------|-------------|-----------------|-------|
-| flutter_riverpod 3.x | 3.6+ | 3.27+ | Riverpod 3.0 requires latest Dart |
-| drift 2.x | 3.0+ | 3.0+ | Stable, well-maintained |
-| sqlite_vector 0.9.x | 3.10+ | 3.38+ | Very new (Feb 2026). Requires latest Dart/Flutter. May need to wait for stable release. |
-| llm_dart 0.10.x | 3.5+ | any | Pre-v1 but functional |
-| mcp_dart 2.0.0 | 3.0+ | any | Stable v2 release |
-| ollama_dart 1.2.x | 3.8+ | any | Mature, verified publisher |
-| drift_crdt 2.2.x | 3.0+ | any | Active development |
-| window_manager 0.5.x | 2.12+ | 1.20+ | Very mature, 1.1k likes |
-
-**Flutter SDK target:** 3.38+ (latest stable as of early 2026)
-**Dart SDK target:** 3.10+ (for sqlite_vector compatibility)
-
-## Risk Assessment
-
-### sqlite_vector (MEDIUM risk)
-- Very new package (first published Feb 2026, only 2 versions)
-- Published by sqlite.ai (verified publisher) -- good sign
-- Only 0 likes and 191 downloads so far -- low adoption
-- **Mitigation:** If sqlite_vector proves unstable, fallback to ObjectBox for vector search (well-proven HNSW) alongside Drift for relational data. This adds complexity but is a viable escape hatch.
-- **Alternative fallback:** sqlite-vec (Alex Garcia's brute-force approach) works for small datasets (<10K tasks) and is more battle-tested.
-
-### drift_crdt (MEDIUM risk)
-- 16 likes, 186 downloads. Small user base.
-- Warning in docs: requires pubspec overrides for upstream packages
-- Migrations not fully supported yet
-- **Mitigation:** If drift_crdt proves too fragile, implement custom HLC columns manually on Drift tables (the Jei-sKappa/drift_crdt alternative is simpler). Or use crdt_lf for CRDT primitives with manual Drift integration.
-
-### llm_dart (LOW-MEDIUM risk)
-- Pre-v1 (0.10.x). API may change.
-- Unverified publisher.
-- But: actively maintained, good test coverage, comprehensive provider support.
-- **Mitigation:** The individual provider packages (openai_dart, ollama_dart) from langchaindart.dev are verified and more mature. Can use those directly if llm_dart proves unstable, at the cost of unified interface.
-
-### Graph DB Decision: DO NOT ADD (HIGH confidence)
-- SQLite recursive CTEs handle: task dependencies, project hierarchies, subtask trees, context relationships
-- Example query for task dependency chain:
-  ```sql
-  WITH RECURSIVE deps(id, depth) AS (
-    SELECT depends_on_id, 1 FROM task_dependencies WHERE task_id = ?
-    UNION ALL
-    SELECT td.depends_on_id, d.depth + 1 
-    FROM task_dependencies td JOIN deps d ON td.task_id = d.id
-    WHERE d.depth < 20
-  )
-  SELECT t.* FROM tasks t JOIN deps d ON t.id = d.id;
-  ```
-- A separate graph DB would add: second data store to sync, second set of CRDT logic, build complexity (native libs), runtime overhead
-- **Verdict:** Skip entirely. Re-evaluate only if recursive CTE performance becomes a bottleneck with >50K tasks (very unlikely for a personal task manager).
+---
 
 ## Sources
 
-### Context7 (HIGH confidence)
-- Flutter desktop documentation: https://docs.flutter.dev/desktop
-- Drift documentation and examples: https://drift.simonbinder.eu/
-- Riverpod 3.x documentation: https://riverpod.dev/
-- ObjectBox Dart documentation: https://github.com/objectbox/objectbox-dart
-- Qdrant documentation: https://qdrant.tech/documentation/
-- LanceDB documentation: https://docs.lancedb.com/
-
-### Official Package Pages (HIGH confidence)
-- sqlite_vector 0.9.85: https://pub.dev/packages/sqlite_vector
-- llm_dart 0.10.6: https://pub.dev/packages/llm_dart
-- mcp_dart 2.0.0: https://pub.dev/packages/mcp_dart
-- ollama_dart 1.2.0: https://pub.dev/packages/ollama_dart
-- drift_crdt 2.2.2: https://pub.dev/packages/drift_crdt
-- window_manager 0.5.1: https://pub.dev/packages/window_manager
-- system_tray 2.0.3: https://pub.dev/packages/system_tray
-- crdt_lf 2.5.0: https://pub.dev/packages/crdt_lf
-
-### Community / Web Search (MEDIUM confidence)
-- "Best Flutter State Management Libraries in 2026": https://foresightmobile.com/blog/best-flutter-state-management (Jan 2026)
-- "State Management in Flutter: Best Practices for 2025": https://vibe-studio.ai/ (May 2025)
-- ObjectBox on-device vector database for Dart: https://objectbox.io/on-device-vector-database-for-dart-flutter/
-- "The State of Vector Search in SQLite" by Marco Bambini: https://marcobambini.substack.com/p/the-state-of-vector-search-in-sqlite (Sep 2025)
-- MCP Dart implementation (leehack/mcp_dart): https://github.com/leehack/mcp_dart
-- iCloud File Provider APIs: https://claudiocambra.com/posts/build-file-provider-sync/
-- Jei-sKappa/drift_crdt (lightweight alternative): https://github.com/Jei-sKappa/drift_crdt
+- Drift migrations: Context7 /simolus3/drift — `addColumn`, `createTable`, `alterTable` patterns (HIGH confidence)
+- Riverpod Timer pattern: Context7 /rrousselgit/riverpod — `Tick` class with `Timer.periodic` + `ref.onDispose` (HIGH confidence)
+- flutter_animate effects: Context7 /gskinner/flutter_animate — shimmer, shake, stagger (HIGH confidence)
+- audioplayers desktop: Context7 /bluefireteam/audioplayers — `AssetSource`, `PlayerMode.lowLatency` (MEDIUM confidence)
+- Flutter context menus: docs.flutter.dev/release/breaking-changes/context-menus (HIGH confidence)
+- Habit streak calculation: Community patterns from c-sharpcorner.com, GitHub repos (MEDIUM confidence — standard algorithm)
+- Flutter CustomPainter for circular progress: Flutter SDK documentation (HIGH confidence)
+- Existing codebase: Direct code analysis of TaskModel, TaskRow, SettingsPage, database.dart (HIGH confidence)

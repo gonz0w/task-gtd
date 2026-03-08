@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/tasks/domain/subtask_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
 
@@ -80,11 +81,13 @@ class _SubtaskListState extends ConsumerState<SubtaskList> {
       children: [
         // ── Section header ──────────────────────────────────
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.only(bottom: Spacing.sm),
           child: Text(
             'Subtasks',
             style: theme.textTheme.titleSmall?.copyWith(
-              color: AppColors.textSecondary,
+              color: AppColors.isDark(context)
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -101,7 +104,7 @@ class _SubtaskListState extends ConsumerState<SubtaskList> {
             proxyDecorator: (child, index, animation) {
               return Material(
                 elevation: 2,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(Spacing.xs),
                 child: child,
               );
             },
@@ -118,15 +121,17 @@ class _SubtaskListState extends ConsumerState<SubtaskList> {
 
         // ── Always-ready add input ──────────────────────────
         Padding(
-          padding: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.only(top: Spacing.xs),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.add_rounded,
                 size: 18,
-                color: AppColors.textHint,
+                color: AppColors.isDark(context)
+                    ? AppColors.darkTextHint
+                    : AppColors.textHint,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Spacing.sm),
               Expanded(
                 child: KeyboardListener(
                   focusNode: FocusNode(),
@@ -139,20 +144,24 @@ class _SubtaskListState extends ConsumerState<SubtaskList> {
                   child: TextField(
                     controller: _addController,
                     focusNode: _addFocusNode,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Add a subtask...',
                       hintStyle: TextStyle(
-                        color: AppColors.textHint,
+                        color: AppColors.isDark(context)
+                            ? AppColors.darkTextHint
+                            : AppColors.textHint,
                         fontSize: 13,
                       ),
                       border: InputBorder.none,
                       isDense: true,
                       contentPadding:
-                          EdgeInsets.symmetric(vertical: 6),
+                          EdgeInsets.symmetric(vertical: Spacing.xs + 2),
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.textPrimary,
+                      color: AppColors.isDark(context)
+                          ? AppColors.darkTextPrimary
+                          : AppColors.textPrimary,
                     ),
                     onSubmitted: (_) => _addSubtask(),
                   ),
@@ -194,7 +203,7 @@ class _SubtaskRow extends ConsumerWidget {
       },
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 12),
+        padding: const EdgeInsets.only(right: Spacing.md),
         color: AppColors.overdue.withValues(alpha: 0.15),
         child: const Icon(
           Icons.delete_outline,
@@ -209,13 +218,15 @@ class _SubtaskRow extends ConsumerWidget {
             // ── Drag handle ──────────────────────────────────
             ReorderableDragStartListener(
               index: index,
-              child: const Icon(
+              child: Icon(
                 Icons.drag_indicator,
                 size: 16,
-                color: AppColors.textHint,
+                color: AppColors.isDark(context)
+                    ? AppColors.darkTextHint
+                    : AppColors.textHint,
               ),
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: Spacing.xs),
 
             // ── Checkbox ─────────────────────────────────────
             SizedBox(
@@ -235,14 +246,16 @@ class _SubtaskRow extends ConsumerWidget {
                 },
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: Spacing.sm),
 
             // ── Title ────────────────────────────────────────
             Expanded(
               child: Text(
                 subtask.title,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: AppColors.textPrimary,
+                  color: AppColors.isDark(context)
+                      ? AppColors.darkTextPrimary
+                      : AppColors.textPrimary,
                   decoration: subtask.isCompleted
                       ? TextDecoration.lineThrough
                       : null,
@@ -255,7 +268,7 @@ class _SubtaskRow extends ConsumerWidget {
             // ── Due date badge ───────────────────────────────
             if (subtask.dueDate != null)
               Padding(
-                padding: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.only(left: Spacing.sm),
                 child: Text(
                   _formatDueDate(subtask.dueDate!),
                   style: TextStyle(

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:task_gtd/core/database/daos/area_dao.dart';
 import 'package:task_gtd/core/database/daos/context_dao.dart';
 import 'package:task_gtd/core/database/daos/project_dao.dart';
+import 'package:task_gtd/core/database/daos/review_dao.dart';
 import 'package:task_gtd/core/database/daos/search_dao.dart';
 import 'package:task_gtd/core/database/daos/settings_dao.dart';
 import 'package:task_gtd/core/database/daos/subtask_dao.dart';
@@ -10,6 +11,7 @@ import 'package:task_gtd/core/database/daos/task_dao.dart';
 import 'package:task_gtd/core/database/tables/areas_table.dart';
 import 'package:task_gtd/core/database/tables/contexts_table.dart';
 import 'package:task_gtd/core/database/tables/projects_table.dart';
+import 'package:task_gtd/core/database/tables/reviews_table.dart';
 import 'package:task_gtd/core/database/tables/settings_table.dart';
 import 'package:task_gtd/core/database/tables/subtasks_table.dart';
 import 'package:task_gtd/core/database/tables/tags_table.dart';
@@ -21,9 +23,20 @@ part 'database.g.dart';
 /// Main Drift database for TaskGTD.
 ///
 /// Contains all GTD entity tables with CrdtColumns mixin
-/// for CRDT-based conflict resolution, plus device-local settings.
+/// for CRDT-based conflict resolution, plus device-local settings
+/// and review sessions.
 @DriftDatabase(
-  tables: [Tasks, Subtasks, Projects, Areas, Contexts, Tags, TaskTags, Settings],
+  tables: [
+    Tasks,
+    Subtasks,
+    Projects,
+    Areas,
+    Contexts,
+    Tags,
+    TaskTags,
+    Settings,
+    ReviewSessions,
+  ],
   daos: [
     TaskDao,
     SubtaskDao,
@@ -33,13 +46,14 @@ part 'database.g.dart';
     TagDao,
     SearchDao,
     SettingsDao,
+    ReviewDao,
   ],
 )
 class TasksDatabase extends _$TasksDatabase {
   TasksDatabase(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration {
@@ -76,6 +90,15 @@ class TasksDatabase extends _$TasksDatabase {
         if (from < 5) {
           // Add device-local settings key-value table.
           await m.createTable(settings);
+        }
+        if (from < 6) {
+          // Add device-local review sessions table.
+          await m.createTable(reviewSessions);
+        }
+        if (from < 7) {
+          // Add energy level and time estimate columns to tasks table.
+          await m.addColumn(tasks, tasks.energyLevel);
+          await m.addColumn(tasks, tasks.estimatedMinutes);
         }
       },
     );

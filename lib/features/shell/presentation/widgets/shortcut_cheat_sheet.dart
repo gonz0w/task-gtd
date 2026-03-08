@@ -1,6 +1,8 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:task_gtd/core/theme/colors.dart';
+import 'package:task_gtd/core/theme/spacing.dart';
 
 /// Dialog showing all available keyboard shortcuts in organized sections.
 ///
@@ -26,7 +28,7 @@ class ShortcutCheatSheet extends StatelessWidget {
       title: Row(
         children: [
           Icon(Icons.keyboard_rounded, color: theme.colorScheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: Spacing.sm),
           const Text('Keyboard Shortcuts'),
         ],
       ),
@@ -44,14 +46,14 @@ class ShortcutCheatSheet extends StatelessWidget {
               _ShortcutRow(keys: '${mod}4', description: 'Go to Next Actions'),
               _ShortcutRow(keys: '${mod}5', description: 'Go to Someday'),
               _ShortcutRow(keys: '${mod}6', description: 'Go to Logbook'),
-              const SizedBox(height: 16),
+              const SizedBox(height: Spacing.lg),
 
               _SectionHeader(title: 'Actions'),
               _ShortcutRow(keys: '${mod}D', description: 'Complete / uncomplete task'),
               _ShortcutRow(keys: 'Delete', description: 'Delete selected task'),
               _ShortcutRow(keys: 'M', description: 'Move task to destination'),
               _ShortcutRow(keys: 'Escape', description: 'Deselect task / close panel'),
-              const SizedBox(height: 16),
+              const SizedBox(height: Spacing.lg),
 
               _SectionHeader(title: 'Global'),
               _ShortcutRow(keys: '${mod}K', description: 'Focus search bar'),
@@ -86,7 +88,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8, top: 4),
+      padding: const EdgeInsets.only(bottom: Spacing.sm, top: Spacing.xs),
       child: Text(
         title,
         style: theme.textTheme.titleSmall?.copyWith(
@@ -123,7 +125,7 @@ class _ShortcutRow extends StatelessWidget {
               child: _KeyBadge(label: keys),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: Spacing.lg),
           Expanded(
             child: Text(
               description,
@@ -148,12 +150,16 @@ class _KeyBadge extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: Spacing.xs),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(4),
+        color: isDark
+            ? AppColors.darkTextPrimary.withValues(alpha: 0.1)
+            : AppColors.sidebarBackground,
+        borderRadius: BorderRadius.circular(Spacing.xs),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.2) : Colors.grey.shade400,
+          color: isDark
+              ? AppColors.darkTextPrimary.withValues(alpha: 0.2)
+              : AppColors.border,
         ),
       ),
       child: Text(
