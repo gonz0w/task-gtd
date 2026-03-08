@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:task_gtd/core/database/daos/area_dao.dart';
 import 'package:task_gtd/core/database/daos/context_dao.dart';
+import 'package:task_gtd/core/database/daos/habit_completion_dao.dart';
+import 'package:task_gtd/core/database/daos/habit_dao.dart';
 import 'package:task_gtd/core/database/daos/project_dao.dart';
 import 'package:task_gtd/core/database/daos/review_dao.dart';
 import 'package:task_gtd/core/database/daos/search_dao.dart';
@@ -10,6 +12,8 @@ import 'package:task_gtd/core/database/daos/tag_dao.dart';
 import 'package:task_gtd/core/database/daos/task_dao.dart';
 import 'package:task_gtd/core/database/tables/areas_table.dart';
 import 'package:task_gtd/core/database/tables/contexts_table.dart';
+import 'package:task_gtd/core/database/tables/habit_completions_table.dart';
+import 'package:task_gtd/core/database/tables/habits_table.dart';
 import 'package:task_gtd/core/database/tables/projects_table.dart';
 import 'package:task_gtd/core/database/tables/reviews_table.dart';
 import 'package:task_gtd/core/database/tables/settings_table.dart';
@@ -36,6 +40,8 @@ part 'database.g.dart';
     TaskTags,
     Settings,
     ReviewSessions,
+    Habits,
+    HabitCompletions,
   ],
   daos: [
     TaskDao,
@@ -47,13 +53,15 @@ part 'database.g.dart';
     SearchDao,
     SettingsDao,
     ReviewDao,
+    HabitDao,
+    HabitCompletionDao,
   ],
 )
 class TasksDatabase extends _$TasksDatabase {
   TasksDatabase(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration {
@@ -99,6 +107,11 @@ class TasksDatabase extends _$TasksDatabase {
           // Add energy level and time estimate columns to tasks table.
           await m.addColumn(tasks, tasks.energyLevel);
           await m.addColumn(tasks, tasks.estimatedMinutes);
+        }
+        if (from < 8) {
+          // Add habit tracking tables.
+          await m.createTable(habits);
+          await m.createTable(habitCompletions);
         }
       },
     );

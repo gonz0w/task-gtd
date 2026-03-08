@@ -63,6 +63,8 @@ class ChangesetEngine {
     'tasks',
     'subtasks',
     'task_tags',
+    'habits',
+    'habit_completions',
   ];
 
   /// Exports all rows modified after [sinceHlc] as a changeset.
