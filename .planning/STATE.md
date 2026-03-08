@@ -10,16 +10,16 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 ## Current Position
 
 Phase: 11 of 15 (Energy & Time Filtering)
-Plan: 1 of 4 in current phase
-Status: Executing Phase 11 — Plan 01 complete
-Last activity: 2026-03-08 — Completed 11-01 (filter settings & state layer)
+Plan: 2 of 4 in current phase
+Status: Executing Phase 11 — Plan 02 complete
+Last activity: 2026-03-08 — Completed 11-02 (EngageFilterBar widget)
 
-Progress: [████████████████░░░░] 77% (40/~52 estimated plans)
+Progress: [████████████████░░░░] 79% (41/~52 estimated plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 40
+- Total plans completed: 41
 - Average duration: 8 min
 - Total execution time: 5.6 hours
 
@@ -37,11 +37,11 @@ Progress: [████████████████░░░░] 77% (40
 | 08-weekly-review-core | 4/4 | 25 min | 6 min |
 | 09-review-dashboard-enhancements | 2/2 | 8 min | 4 min |
 | 10-data-foundation | 4/4 | 16 min | 4 min |
-| 11-energy-time-filtering | 1/4 | 9 min | 9 min |
+| 11-energy-time-filtering | 2/4 | 11 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 11-01 (9 min), 10-04 (3 min), 10-03 (3 min), 10-02 (4 min), 10-01 (6 min)
-- Trend: 9 min for 11-01 (3 deviation fixes), steady ~4 min otherwise
+- Last 5 plans: 11-02 (2 min), 11-01 (9 min), 10-04 (3 min), 10-03 (3 min), 10-02 (4 min)
+- Trend: 2 min for 11-02 (single new file, clean execution)
 
 *Updated after each plan completion*
 
@@ -70,6 +70,8 @@ Recent decisions affecting current work:
 - [11-01]: Prefixed settings import (`as settings`) to resolve provider name collision between engage notifiers and settings stream providers
 - [11-01]: Used asData?.value (not valueOrNull) — valueOrNull unavailable in Riverpod 3.2.1
 - [11-01]: Named bool params ({required bool include/value}) for lint compliance in filter settings
+- [11-02]: Used activeThumbColor (not deprecated activeColor) for Switch widget
+- [11-02]: FittedBox for compact switch scaling — respects layout constraints better than Transform.scale
 
 ### Pending Todos
 
@@ -93,5 +95,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 11-01-PLAN.md — ready for 11-02
-Resume file: .planning/phases/11-energy-time-filtering/11-01-SUMMARY.md
+Stopped at: Completed 11-02-PLAN.md — ready for 11-03
+Resume file: .planning/phases/11-energy-time-filtering/11-02-SUMMARY.md

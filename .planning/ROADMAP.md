@@ -294,8 +294,8 @@ Plans:
 **Plans**: 4 plans in 4 waves
 
 Plans:
-- [ ] 11-01-PLAN.md — Filter state layer + settings persistence (SettingsKeys, SettingsRepository, providers, engage filter notifiers, filtered task providers)
-- [ ] 11-02-PLAN.md — EngageFilterBar widget (energy chips, time slider, include-unset toggles, counter, reset, responsive collapse)
+- [x] 11-01-PLAN.md — Filter state layer + settings persistence (SettingsKeys, SettingsRepository, providers, engage filter notifiers, filtered task providers)
+- [x] 11-02-PLAN.md — EngageFilterBar widget (energy chips, time slider, include-unset toggles, counter, reset, responsive collapse)
 - [ ] 11-03-PLAN.md — View integration (Context View + Next Actions wiring, filtered providers, stagger animation reset)
 - [ ] 11-04-PLAN.md — Filter animations + filtered empty state (cross-fade transitions, smart suggestions, Show All button)
 

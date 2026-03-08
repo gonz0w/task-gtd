@@ -319,12 +319,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|--------------|
 | ENR-01 | Phase 10 | Complete (10-03) | TBD |
 | ENR-02 | Phase 10 | Complete (10-03) | TBD |
-| ENR-03 | Phase 11 | In Progress (11-01: state layer) | TBD |
+| ENR-03 | Phase 11 | In Progress (11-02: filter bar widget) | TBD |
 | ENR-04 | Phase 10 | Complete (10-04) | TBD |
-| ENR-05 | Phase 11 | In Progress (11-01: state layer) | TBD |
+| ENR-05 | Phase 11 | In Progress (11-02: filter bar widget) | TBD |
 | TIM-01 | Phase 10 | Complete (10-03) | TBD |
 | TIM-02 | Phase 10 | Complete (10-03) | TBD |
-| TIM-03 | Phase 11 | In Progress (11-01: state layer) | TBD |
+| TIM-03 | Phase 11 | In Progress (11-02: filter bar widget) | TBD |
 | TIM-04 | Phase 10 | Complete | TBD |
 | HAB-01 | Phase 12 | Pending | TBD |
 | HAB-02 | Phase 12 | Pending | TBD |
