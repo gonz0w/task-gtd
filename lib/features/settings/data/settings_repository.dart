@@ -115,4 +115,58 @@ class SettingsRepository {
   String _parseDensityMode(String? value) {
     return (value == 'compact') ? 'compact' : 'comfortable'; // Default comfortable
   }
+
+  // ── Review Day ──────────────────────────────────────────────
+
+  /// Watches the user's preferred review day.
+  ///
+  /// Emits `'sunday'` if no preference is stored yet.
+  Stream<String> watchReviewDay() {
+    return _dao
+        .watchValue(SettingsKeys.reviewDay)
+        .map(_parseReviewDay);
+  }
+
+  /// Gets the current review day (one-shot).
+  Future<String> getReviewDay() async {
+    final value = await _dao.getValue(SettingsKeys.reviewDay);
+    return _parseReviewDay(value);
+  }
+
+  /// Persists the user's preferred review day.
+  Future<void> setReviewDay(String day) {
+    return _dao.setValue(SettingsKeys.reviewDay, day);
+  }
+
+  String _parseReviewDay(String? value) {
+    const validDays = {
+      'monday',
+      'tuesday',
+      'wednesday',
+      'thursday',
+      'friday',
+      'saturday',
+      'sunday',
+    };
+    return (value != null && validDays.contains(value)) ? value : 'sunday';
+  }
+
+  // ── Last Review Notified ────────────────────────────────────
+
+  /// Gets the last date a review notification was shown.
+  ///
+  /// Returns `null` if no notification has been recorded.
+  Future<DateTime?> getLastReviewNotified() async {
+    final value = await _dao.getValue(SettingsKeys.lastReviewNotified);
+    if (value == null || value.isEmpty) return null;
+    return DateTime.tryParse(value);
+  }
+
+  /// Persists the date when a review notification was shown.
+  Future<void> setLastReviewNotified(DateTime date) {
+    return _dao.setValue(
+      SettingsKeys.lastReviewNotified,
+      date.toIso8601String(),
+    );
+  }
 }

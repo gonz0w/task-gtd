@@ -4985,6 +4985,604 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $ReviewSessionsTable extends ReviewSessions
+    with TableInfo<$ReviewSessionsTable, ReviewSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReviewSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currentStepMeta = const VerificationMeta(
+    'currentStep',
+  );
+  @override
+  late final GeneratedColumn<int> currentStep = GeneratedColumn<int>(
+    'current_step',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _stepsCompletedMeta = const VerificationMeta(
+    'stepsCompleted',
+  );
+  @override
+  late final GeneratedColumn<String> stepsCompleted = GeneratedColumn<String>(
+    'steps_completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _itemsProcessedMeta = const VerificationMeta(
+    'itemsProcessed',
+  );
+  @override
+  late final GeneratedColumn<int> itemsProcessed = GeneratedColumn<int>(
+    'items_processed',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _tasksCreatedMeta = const VerificationMeta(
+    'tasksCreated',
+  );
+  @override
+  late final GeneratedColumn<int> tasksCreated = GeneratedColumn<int>(
+    'tasks_created',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _projectsReviewedMeta = const VerificationMeta(
+    'projectsReviewed',
+  );
+  @override
+  late final GeneratedColumn<int> projectsReviewed = GeneratedColumn<int>(
+    'projects_reviewed',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _tasksMovedMeta = const VerificationMeta(
+    'tasksMoved',
+  );
+  @override
+  late final GeneratedColumn<int> tasksMoved = GeneratedColumn<int>(
+    'tasks_moved',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    startedAt,
+    completedAt,
+    currentStep,
+    stepsCompleted,
+    itemsProcessed,
+    tasksCreated,
+    projectsReviewed,
+    tasksMoved,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'review_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReviewSession> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('current_step')) {
+      context.handle(
+        _currentStepMeta,
+        currentStep.isAcceptableOrUnknown(
+          data['current_step']!,
+          _currentStepMeta,
+        ),
+      );
+    }
+    if (data.containsKey('steps_completed')) {
+      context.handle(
+        _stepsCompletedMeta,
+        stepsCompleted.isAcceptableOrUnknown(
+          data['steps_completed']!,
+          _stepsCompletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('items_processed')) {
+      context.handle(
+        _itemsProcessedMeta,
+        itemsProcessed.isAcceptableOrUnknown(
+          data['items_processed']!,
+          _itemsProcessedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tasks_created')) {
+      context.handle(
+        _tasksCreatedMeta,
+        tasksCreated.isAcceptableOrUnknown(
+          data['tasks_created']!,
+          _tasksCreatedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('projects_reviewed')) {
+      context.handle(
+        _projectsReviewedMeta,
+        projectsReviewed.isAcceptableOrUnknown(
+          data['projects_reviewed']!,
+          _projectsReviewedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tasks_moved')) {
+      context.handle(
+        _tasksMovedMeta,
+        tasksMoved.isAcceptableOrUnknown(data['tasks_moved']!, _tasksMovedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReviewSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReviewSession(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      ),
+      currentStep: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_step'],
+      )!,
+      stepsCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}steps_completed'],
+      )!,
+      itemsProcessed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}items_processed'],
+      )!,
+      tasksCreated: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tasks_created'],
+      )!,
+      projectsReviewed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}projects_reviewed'],
+      )!,
+      tasksMoved: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tasks_moved'],
+      )!,
+    );
+  }
+
+  @override
+  $ReviewSessionsTable createAlias(String alias) {
+    return $ReviewSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class ReviewSession extends DataClass implements Insertable<ReviewSession> {
+  /// UUIDv7 primary key.
+  final String id;
+
+  /// When the review session began.
+  final DateTime startedAt;
+
+  /// When the review session was completed (null while in progress).
+  final DateTime? completedAt;
+
+  /// Current step index into ReviewStep enum (0-4).
+  final int currentStep;
+
+  /// Comma-separated list of completed step indices, e.g. '0,1,2'.
+  final String stepsCompleted;
+
+  /// Count of items acted on during review.
+  final int itemsProcessed;
+
+  /// Count of tasks captured during review.
+  final int tasksCreated;
+
+  /// Count of projects marked reviewed.
+  final int projectsReviewed;
+
+  /// Count of tasks promoted/deferred.
+  final int tasksMoved;
+  const ReviewSession({
+    required this.id,
+    required this.startedAt,
+    this.completedAt,
+    required this.currentStep,
+    required this.stepsCompleted,
+    required this.itemsProcessed,
+    required this.tasksCreated,
+    required this.projectsReviewed,
+    required this.tasksMoved,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
+    map['current_step'] = Variable<int>(currentStep);
+    map['steps_completed'] = Variable<String>(stepsCompleted);
+    map['items_processed'] = Variable<int>(itemsProcessed);
+    map['tasks_created'] = Variable<int>(tasksCreated);
+    map['projects_reviewed'] = Variable<int>(projectsReviewed);
+    map['tasks_moved'] = Variable<int>(tasksMoved);
+    return map;
+  }
+
+  ReviewSessionsCompanion toCompanion(bool nullToAbsent) {
+    return ReviewSessionsCompanion(
+      id: Value(id),
+      startedAt: Value(startedAt),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+      currentStep: Value(currentStep),
+      stepsCompleted: Value(stepsCompleted),
+      itemsProcessed: Value(itemsProcessed),
+      tasksCreated: Value(tasksCreated),
+      projectsReviewed: Value(projectsReviewed),
+      tasksMoved: Value(tasksMoved),
+    );
+  }
+
+  factory ReviewSession.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReviewSession(
+      id: serializer.fromJson<String>(json['id']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      currentStep: serializer.fromJson<int>(json['currentStep']),
+      stepsCompleted: serializer.fromJson<String>(json['stepsCompleted']),
+      itemsProcessed: serializer.fromJson<int>(json['itemsProcessed']),
+      tasksCreated: serializer.fromJson<int>(json['tasksCreated']),
+      projectsReviewed: serializer.fromJson<int>(json['projectsReviewed']),
+      tasksMoved: serializer.fromJson<int>(json['tasksMoved']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'currentStep': serializer.toJson<int>(currentStep),
+      'stepsCompleted': serializer.toJson<String>(stepsCompleted),
+      'itemsProcessed': serializer.toJson<int>(itemsProcessed),
+      'tasksCreated': serializer.toJson<int>(tasksCreated),
+      'projectsReviewed': serializer.toJson<int>(projectsReviewed),
+      'tasksMoved': serializer.toJson<int>(tasksMoved),
+    };
+  }
+
+  ReviewSession copyWith({
+    String? id,
+    DateTime? startedAt,
+    Value<DateTime?> completedAt = const Value.absent(),
+    int? currentStep,
+    String? stepsCompleted,
+    int? itemsProcessed,
+    int? tasksCreated,
+    int? projectsReviewed,
+    int? tasksMoved,
+  }) => ReviewSession(
+    id: id ?? this.id,
+    startedAt: startedAt ?? this.startedAt,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    currentStep: currentStep ?? this.currentStep,
+    stepsCompleted: stepsCompleted ?? this.stepsCompleted,
+    itemsProcessed: itemsProcessed ?? this.itemsProcessed,
+    tasksCreated: tasksCreated ?? this.tasksCreated,
+    projectsReviewed: projectsReviewed ?? this.projectsReviewed,
+    tasksMoved: tasksMoved ?? this.tasksMoved,
+  );
+  ReviewSession copyWithCompanion(ReviewSessionsCompanion data) {
+    return ReviewSession(
+      id: data.id.present ? data.id.value : this.id,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      currentStep: data.currentStep.present
+          ? data.currentStep.value
+          : this.currentStep,
+      stepsCompleted: data.stepsCompleted.present
+          ? data.stepsCompleted.value
+          : this.stepsCompleted,
+      itemsProcessed: data.itemsProcessed.present
+          ? data.itemsProcessed.value
+          : this.itemsProcessed,
+      tasksCreated: data.tasksCreated.present
+          ? data.tasksCreated.value
+          : this.tasksCreated,
+      projectsReviewed: data.projectsReviewed.present
+          ? data.projectsReviewed.value
+          : this.projectsReviewed,
+      tasksMoved: data.tasksMoved.present
+          ? data.tasksMoved.value
+          : this.tasksMoved,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewSession(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('currentStep: $currentStep, ')
+          ..write('stepsCompleted: $stepsCompleted, ')
+          ..write('itemsProcessed: $itemsProcessed, ')
+          ..write('tasksCreated: $tasksCreated, ')
+          ..write('projectsReviewed: $projectsReviewed, ')
+          ..write('tasksMoved: $tasksMoved')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    startedAt,
+    completedAt,
+    currentStep,
+    stepsCompleted,
+    itemsProcessed,
+    tasksCreated,
+    projectsReviewed,
+    tasksMoved,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReviewSession &&
+          other.id == this.id &&
+          other.startedAt == this.startedAt &&
+          other.completedAt == this.completedAt &&
+          other.currentStep == this.currentStep &&
+          other.stepsCompleted == this.stepsCompleted &&
+          other.itemsProcessed == this.itemsProcessed &&
+          other.tasksCreated == this.tasksCreated &&
+          other.projectsReviewed == this.projectsReviewed &&
+          other.tasksMoved == this.tasksMoved);
+}
+
+class ReviewSessionsCompanion extends UpdateCompanion<ReviewSession> {
+  final Value<String> id;
+  final Value<DateTime> startedAt;
+  final Value<DateTime?> completedAt;
+  final Value<int> currentStep;
+  final Value<String> stepsCompleted;
+  final Value<int> itemsProcessed;
+  final Value<int> tasksCreated;
+  final Value<int> projectsReviewed;
+  final Value<int> tasksMoved;
+  final Value<int> rowid;
+  const ReviewSessionsCompanion({
+    this.id = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.currentStep = const Value.absent(),
+    this.stepsCompleted = const Value.absent(),
+    this.itemsProcessed = const Value.absent(),
+    this.tasksCreated = const Value.absent(),
+    this.projectsReviewed = const Value.absent(),
+    this.tasksMoved = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReviewSessionsCompanion.insert({
+    required String id,
+    required DateTime startedAt,
+    this.completedAt = const Value.absent(),
+    this.currentStep = const Value.absent(),
+    this.stepsCompleted = const Value.absent(),
+    this.itemsProcessed = const Value.absent(),
+    this.tasksCreated = const Value.absent(),
+    this.projectsReviewed = const Value.absent(),
+    this.tasksMoved = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       startedAt = Value(startedAt);
+  static Insertable<ReviewSession> custom({
+    Expression<String>? id,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? completedAt,
+    Expression<int>? currentStep,
+    Expression<String>? stepsCompleted,
+    Expression<int>? itemsProcessed,
+    Expression<int>? tasksCreated,
+    Expression<int>? projectsReviewed,
+    Expression<int>? tasksMoved,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (startedAt != null) 'started_at': startedAt,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (currentStep != null) 'current_step': currentStep,
+      if (stepsCompleted != null) 'steps_completed': stepsCompleted,
+      if (itemsProcessed != null) 'items_processed': itemsProcessed,
+      if (tasksCreated != null) 'tasks_created': tasksCreated,
+      if (projectsReviewed != null) 'projects_reviewed': projectsReviewed,
+      if (tasksMoved != null) 'tasks_moved': tasksMoved,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReviewSessionsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? startedAt,
+    Value<DateTime?>? completedAt,
+    Value<int>? currentStep,
+    Value<String>? stepsCompleted,
+    Value<int>? itemsProcessed,
+    Value<int>? tasksCreated,
+    Value<int>? projectsReviewed,
+    Value<int>? tasksMoved,
+    Value<int>? rowid,
+  }) {
+    return ReviewSessionsCompanion(
+      id: id ?? this.id,
+      startedAt: startedAt ?? this.startedAt,
+      completedAt: completedAt ?? this.completedAt,
+      currentStep: currentStep ?? this.currentStep,
+      stepsCompleted: stepsCompleted ?? this.stepsCompleted,
+      itemsProcessed: itemsProcessed ?? this.itemsProcessed,
+      tasksCreated: tasksCreated ?? this.tasksCreated,
+      projectsReviewed: projectsReviewed ?? this.projectsReviewed,
+      tasksMoved: tasksMoved ?? this.tasksMoved,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (currentStep.present) {
+      map['current_step'] = Variable<int>(currentStep.value);
+    }
+    if (stepsCompleted.present) {
+      map['steps_completed'] = Variable<String>(stepsCompleted.value);
+    }
+    if (itemsProcessed.present) {
+      map['items_processed'] = Variable<int>(itemsProcessed.value);
+    }
+    if (tasksCreated.present) {
+      map['tasks_created'] = Variable<int>(tasksCreated.value);
+    }
+    if (projectsReviewed.present) {
+      map['projects_reviewed'] = Variable<int>(projectsReviewed.value);
+    }
+    if (tasksMoved.present) {
+      map['tasks_moved'] = Variable<int>(tasksMoved.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('currentStep: $currentStep, ')
+          ..write('stepsCompleted: $stepsCompleted, ')
+          ..write('itemsProcessed: $itemsProcessed, ')
+          ..write('tasksCreated: $tasksCreated, ')
+          ..write('projectsReviewed: $projectsReviewed, ')
+          ..write('tasksMoved: $tasksMoved, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$TasksDatabase extends GeneratedDatabase {
   _$TasksDatabase(QueryExecutor e) : super(e);
   $TasksDatabaseManager get managers => $TasksDatabaseManager(this);
@@ -4996,6 +5594,7 @@ abstract class _$TasksDatabase extends GeneratedDatabase {
   late final $TagsTable tags = $TagsTable(this);
   late final $TaskTagsTable taskTags = $TaskTagsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $ReviewSessionsTable reviewSessions = $ReviewSessionsTable(this);
   late final TaskDao taskDao = TaskDao(this as TasksDatabase);
   late final SubtaskDao subtaskDao = SubtaskDao(this as TasksDatabase);
   late final ProjectDao projectDao = ProjectDao(this as TasksDatabase);
@@ -5004,6 +5603,7 @@ abstract class _$TasksDatabase extends GeneratedDatabase {
   late final TagDao tagDao = TagDao(this as TasksDatabase);
   late final SearchDao searchDao = SearchDao(this as TasksDatabase);
   late final SettingsDao settingsDao = SettingsDao(this as TasksDatabase);
+  late final ReviewDao reviewDao = ReviewDao(this as TasksDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5017,6 +5617,7 @@ abstract class _$TasksDatabase extends GeneratedDatabase {
     tags,
     taskTags,
     settings,
+    reviewSessions,
   ];
 }
 
@@ -8563,6 +9164,302 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
+typedef $$ReviewSessionsTableCreateCompanionBuilder =
+    ReviewSessionsCompanion Function({
+      required String id,
+      required DateTime startedAt,
+      Value<DateTime?> completedAt,
+      Value<int> currentStep,
+      Value<String> stepsCompleted,
+      Value<int> itemsProcessed,
+      Value<int> tasksCreated,
+      Value<int> projectsReviewed,
+      Value<int> tasksMoved,
+      Value<int> rowid,
+    });
+typedef $$ReviewSessionsTableUpdateCompanionBuilder =
+    ReviewSessionsCompanion Function({
+      Value<String> id,
+      Value<DateTime> startedAt,
+      Value<DateTime?> completedAt,
+      Value<int> currentStep,
+      Value<String> stepsCompleted,
+      Value<int> itemsProcessed,
+      Value<int> tasksCreated,
+      Value<int> projectsReviewed,
+      Value<int> tasksMoved,
+      Value<int> rowid,
+    });
+
+class $$ReviewSessionsTableFilterComposer
+    extends Composer<_$TasksDatabase, $ReviewSessionsTable> {
+  $$ReviewSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get currentStep => $composableBuilder(
+    column: $table.currentStep,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stepsCompleted => $composableBuilder(
+    column: $table.stepsCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get itemsProcessed => $composableBuilder(
+    column: $table.itemsProcessed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tasksCreated => $composableBuilder(
+    column: $table.tasksCreated,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get projectsReviewed => $composableBuilder(
+    column: $table.projectsReviewed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tasksMoved => $composableBuilder(
+    column: $table.tasksMoved,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReviewSessionsTableOrderingComposer
+    extends Composer<_$TasksDatabase, $ReviewSessionsTable> {
+  $$ReviewSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get currentStep => $composableBuilder(
+    column: $table.currentStep,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stepsCompleted => $composableBuilder(
+    column: $table.stepsCompleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get itemsProcessed => $composableBuilder(
+    column: $table.itemsProcessed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tasksCreated => $composableBuilder(
+    column: $table.tasksCreated,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get projectsReviewed => $composableBuilder(
+    column: $table.projectsReviewed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tasksMoved => $composableBuilder(
+    column: $table.tasksMoved,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReviewSessionsTableAnnotationComposer
+    extends Composer<_$TasksDatabase, $ReviewSessionsTable> {
+  $$ReviewSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get currentStep => $composableBuilder(
+    column: $table.currentStep,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stepsCompleted => $composableBuilder(
+    column: $table.stepsCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get itemsProcessed => $composableBuilder(
+    column: $table.itemsProcessed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get tasksCreated => $composableBuilder(
+    column: $table.tasksCreated,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get projectsReviewed => $composableBuilder(
+    column: $table.projectsReviewed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get tasksMoved => $composableBuilder(
+    column: $table.tasksMoved,
+    builder: (column) => column,
+  );
+}
+
+class $$ReviewSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$TasksDatabase,
+          $ReviewSessionsTable,
+          ReviewSession,
+          $$ReviewSessionsTableFilterComposer,
+          $$ReviewSessionsTableOrderingComposer,
+          $$ReviewSessionsTableAnnotationComposer,
+          $$ReviewSessionsTableCreateCompanionBuilder,
+          $$ReviewSessionsTableUpdateCompanionBuilder,
+          (
+            ReviewSession,
+            BaseReferences<
+              _$TasksDatabase,
+              $ReviewSessionsTable,
+              ReviewSession
+            >,
+          ),
+          ReviewSession,
+          PrefetchHooks Function()
+        > {
+  $$ReviewSessionsTableTableManager(
+    _$TasksDatabase db,
+    $ReviewSessionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReviewSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReviewSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReviewSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
+                Value<int> currentStep = const Value.absent(),
+                Value<String> stepsCompleted = const Value.absent(),
+                Value<int> itemsProcessed = const Value.absent(),
+                Value<int> tasksCreated = const Value.absent(),
+                Value<int> projectsReviewed = const Value.absent(),
+                Value<int> tasksMoved = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReviewSessionsCompanion(
+                id: id,
+                startedAt: startedAt,
+                completedAt: completedAt,
+                currentStep: currentStep,
+                stepsCompleted: stepsCompleted,
+                itemsProcessed: itemsProcessed,
+                tasksCreated: tasksCreated,
+                projectsReviewed: projectsReviewed,
+                tasksMoved: tasksMoved,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime startedAt,
+                Value<DateTime?> completedAt = const Value.absent(),
+                Value<int> currentStep = const Value.absent(),
+                Value<String> stepsCompleted = const Value.absent(),
+                Value<int> itemsProcessed = const Value.absent(),
+                Value<int> tasksCreated = const Value.absent(),
+                Value<int> projectsReviewed = const Value.absent(),
+                Value<int> tasksMoved = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReviewSessionsCompanion.insert(
+                id: id,
+                startedAt: startedAt,
+                completedAt: completedAt,
+                currentStep: currentStep,
+                stepsCompleted: stepsCompleted,
+                itemsProcessed: itemsProcessed,
+                tasksCreated: tasksCreated,
+                projectsReviewed: projectsReviewed,
+                tasksMoved: tasksMoved,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReviewSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$TasksDatabase,
+      $ReviewSessionsTable,
+      ReviewSession,
+      $$ReviewSessionsTableFilterComposer,
+      $$ReviewSessionsTableOrderingComposer,
+      $$ReviewSessionsTableAnnotationComposer,
+      $$ReviewSessionsTableCreateCompanionBuilder,
+      $$ReviewSessionsTableUpdateCompanionBuilder,
+      (
+        ReviewSession,
+        BaseReferences<_$TasksDatabase, $ReviewSessionsTable, ReviewSession>,
+      ),
+      ReviewSession,
+      PrefetchHooks Function()
+    >;
 
 class $TasksDatabaseManager {
   final _$TasksDatabase _db;
@@ -8582,4 +9479,6 @@ class $TasksDatabaseManager {
       $$TaskTagsTableTableManager(_db, _db.taskTags);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$ReviewSessionsTableTableManager get reviewSessions =>
+      $$ReviewSessionsTableTableManager(_db, _db.reviewSessions);
 }
