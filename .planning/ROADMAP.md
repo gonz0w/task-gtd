@@ -238,7 +238,13 @@ Plans:
   3. User can quick-capture a new task during any review step and return to the review without losing their place
   4. User can configure which day of the week to be reminded for review, and sees a badge/notification when review is due
   5. User can see project health indicators (has next action, stalled duration, recently active) in both the review wizard's project step and the regular project list view
-**Plans**: TBD
+**Plans**: 4 plans in 2 waves
+
+Plans:
+- [ ] 08-01-PLAN.md — Review data layer: ReviewSessions table, DAO, repository, state machine providers, review day setting
+- [ ] 08-02-PLAN.md — Project health indicators + review aggregate providers, health badges on project detail page
+- [ ] 08-03-PLAN.md — Review wizard UI: 5-step PageView with step indicator, keyboard navigation, quick capture, live data
+- [ ] 08-04-PLAN.md — Route registration, sidebar integration with due badge, review day setting in Settings, human verification
 
 #### Notes
 - Flagship feature of v1.1 — all underlying GTD views are already built, the review wraps them
@@ -284,5 +290,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 5. Polish + Platform Hardening | v1.0 | 3/4 | In Progress | - |
 | 6. Visual Foundation + Component Warmth | 5/5 | Complete   | 2026-03-07 | - |
 | 7. Transitions + Motion | v1.1 | 4/4 | Complete | 2026-03-07 |
-| 8. Weekly Review Core | v1.1 | 0/0 | Not started | - |
+| 8. Weekly Review Core | v1.1 | 0/4 | In Progress | - |
 | 9. Review Dashboard + Enhancements | v1.1 | 0/0 | Not started | - |
