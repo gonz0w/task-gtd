@@ -290,5 +290,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 5. Polish + Platform Hardening | v1.0 | 3/4 | In Progress | - |
 | 6. Visual Foundation + Component Warmth | 5/5 | Complete   | 2026-03-07 | - |
 | 7. Transitions + Motion | v1.1 | 4/4 | Complete | 2026-03-07 |
-| 8. Weekly Review Core | v1.1 | 2/4 | In Progress | - |
+| 8. Weekly Review Core | v1.1 | 3/4 | In Progress | - |
 | 9. Review Dashboard + Enhancements | v1.1 | 0/0 | Not started | - |

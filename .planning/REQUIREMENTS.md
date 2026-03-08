@@ -85,9 +85,9 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 
 ### Weekly Review
 
-- [ ] **REV-01**: User can start a guided weekly review wizard that walks through 5 GTD Reflect steps in sequence (empty inbox, review next actions, review projects, review waiting for, review someday/maybe) with a progress indicator
-- [ ] **REV-02**: User can navigate the review wizard entirely via keyboard (PgUp/PgDown between steps, Enter to mark complete, Escape to exit)
-- [ ] **REV-03**: User can quick-capture new tasks during any review step without leaving the review flow
+- [x] **REV-01**: User can start a guided weekly review wizard that walks through 5 GTD Reflect steps in sequence (empty inbox, review next actions, review projects, review waiting for, review someday/maybe) with a progress indicator
+- [x] **REV-02**: User can navigate the review wizard entirely via keyboard (PgUp/PgDown between steps, Enter to mark complete, Escape to exit)
+- [x] **REV-03**: User can quick-capture new tasks during any review step without leaving the review flow
 - [ ] **REV-04**: User can configure which day of the week to be reminded for review, and sees a badge/notification when review is due
 - [ ] **REV-05**: User can view a dashboard overview showing system health at a glance (inbox count, stale projects, overdue items, waiting-for age)
 - [ ] **REV-06**: User can see a review streak counter showing consecutive completed weekly reviews
@@ -233,9 +233,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status | Test Command |
 |-------------|-------|--------|--------------|
-| REV-01 | Phase 8 | In Progress | 08-01 (data layer), 08-03/08-04 (UI) |
-| REV-02 | Phase 8 | Pending | TBD |
-| REV-03 | Phase 8 | Pending | TBD |
+| REV-01 | Phase 8 | Complete | 08-01, 08-03 (2826949) |
+| REV-02 | Phase 8 | Complete | 08-03 (2826949) |
+| REV-03 | Phase 8 | Complete | 08-03 (2826949) |
 | REV-04 | Phase 8 | In Progress | 08-01 (settings), 08-04 (UI badge) |
 | REV-05 | Phase 9 | Pending | TBD |
 | REV-06 | Phase 9 | Pending | TBD |

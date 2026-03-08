@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 ## Current Position
 
 Phase: 8 of 9 (Weekly Review Core)
-Plan: 2 of 4 in current phase (08-02 complete)
-Status: In Progress
-Last activity: 2026-03-07 — 08-02 project health indicators complete
+Plan: 4 of 4 in current phase (08-04 Task 1 complete, Task 2 human-verify pending)
+Status: Checkpoint — awaiting human verification
+Last activity: 2026-03-07 — 08-04 app integration wiring complete
 
-Progress: [████████████████████████████████████████████████████████████████████████████████████████████░░░░░░░░░░] 91%
+Progress: [██████████████████████████████████████████████████████████████████████████████████████████████████░░░░] 97%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 31
+- Total plans completed: 32
 - Average duration: 10 min
-- Total execution time: 4.71 hours
+- Total execution time: 4.83 hours
 
 **By Phase:**
 
@@ -34,11 +34,11 @@ Progress: [███████████████████████
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
 | 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
 | 07-transitions-motion | 4/4 | 26 min | 7 min |
-| 08-weekly-review-core | 2/4 | 11 min | 6 min |
+| 08-weekly-review-core | 3/4 | 18 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 08-02 (5 min), 08-01 (6 min), 07-04 (8 min), 07-03 (7 min), 07-02 (8 min)
-- Trend: steady at ~6 min/plan
+- Last 5 plans: 08-03 (7 min), 08-02 (5 min), 08-01 (6 min), 07-04 (8 min), 07-03 (7 min)
+- Trend: steady at ~7 min/plan
 
 *Updated after each plan completion*
 
@@ -196,6 +196,10 @@ Recent decisions affecting current work:
 - [08-02]: Healthy status hidden on project detail page for clean look (only stalled/needs_action shown)
 - [08-02]: ReviewAggregateData in separate domain file for clean Freezed model separation
 - [08-02]: ReviewAggregates uses keepAlive Notifier pattern for persistent review data
+- [08-03]: AnimatedSwitcher+FadeThroughTransition over PageView for step transitions — simpler widget tree
+- [08-03]: Focus+onKeyEvent over KeyboardListener for keyboard handling with Riverpod ref
+- [08-03]: somedayTasksProvider (section_providers) for someday step — matches WaitingForPage pattern
+- [08-03]: Go to Clarify button navigates to /clarify route rather than embedding ClarifyPage inline
 
 ### Pending Todos
 
@@ -218,5 +222,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 08-02-PLAN.md (project health indicators)
-Resume file: .planning/phases/08-weekly-review-core/08-03-PLAN.md
+Stopped at: Completed 08-03-PLAN.md (review wizard UI)
+Resume file: .planning/phases/08-weekly-review-core/08-04-PLAN.md
