@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
-import 'package:task_gtd/features/tasks/domain/energy_level.dart';
+import 'package:task_gtd/features/focus/domain/task_suggestion_engine.dart';
+import 'package:task_gtd/features/focus/presentation/providers/focus_session_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
@@ -74,6 +77,7 @@ class TaskRow extends ConsumerStatefulWidget {
 class _TaskRowState extends ConsumerState<TaskRow>
     with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
+  bool _isHovered = false;
 
   /// Controls the completion animation sequence.
   late final AnimationController _completionController;
@@ -255,12 +259,31 @@ class _TaskRowState extends ConsumerState<TaskRow>
     );
   }
 
+  /// Starts a focus session from this task, bypassing the wizard.
+  ///
+  /// Per CONTEXT.md: "Focus on this" auto-sets duration from task's time
+  /// estimate and uses task's energy level.
+  void _startFocusOnThisTask() {
+    final task = widget.task;
+    ref.read(focusSessionProvider.notifier).start(
+          durationMinutes: task.estimatedMinutes ?? 25,
+          energyLevel: task.energyLevel ?? defaultEnergyForTimeOfDay(),
+          initialTaskId: task.id,
+          initialTaskTitle: task.title,
+          initialEstimatedMinutes: task.estimatedMinutes,
+        );
+    context.go('/focus');
+  }
+
   Widget _buildDismissibleRow(
     ThemeData theme,
     bool isChecked,
     bool hasStrikethrough,
   ) {
-    return Dismissible(
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: Dismissible(
       key: ValueKey('dismiss-${widget.task.id}'),
       direction: DismissDirection.endToStart,
       onDismissed: widget.onDismissed != null
@@ -407,10 +430,30 @@ class _TaskRowState extends ConsumerState<TaskRow>
                   ),
                 ),
 
-                // ── Trailing: Eisenhower + recurrence + subtask badge + due date ────
+                // ── Trailing: Focus-on-this + Eisenhower + recurrence + subtask badge + due date ────
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // "Focus on this" hover-reveal icon
+                    if (_isHovered)
+                      Tooltip(
+                        message: 'Focus on this task',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(Spacing.xs),
+                          onTap: _startFocusOnThisTask,
+                          child: const Padding(
+                            padding: EdgeInsets.all(2),
+                            child: Icon(
+                              Icons.center_focus_strong,
+                              size: 18,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_isHovered)
+                      const SizedBox(width: Spacing.xs + 2),
+
                     // Eisenhower quadrant icon (cycles on tap)
                     _EisenhowerInlineIcon(
                       task: widget.task,
@@ -482,6 +525,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
         ),
         ),
       ),
+    ),
     );
   }
 
@@ -528,6 +572,16 @@ class _TaskRowState extends ConsumerState<TaskRow>
             });
           },
         ),
+        const PopupMenuItem<String>(
+          value: 'focus',
+          child: Row(
+            children: [
+              Icon(Icons.center_focus_strong, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Text('Focus on this'),
+            ],
+          ),
+        ),
         const PopupMenuDivider(),
         const PopupMenuItem<String>(
           value: 'delete',
@@ -545,6 +599,8 @@ class _TaskRowState extends ConsumerState<TaskRow>
       switch (value) {
         case 'edit':
           widget.onTap?.call();
+        case 'focus':
+          _startFocusOnThisTask();
         case 'delete':
           widget.onDismissed?.call();
         default:
