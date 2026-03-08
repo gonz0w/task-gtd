@@ -297,7 +297,7 @@ Plans:
 - [x] 11-01-PLAN.md — Filter state layer + settings persistence (SettingsKeys, SettingsRepository, providers, engage filter notifiers, filtered task providers)
 - [x] 11-02-PLAN.md — EngageFilterBar widget (energy chips, time slider, include-unset toggles, counter, reset, responsive collapse)
 - [x] 11-03-PLAN.md — View integration (Context View + Next Actions wiring, filtered providers, stagger animation reset)
-- [ ] 11-04-PLAN.md — Filter animations + filtered empty state (cross-fade transitions, smart suggestions, Show All button)
+- [x] 11-04-PLAN.md — Filter animations + filtered empty state (cross-fade transitions, smart suggestions, Show All button)
 
 #### Notes
 - This IS the v1.2 value proposition — context × energy × time × Eisenhower sort is GTD done right; no major competitor does this
@@ -400,7 +400,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 8. Weekly Review Core | v1.1 | 4/4 | Complete | 2026-03-07 |
 | 9. Review Dashboard + Enhancements | v1.1 | 2/2 | Complete | 2026-03-08 |
 | 10. Data Foundation | v1.2 | 4/4 | Complete | 2026-03-08 |
-| 11. Energy & Time Filtering | v1.2 | 1/4 | In Progress | - |
+| 11. Energy & Time Filtering | v1.2 | 4/4 | Complete | 2026-03-08 |
 | 12. Habit Tracking | v1.2 | 0/? | Not started | - |
 | 13. Focus Mode | v1.2 | 0/? | Not started | - |
 | 14. Settings Consolidation | v1.2 | 0/? | Not started | - |

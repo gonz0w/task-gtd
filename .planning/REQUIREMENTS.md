@@ -319,12 +319,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|--------------|
 | ENR-01 | Phase 10 | Complete (10-03) | TBD |
 | ENR-02 | Phase 10 | Complete (10-03) | TBD |
-| ENR-03 | Phase 11 | Complete (11-03: page integration) | TBD |
+| ENR-03 | Phase 11 | Complete (11-03/04: page integration + filter animations) | 11-04: dd5251f |
 | ENR-04 | Phase 10 | Complete (10-04) | TBD |
-| ENR-05 | Phase 11 | Complete (11-03: page integration) | TBD |
+| ENR-05 | Phase 11 | Complete (11-03/04: page integration + filter animations) | 11-04: dd5251f |
 | TIM-01 | Phase 10 | Complete (10-03) | TBD |
 | TIM-02 | Phase 10 | Complete (10-03) | TBD |
-| TIM-03 | Phase 11 | Complete (11-03: page integration) | TBD |
+| TIM-03 | Phase 11 | Complete (11-03/04: page integration + filter animations) | 11-04: dd5251f |
 | TIM-04 | Phase 10 | Complete | TBD |
 | HAB-01 | Phase 12 | Pending | TBD |
 | HAB-02 | Phase 12 | Pending | TBD |

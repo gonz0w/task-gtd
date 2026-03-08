@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 
 ## Current Position
 
-Phase: 11 of 15 (Energy & Time Filtering)
-Plan: 3 of 4 in current phase
-Status: Executing Phase 11 — Plan 03 complete
-Last activity: 2026-03-08 — Completed 11-03 (Filter bar page integration)
+Phase: 11 of 15 (Energy & Time Filtering) — COMPLETE
+Plan: 4 of 4 in current phase
+Status: Phase 11 complete — ready for Phase 12
+Last activity: 2026-03-08 — Completed 11-04 (Filter animations + filtered empty state)
 
-Progress: [████████████████░░░░] 81% (42/~52 estimated plans)
+Progress: [█████████████████░░░] 83% (43/~52 estimated plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 42
+- Total plans completed: 43
 - Average duration: 8 min
-- Total execution time: 5.7 hours
+- Total execution time: 5.8 hours
 
 **By Phase:**
 
@@ -37,11 +37,11 @@ Progress: [████████████████░░░░] 81% (42
 | 08-weekly-review-core | 4/4 | 25 min | 6 min |
 | 09-review-dashboard-enhancements | 2/2 | 8 min | 4 min |
 | 10-data-foundation | 4/4 | 16 min | 4 min |
-| 11-energy-time-filtering | 3/4 | 15 min | 5 min |
+| 11-energy-time-filtering | 4/4 | 19 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 11-03 (4 min), 11-02 (2 min), 11-01 (9 min), 10-04 (3 min), 10-03 (3 min)
-- Trend: 4 min for 11-03 (wiring two pages to filtered providers + filter bar)
+- Last 5 plans: 11-04 (4 min), 11-03 (4 min), 11-02 (2 min), 11-01 (9 min), 10-04 (3 min)
+- Trend: 4 min for 11-04 (3 new widgets + page integration)
 
 *Updated after each plan completion*
 
@@ -74,6 +74,9 @@ Recent decisions affecting current work:
 - [11-02]: FittedBox for compact switch scaling — respects layout constraints better than Transform.scale
 - [11-03]: Always use filteredNextActionTasksProvider in Next Actions (not conditional on context selection) — ensures energy/time filters apply even when no contexts selected
 - [11-03]: Used asData?.value.length (not ?.value?.length) — when asData is non-null, value is guaranteed non-null
+- [11-04]: FilterTransitionWrapper wraps the ListView (not individual rows) — content-level cross-fade for smoother transitions
+- [11-04]: Smart suggestions sort by revealed task count descending — highest impact suggestion shown first
+- [11-04]: Watch unfiltered task list (contextTasksProvider/nextActionTasksProvider) only for empty state path — acceptable perf tradeoff
 
 ### Pending Todos
 
@@ -97,5 +100,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 11-03-PLAN.md — ready for 11-04
-Resume file: .planning/phases/11-energy-time-filtering/11-03-SUMMARY.md
+Stopped at: Completed 11-04-PLAN.md — Phase 11 complete, ready for Phase 12
+Resume file: .planning/phases/11-energy-time-filtering/11-04-SUMMARY.md
