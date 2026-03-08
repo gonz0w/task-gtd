@@ -408,7 +408,7 @@ final class HabitMutationsProvider
   HabitMutations create() => HabitMutations();
 }
 
-String _$habitMutationsHash() => r'52cdcbebdb474e432d51fe35ac9444e8c7ada871';
+String _$habitMutationsHash() => r'697f1140ff9db09a5c479a844e9ad436d78dc5d7';
 
 /// Notifier for habit mutation operations.
 ///

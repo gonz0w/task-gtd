@@ -11,6 +11,7 @@ import 'package:task_gtd/core/sync/sync_directory.dart';
 import 'package:task_gtd/core/sync/sync_lifecycle.dart';
 import 'package:task_gtd/core/sync/sync_orchestrator.dart';
 import 'package:task_gtd/core/sync/sync_state.dart';
+import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 
 part 'sync_providers.g.dart';
 
@@ -101,12 +102,17 @@ Stream<SyncStatus> syncStatus(Ref ref) {
   return controller.stream;
 }
 
-/// Whether sync is enabled (sync directory exists and is accessible).
+/// Whether sync is enabled.
 ///
-/// Returns false if sync is not configured (e.g., no iCloud Drive on
-/// macOS, no sync folder on Linux).
+/// Uses the settings store as single source of truth. If settings say
+/// enabled, also verifies the sync directory still exists. Returns false
+/// if sync is not configured or directory is inaccessible.
 @riverpod
 Future<bool> syncEnabled(Ref ref) async {
+  final repo = ref.watch(settingsRepositoryProvider);
+  final settingEnabled = await repo.getSyncEnabled();
+  if (!settingEnabled) return false;
+  // If setting says enabled, verify directory still exists
   final syncDir = ref.watch(syncDirectoryProvider);
   try {
     return await syncDir.exists();
