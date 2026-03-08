@@ -9,10 +9,10 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 
 ## Current Position
 
-Phase: 7 of 9 (Transitions + Motion)
-Plan: 4 of 4 in current phase (Task 1 complete, Task 2 checkpoint pending)
-Status: Checkpoint — awaiting human verification
-Last activity: 2026-03-07 — Completed 07-04 Task 1 (scroll physics, focus indicators, reduce-motion)
+Phase: 7 of 9 (Transitions + Motion) -- COMPLETE
+Plan: 4 of 4 in current phase (all complete, human-verified)
+Status: Complete
+Last activity: 2026-03-07 — Phase 7 approved after visual verification
 
 Progress: [████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 16%
 
@@ -210,5 +210,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: 07-04-PLAN.md Task 1 complete — checkpoint:human-verify pending (Task 2)
-Resume file: .planning/phases/07-transitions-motion/07-04-PLAN.md (Task 2 checkpoint)
+Stopped at: Phase 7 complete — ready for Phase 8
+Resume file: .planning/phases/08-*/08-CONTEXT.md (next phase)
