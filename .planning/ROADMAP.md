@@ -265,7 +265,7 @@ Plans:
   2. User can assign a time estimate to any task via preset chips (5m, 15m, 30m, 1h, 2h) or custom input, including during task creation
   3. User can see energy level indicators and time estimate badges on task rows at a glance without opening the detail panel
   4. A device on the previous schema version can sync with a device on the new schema version without data loss or sync failure (CRDT cross-version hardening)
-**Plans**: 4 plans in 2 waves
+**Plans**: 2/4 plans executed
 
 Plans:
 - [x] 10-01-PLAN.md — Schema v7 migration (energyLevel + estimatedMinutes), EnergyLevel enum, TaskModel, repository, provider mutations
@@ -393,7 +393,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Transitions + Motion | v1.1 | 4/4 | Complete | 2026-03-07 |
 | 8. Weekly Review Core | v1.1 | 4/4 | Complete | 2026-03-07 |
 | 9. Review Dashboard + Enhancements | v1.1 | 2/2 | Complete | 2026-03-08 |
-| 10. Data Foundation | v1.2 | 0/4 | Planned | - |
+| 10. Data Foundation | 2/4 | In Progress|  | - |
 | 11. Energy & Time Filtering | v1.2 | 0/? | Not started | - |
 | 12. Habit Tracking | v1.2 | 0/? | Not started | - |
 | 13. Focus Mode | v1.2 | 0/? | Not started | - |
