@@ -273,6 +273,72 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
     return taskMap.values.toList();
   }
 
+  /// Watches tasks due today (dueDate is today).
+  ///
+  /// Returns non-deleted, non-completed tasks where dueDate falls within
+  /// today's date range, not deferred (deferDate is null or <= now).
+  /// Ordered by eisenhowerQuadrant ASC, sortOrder ASC.
+  Stream<List<TaskWithSubtaskCounts>> watchTodayTasks() {
+    final now = DateTime.now();
+    final startOfToday = DateTime(now.year, now.month, now.day);
+    final startOfTomorrow = startOfToday.add(const Duration(days: 1));
+
+    final query = select(tasks).join([
+      leftOuterJoin(
+        subtasks,
+        subtasks.taskId.equalsExp(tasks.id) &
+            subtasks.isDeleted.equals(false),
+      ),
+    ])
+      ..where(tasks.isDeleted.equals(false))
+      ..where(tasks.isCompleted.equals(false))
+      ..where(tasks.dueDate.isBiggerOrEqualValue(startOfToday))
+      ..where(tasks.dueDate.isSmallerThanValue(startOfTomorrow))
+      ..where(
+        tasks.deferDate.isNull() |
+            tasks.deferDate.isSmallerOrEqualValue(now),
+      )
+      ..orderBy([
+        OrderingTerm.asc(tasks.eisenhowerQuadrant),
+        OrderingTerm.asc(tasks.sortOrder),
+      ]);
+
+    return query.watch().map(_mapRowsToTaskWithSubtaskCounts);
+  }
+
+  /// Watches tasks with future due dates (upcoming).
+  ///
+  /// Returns non-deleted, non-completed tasks where dueDate is after today,
+  /// not deferred (deferDate is null or <= now).
+  /// Ordered by dueDate ASC (soonest first), then eisenhowerQuadrant ASC.
+  Stream<List<TaskWithSubtaskCounts>> watchUpcomingTasks() {
+    final now = DateTime.now();
+    final startOfTomorrow = DateTime(now.year, now.month, now.day)
+        .add(const Duration(days: 1));
+
+    final query = select(tasks).join([
+      leftOuterJoin(
+        subtasks,
+        subtasks.taskId.equalsExp(tasks.id) &
+            subtasks.isDeleted.equals(false),
+      ),
+    ])
+      ..where(tasks.isDeleted.equals(false))
+      ..where(tasks.isCompleted.equals(false))
+      ..where(tasks.dueDate.isNotNull())
+      ..where(tasks.dueDate.isBiggerOrEqualValue(startOfTomorrow))
+      ..where(
+        tasks.deferDate.isNull() |
+            tasks.deferDate.isSmallerOrEqualValue(now),
+      )
+      ..orderBy([
+        OrderingTerm.asc(tasks.dueDate),
+        OrderingTerm.asc(tasks.eisenhowerQuadrant),
+      ]);
+
+    return query.watch().map(_mapRowsToTaskWithSubtaskCounts);
+  }
+
   /// Watches tasks that became available within the last 24 hours.
   ///
   /// Returns tasks where deferDate is NOT null, deferDate <= now,
