@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 6: Visual Foundation + Component Warmth** - Warm color palette, rounded corners, soft shadows, spacing grid, and typography consistency across all views (completed 2026-03-07)
 - [ ] **Phase 7: Transitions + Motion** - Page transitions, task completion animations, list stagger effects, celebration effects, and remaining visual consistency
-- [~] **Phase 8: Weekly Review Core** - Guided 5-step review wizard with keyboard navigation, quick capture, scheduling, and project health indicators (human-verify pending)
+- [x] **Phase 8: Weekly Review Core** - Guided 5-step review wizard with keyboard navigation, quick capture, scheduling, and project health indicators (completed 2026-03-07)
 - [ ] **Phase 9: Review Dashboard + Enhancements** - Dashboard overview with system health metrics, review streak tracking, and post-review summary
 
 ## Phase Details
@@ -244,7 +244,7 @@ Plans:
 - [x] 08-01-PLAN.md — Review data layer: ReviewSessions table, DAO, repository, state machine providers, review day setting
 - [x] 08-02-PLAN.md — Project health indicators + review aggregate providers, health badges on project detail page
 - [x] 08-03-PLAN.md — Review wizard UI: 5-step PageView with step indicator, keyboard navigation, quick capture, live data
-- [~] 08-04-PLAN.md — Route registration, sidebar integration with due badge, review day setting in Settings (Task 1 done, Task 2 human-verify pending)
+- [x] 08-04-PLAN.md — Route registration, sidebar integration with due badge, review day setting in Settings
 
 #### Notes
 - Flagship feature of v1.1 — all underlying GTD views are already built, the review wraps them
@@ -265,7 +265,11 @@ Plans:
   1. User can view a dashboard overview showing system health at a glance — inbox count, stale projects, overdue items, and waiting-for age — without starting a full review
   2. User can see a review streak counter showing consecutive completed weekly reviews, encouraging the habit
   3. User sees a summary after completing a review showing actions taken during the review session — items processed, projects marked, tasks promoted/deferred
-**Plans**: TBD
+**Plans**: 2 plans in 2 waves
+
+Plans:
+- [ ] 09-01-PLAN.md — Streak computation, duration getter, dashboard data providers
+- [ ] 09-02-PLAN.md — Dashboard page UI, route + sidebar integration, enhanced post-review completion view
 
 #### Notes
 - Dashboard reuses project health data computed in Phase 8 (REV-08) — build wizard first, dashboard second
@@ -290,5 +294,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 5. Polish + Platform Hardening | v1.0 | 3/4 | In Progress | - |
 | 6. Visual Foundation + Component Warmth | 5/5 | Complete   | 2026-03-07 | - |
 | 7. Transitions + Motion | v1.1 | 4/4 | Complete | 2026-03-07 |
-| 8. Weekly Review Core | v1.1 | 3/4 | In Progress | - |
-| 9. Review Dashboard + Enhancements | v1.1 | 0/0 | Not started | - |
+| 8. Weekly Review Core | v1.1 | 4/4 | Complete | 2026-03-07 |
+| 9. Review Dashboard + Enhancements | v1.1 | 0/2 | Planned | - |
