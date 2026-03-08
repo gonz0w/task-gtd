@@ -5,16 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-03-07)
 
 **Core value:** Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
-**Current focus:** Milestone v1.1 — Weekly Review + Visual Polish
+**Current focus:** Milestone v1.2 — Daily Driver
 
 ## Current Position
 
-Phase: 9 of 9 (Review Dashboard + Enhancements) — COMPLETE ✅
-Plan: 2 of 2 complete
-Status: 09-02 complete — dashboard page, routing, sidebar, completion view
-Last activity: 2026-03-08 — Completed quick task 4: Fix scheduled tasks view showing empty list
-
-Progress: [████████████████████████████████████████████████████████████████████████████████████████████████████] 100%
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-03-08 — Milestone v1.2 started
 
 ## Performance Metrics
 
