@@ -45,6 +45,12 @@ abstract class TaskModel with _$TaskModel {
     /// q4 (Drop). Defaults to Q2.
     @Default('q2') String eisenhowerQuadrant,
 
+    /// Energy level required: 'high', 'medium', 'low'. Null = unset.
+    String? energyLevel,
+
+    /// Estimated time in minutes. Null = unset.
+    int? estimatedMinutes,
+
     /// Subtask summary (computed, not stored on task row).
     @Default(0) int subtaskCount,
 
