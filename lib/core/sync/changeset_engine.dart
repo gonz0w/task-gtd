@@ -285,6 +285,11 @@ class ChangesetEngine {
       return _columnCache[tableName]!;
     }
 
+    // Validate table name against known whitelist to prevent SQL injection.
+    if (!_tableOrder.contains(tableName)) {
+      throw ArgumentError('Unknown table name: $tableName');
+    }
+
     final results = await _db
         .customSelect('PRAGMA table_info($tableName)')
         .get();

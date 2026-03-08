@@ -278,6 +278,11 @@ class TaskDao extends DatabaseAccessor<TasksDatabase> with _$TaskDaoMixin {
   /// Returns non-deleted, non-completed tasks where dueDate falls within
   /// today's date range, not deferred (deferDate is null or <= now).
   /// Ordered by eisenhowerQuadrant ASC, sortOrder ASC.
+  ///
+  /// Note: Date boundaries are captured when the stream is created. If the
+  /// app stays open past midnight, boundaries become stale until any table
+  /// write triggers a re-query (which reuses the same boundaries). The
+  /// provider layer should invalidate on app resume to handle this edge case.
   Stream<List<TaskWithSubtaskCounts>> watchTodayTasks() {
     final now = DateTime.now();
     final startOfToday = DateTime(now.year, now.month, now.day);

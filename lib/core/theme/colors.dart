@@ -190,7 +190,7 @@ abstract final class AppColors {
   static const Color shadowTint = Color(0x0D8B7355);
 
   /// Warm shadow tint for dark mode (brown at ~8% opacity).
-  static const Color darkShadowTint = Color(0x14000000);
+  static const Color darkShadowTint = Color(0x148B7355);
 
   // ── Helpers ──────────────────────────────────────────────────
 

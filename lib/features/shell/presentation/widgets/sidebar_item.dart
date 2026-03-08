@@ -73,8 +73,12 @@ class _SidebarItemState extends State<SidebarItem> {
         child: MouseRegion(
           onEnter: (_) => setState(() => _isHovered = true),
           onExit: (_) => setState(() => _isHovered = false),
-          child: GestureDetector(
+          child: InkWell(
             onTap: widget.isDisabled ? null : widget.onTap,
+            borderRadius: BorderRadius.circular(Spacing.sm),
+            hoverColor: Colors.transparent, // handled by AnimatedContainer
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 // During the first layout frame on some window managers,
@@ -141,7 +145,7 @@ class _SidebarItemState extends State<SidebarItem> {
                     if (widget.count > 0)
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: Spacing.xs + 2,
+                          horizontal: Spacing.sm,
                           vertical: 2,
                         ),
                         child: Text(

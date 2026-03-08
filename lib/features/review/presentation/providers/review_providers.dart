@@ -87,17 +87,18 @@ class ReviewSession extends _$ReviewSession {
   }
 }
 
-/// Watches whether a weekly review is currently due.
+/// Returns whether a weekly review is currently due.
 ///
 /// Combines the user's preferred review day from settings with
-/// the last completed session date. Emits `true` if the preferred
-/// day has passed since the last completed review.
+/// the last completed session date. Re-evaluates when the active
+/// review session or review day setting changes.
 @riverpod
-Stream<bool> isReviewDue(Ref ref) async* {
+Future<bool> isReviewDue(Ref ref) async {
+  // Re-watch activeReview so this invalidates when a review completes.
+  ref.watch(activeReviewProvider);
   final repo = ref.watch(reviewRepositoryProvider);
   final reviewDay = await ref.watch(reviewDayProvider.future);
-  final isDue = await repo.isReviewDue(reviewDay);
-  yield isDue;
+  return repo.isReviewDue(reviewDay);
 }
 
 /// Watches the user's preferred review day from settings.

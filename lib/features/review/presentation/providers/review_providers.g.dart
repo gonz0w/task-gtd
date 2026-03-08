@@ -128,29 +128,29 @@ abstract class _$ReviewSession extends $AsyncNotifier<void> {
   }
 }
 
-/// Watches whether a weekly review is currently due.
+/// Returns whether a weekly review is currently due.
 ///
 /// Combines the user's preferred review day from settings with
-/// the last completed session date. Emits `true` if the preferred
-/// day has passed since the last completed review.
+/// the last completed session date. Re-evaluates when the active
+/// review session or review day setting changes.
 
 @ProviderFor(isReviewDue)
 final isReviewDueProvider = IsReviewDueProvider._();
 
-/// Watches whether a weekly review is currently due.
+/// Returns whether a weekly review is currently due.
 ///
 /// Combines the user's preferred review day from settings with
-/// the last completed session date. Emits `true` if the preferred
-/// day has passed since the last completed review.
+/// the last completed session date. Re-evaluates when the active
+/// review session or review day setting changes.
 
 final class IsReviewDueProvider
-    extends $FunctionalProvider<AsyncValue<bool>, bool, Stream<bool>>
-    with $FutureModifier<bool>, $StreamProvider<bool> {
-  /// Watches whether a weekly review is currently due.
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// Returns whether a weekly review is currently due.
   ///
   /// Combines the user's preferred review day from settings with
-  /// the last completed session date. Emits `true` if the preferred
-  /// day has passed since the last completed review.
+  /// the last completed session date. Re-evaluates when the active
+  /// review session or review day setting changes.
   IsReviewDueProvider._()
     : super(
         from: null,
@@ -167,16 +167,16 @@ final class IsReviewDueProvider
 
   @$internal
   @override
-  $StreamProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $StreamProviderElement(pointer);
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
-  Stream<bool> create(Ref ref) {
+  FutureOr<bool> create(Ref ref) {
     return isReviewDue(ref);
   }
 }
 
-String _$isReviewDueHash() => r'9d261ee04865338e4ce759e086fa4ce53a5bc433';
+String _$isReviewDueHash() => r'632e0a7e71564a6f76fe559fa5a6dea9a6c2e76d';
 
 /// Watches the user's preferred review day from settings.
 

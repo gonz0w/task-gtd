@@ -1,15 +1,16 @@
-import 'dart:io' show Platform;
-
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 /// Returns platform-appropriate scroll physics.
 ///
 /// macOS: [BouncingScrollPhysics] (iOS-like bounce at edges)
-/// Linux: [ClampingScrollPhysics] (Android-like hard stop at edges)
+/// Linux/other: [ClampingScrollPhysics] (Android-like hard stop at edges)
 ///
+/// Uses [defaultTargetPlatform] instead of dart:io [Platform] to avoid
+/// breaking web compilation if the app is ever compiled for web.
 /// Applied globally via [AppScrollBehavior] on [MaterialApp.router].
 ScrollPhysics get platformScrollPhysics =>
-    Platform.isMacOS
+    defaultTargetPlatform == TargetPlatform.macOS
         ? const BouncingScrollPhysics()
         : const ClampingScrollPhysics();
 

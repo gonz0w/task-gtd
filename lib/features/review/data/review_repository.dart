@@ -73,6 +73,9 @@ class ReviewRepository {
   }
 
   /// Increments the items processed counter.
+  ///
+  /// Note: Uses read-modify-write pattern. Safe in single-user desktop
+  /// context. If concurrent writes become possible, wrap in a transaction.
   Future<void> incrementItemsProcessed(String sessionId) async {
     final session = await _dao.getSession(sessionId);
     if (session == null) return;

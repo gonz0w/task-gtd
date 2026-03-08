@@ -173,6 +173,10 @@ class _CompleteButtonState extends State<_CompleteButton> {
   void _handlePress() {
     setState(() => _justCompleted = true);
     widget.onPressed();
+    // Reset after animation so the button reappears if the step is revisited.
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _justCompleted = false);
+    });
   }
 
   @override

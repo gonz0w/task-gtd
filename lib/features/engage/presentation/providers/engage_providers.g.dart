@@ -338,7 +338,7 @@ final class FilteredNextActionTasksProvider
 }
 
 String _$filteredNextActionTasksHash() =>
-    r'4e709a3dd776b6a6efcd2356433c948e850e6d58';
+    r'33e28dc74a7881c2ebb12daac874e8f8579eb81f';
 
 /// Provides a filtered stream of next-action tasks by context, energy, and time.
 ///
@@ -920,7 +920,7 @@ final class FilteredContextTasksProvider
 }
 
 String _$filteredContextTasksHash() =>
-    r'7409fb7b84ba04bb2b64e3664840773815611d1a';
+    r'4e9afd41f59df74b60ed729aebb03603af4d23ea';
 
 /// Provides a filtered stream of tasks for a specific context,
 /// with energy + time filtering applied client-side.

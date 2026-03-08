@@ -28,7 +28,7 @@ class ReviewStepIndicator extends StatelessWidget {
   /// Set of step indices that have been completed.
   final Set<int> completedSteps;
 
-  /// Callback when a completed or current step circle is tapped.
+  /// Callback when a completed, current, or next step circle is tapped.
   final ValueChanged<int>? onStepTapped;
 
   /// Short titles for each step.

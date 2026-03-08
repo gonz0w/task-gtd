@@ -64,7 +64,6 @@ Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Eng
 - AI features (smart capture, task breakdown, review assistant) — deferred to v2.0
 - VectorDB / semantic search — deferred to v2.0
 - MCP agent integration — deferred to v2.0
-- Energy levels / time estimates — deferred to future milestone
 - In-app conflict resolution UI — auto-resolution only in v1.x
 
 ## Context

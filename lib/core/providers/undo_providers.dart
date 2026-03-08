@@ -46,8 +46,10 @@ void showUndoSnackBar(String description, UndoService undoService) {
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       elevation: 2,
-      // Sit above the InlineAddTask bar (~52px) with breathing room
-      margin: const EdgeInsets.only(left: 280, right: 16, bottom: 64),
+      // Sit above the InlineAddTask bar (~52px) with breathing room.
+      // Use symmetric horizontal margins so the snackbar stays on-screen
+      // regardless of window width or sidebar state.
+      margin: const EdgeInsets.symmetric(horizontal: 16).copyWith(bottom: 64),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       dismissDirection: DismissDirection.horizontal,
     ),
