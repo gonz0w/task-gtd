@@ -139,13 +139,11 @@ class _TaskRowState extends ConsumerState<TaskRow>
     _completionController
       ..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
-          // Animation done — fire the actual completion callback
+          // Animation done — fire the actual completion callback.
+          // Do NOT reset the controller or clear animation state here.
+          // The row stays off-screen (slid to the right) until the
+          // stream update removes this widget from the list.
           widget.onToggleComplete(true);
-          setState(() {
-            _isAnimatingCompletion = false;
-            _showStrikethrough = false;
-          });
-          _completionController.reset();
         }
       })
       // Show strikethrough after a short delay into the animation

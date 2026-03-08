@@ -35,7 +35,7 @@ class ClarifyMutations extends _$ClarifyMutations {
     final repo = ref.read(taskRepositoryProvider);
     final taskStream = repo.watchTaskById(taskId);
     final task = await taskStream.first;
-    if (task == null) return null;
+    if (task == null || !ref.mounted) return null;
 
     final undoSvc = ref.read(undoServiceProvider);
     final undoAction = ClarifyRouteUndo(
@@ -63,7 +63,7 @@ class ClarifyMutations extends _$ClarifyMutations {
   /// Sets status='next_action' and assigns the context.
   Future<void> routeToNextAction(String taskId, String contextId) async {
     final task = await _captureAndRecord(taskId);
-    if (task == null) return;
+    if (task == null || !ref.mounted) return;
 
     final repo = ref.read(taskRepositoryProvider);
     await repo.updateTask(
@@ -72,6 +72,7 @@ class ClarifyMutations extends _$ClarifyMutations {
         contextId: contextId,
       ),
     );
+    if (!ref.mounted) return;
     _showUndoSnackBar("Routed '${task.title}' to Next Action");
   }
 
@@ -84,7 +85,7 @@ class ClarifyMutations extends _$ClarifyMutations {
     String contextId,
   ) async {
     final task = await _captureAndRecord(taskId);
-    if (task == null) return;
+    if (task == null || !ref.mounted) return;
 
     final repo = ref.read(taskRepositoryProvider);
     await repo.updateTask(
@@ -94,6 +95,7 @@ class ClarifyMutations extends _$ClarifyMutations {
         contextId: contextId,
       ),
     );
+    if (!ref.mounted) return;
     _showUndoSnackBar("Routed '${task.title}' to Project");
   }
 
@@ -102,10 +104,11 @@ class ClarifyMutations extends _$ClarifyMutations {
   /// No context required for non-actionable items.
   Future<void> routeToSomeday(String taskId) async {
     final task = await _captureAndRecord(taskId);
-    if (task == null) return;
+    if (task == null || !ref.mounted) return;
 
     final repo = ref.read(taskRepositoryProvider);
     await repo.updateTaskStatus(taskId, 'someday');
+    if (!ref.mounted) return;
     _showUndoSnackBar("Routed '${task.title}' to Someday");
   }
 
@@ -114,10 +117,11 @@ class ClarifyMutations extends _$ClarifyMutations {
   /// No context required — reference material is not actionable.
   Future<void> routeToReference(String taskId) async {
     final task = await _captureAndRecord(taskId);
-    if (task == null) return;
+    if (task == null || !ref.mounted) return;
 
     final repo = ref.read(taskRepositoryProvider);
     await repo.updateTaskStatus(taskId, 'reference');
+    if (!ref.mounted) return;
     _showUndoSnackBar("Routed '${task.title}' to Reference");
   }
 
@@ -126,7 +130,7 @@ class ClarifyMutations extends _$ClarifyMutations {
   /// Sets status='waiting_for', records the person and delegation date.
   Future<void> routeToWaitingFor(String taskId, String person) async {
     final task = await _captureAndRecord(taskId);
-    if (task == null) return;
+    if (task == null || !ref.mounted) return;
 
     final repo = ref.read(taskRepositoryProvider);
     await repo.updateTask(
@@ -136,6 +140,7 @@ class ClarifyMutations extends _$ClarifyMutations {
         waitingForDate: DateTime.now(),
       ),
     );
+    if (!ref.mounted) return;
     _showUndoSnackBar("Routed '${task.title}' to Waiting For");
   }
 
@@ -146,7 +151,7 @@ class ClarifyMutations extends _$ClarifyMutations {
 
     final taskStream = repo.watchTaskById(taskId);
     final task = await taskStream.first;
-    if (task == null) return;
+    if (task == null || !ref.mounted) return;
 
     // Use DeleteTaskUndo for trash routing (it's a soft-delete)
     final undoAction = DeleteTaskUndo(
@@ -157,6 +162,7 @@ class ClarifyMutations extends _$ClarifyMutations {
     undoSvc.record(undoAction);
 
     await repo.deleteTask(taskId);
+    if (!ref.mounted) return;
     showUndoSnackBar(undoAction.description, undoSvc);
   }
 
@@ -168,6 +174,7 @@ class ClarifyMutations extends _$ClarifyMutations {
     // Get all inbox tasks to find max sortOrder
     final inboxStream = repo.watchInboxTasks();
     final inboxList = await inboxStream.first;
+    if (!ref.mounted) return;
     final maxSort = inboxList.fold<int>(
       0,
       (max, t) => t.sortOrder > max ? t.sortOrder : max,
@@ -175,7 +182,7 @@ class ClarifyMutations extends _$ClarifyMutations {
 
     final taskStream = repo.watchTaskById(taskId);
     final task = await taskStream.first;
-    if (task == null) return;
+    if (task == null || !ref.mounted) return;
 
     await repo.updateTask(
       task.copyWith(sortOrder: maxSort + 1),
