@@ -2036,6 +2036,28 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         requiredDuringInsert: false,
         defaultValue: const Constant('q2'),
       );
+  static const VerificationMeta _energyLevelMeta = const VerificationMeta(
+    'energyLevel',
+  );
+  @override
+  late final GeneratedColumn<String> energyLevel = GeneratedColumn<String>(
+    'energy_level',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _estimatedMinutesMeta = const VerificationMeta(
+    'estimatedMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> estimatedMinutes = GeneratedColumn<int>(
+    'estimated_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     isDeleted,
@@ -2060,6 +2082,8 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     recurrenceRule,
     recurrenceType,
     eisenhowerQuadrant,
+    energyLevel,
+    estimatedMinutes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2236,6 +2260,24 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         ),
       );
     }
+    if (data.containsKey('energy_level')) {
+      context.handle(
+        _energyLevelMeta,
+        energyLevel.isAcceptableOrUnknown(
+          data['energy_level']!,
+          _energyLevelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('estimated_minutes')) {
+      context.handle(
+        _estimatedMinutesMeta,
+        estimatedMinutes.isAcceptableOrUnknown(
+          data['estimated_minutes']!,
+          _estimatedMinutesMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2333,6 +2375,14 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.string,
         data['${effectivePrefix}eisenhower_quadrant'],
       ),
+      energyLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}energy_level'],
+      ),
+      estimatedMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}estimated_minutes'],
+      ),
     );
   }
 
@@ -2410,6 +2460,15 @@ class Task extends DataClass implements Insertable<Task> {
   /// q4 (Drop). Nullable so existing tasks get null (treated as Q2 via
   /// Eisenhower.fromString default). Default 'q2' for new tasks.
   final String? eisenhowerQuadrant;
+
+  /// Energy level required: 'high', 'medium', 'low'.
+  /// Nullable — tasks without energy assignment pass through all
+  /// energy filters in Phase 11.
+  final String? energyLevel;
+
+  /// Estimated time in minutes: 5, 15, 30, 60, 120.
+  /// Nullable — tasks without estimates pass through all time filters.
+  final int? estimatedMinutes;
   const Task({
     required this.isDeleted,
     required this.hlc,
@@ -2433,6 +2492,8 @@ class Task extends DataClass implements Insertable<Task> {
     this.recurrenceRule,
     this.recurrenceType,
     this.eisenhowerQuadrant,
+    this.energyLevel,
+    this.estimatedMinutes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2478,6 +2539,12 @@ class Task extends DataClass implements Insertable<Task> {
     }
     if (!nullToAbsent || eisenhowerQuadrant != null) {
       map['eisenhower_quadrant'] = Variable<String>(eisenhowerQuadrant);
+    }
+    if (!nullToAbsent || energyLevel != null) {
+      map['energy_level'] = Variable<String>(energyLevel);
+    }
+    if (!nullToAbsent || estimatedMinutes != null) {
+      map['estimated_minutes'] = Variable<int>(estimatedMinutes);
     }
     return map;
   }
@@ -2526,6 +2593,12 @@ class Task extends DataClass implements Insertable<Task> {
       eisenhowerQuadrant: eisenhowerQuadrant == null && nullToAbsent
           ? const Value.absent()
           : Value(eisenhowerQuadrant),
+      energyLevel: energyLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(energyLevel),
+      estimatedMinutes: estimatedMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estimatedMinutes),
     );
   }
 
@@ -2559,6 +2632,8 @@ class Task extends DataClass implements Insertable<Task> {
       eisenhowerQuadrant: serializer.fromJson<String?>(
         json['eisenhowerQuadrant'],
       ),
+      energyLevel: serializer.fromJson<String?>(json['energyLevel']),
+      estimatedMinutes: serializer.fromJson<int?>(json['estimatedMinutes']),
     );
   }
   @override
@@ -2587,6 +2662,8 @@ class Task extends DataClass implements Insertable<Task> {
       'recurrenceRule': serializer.toJson<String?>(recurrenceRule),
       'recurrenceType': serializer.toJson<String?>(recurrenceType),
       'eisenhowerQuadrant': serializer.toJson<String?>(eisenhowerQuadrant),
+      'energyLevel': serializer.toJson<String?>(energyLevel),
+      'estimatedMinutes': serializer.toJson<int?>(estimatedMinutes),
     };
   }
 
@@ -2613,6 +2690,8 @@ class Task extends DataClass implements Insertable<Task> {
     Value<String?> recurrenceRule = const Value.absent(),
     Value<String?> recurrenceType = const Value.absent(),
     Value<String?> eisenhowerQuadrant = const Value.absent(),
+    Value<String?> energyLevel = const Value.absent(),
+    Value<int?> estimatedMinutes = const Value.absent(),
   }) => Task(
     isDeleted: isDeleted ?? this.isDeleted,
     hlc: hlc ?? this.hlc,
@@ -2646,6 +2725,10 @@ class Task extends DataClass implements Insertable<Task> {
     eisenhowerQuadrant: eisenhowerQuadrant.present
         ? eisenhowerQuadrant.value
         : this.eisenhowerQuadrant,
+    energyLevel: energyLevel.present ? energyLevel.value : this.energyLevel,
+    estimatedMinutes: estimatedMinutes.present
+        ? estimatedMinutes.value
+        : this.estimatedMinutes,
   );
   Task copyWithCompanion(TasksCompanion data) {
     return Task(
@@ -2687,6 +2770,12 @@ class Task extends DataClass implements Insertable<Task> {
       eisenhowerQuadrant: data.eisenhowerQuadrant.present
           ? data.eisenhowerQuadrant.value
           : this.eisenhowerQuadrant,
+      energyLevel: data.energyLevel.present
+          ? data.energyLevel.value
+          : this.energyLevel,
+      estimatedMinutes: data.estimatedMinutes.present
+          ? data.estimatedMinutes.value
+          : this.estimatedMinutes,
     );
   }
 
@@ -2714,7 +2803,9 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('waitingForDate: $waitingForDate, ')
           ..write('recurrenceRule: $recurrenceRule, ')
           ..write('recurrenceType: $recurrenceType, ')
-          ..write('eisenhowerQuadrant: $eisenhowerQuadrant')
+          ..write('eisenhowerQuadrant: $eisenhowerQuadrant, ')
+          ..write('energyLevel: $energyLevel, ')
+          ..write('estimatedMinutes: $estimatedMinutes')
           ..write(')'))
         .toString();
   }
@@ -2743,6 +2834,8 @@ class Task extends DataClass implements Insertable<Task> {
     recurrenceRule,
     recurrenceType,
     eisenhowerQuadrant,
+    energyLevel,
+    estimatedMinutes,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2769,7 +2862,9 @@ class Task extends DataClass implements Insertable<Task> {
           other.waitingForDate == this.waitingForDate &&
           other.recurrenceRule == this.recurrenceRule &&
           other.recurrenceType == this.recurrenceType &&
-          other.eisenhowerQuadrant == this.eisenhowerQuadrant);
+          other.eisenhowerQuadrant == this.eisenhowerQuadrant &&
+          other.energyLevel == this.energyLevel &&
+          other.estimatedMinutes == this.estimatedMinutes);
 }
 
 class TasksCompanion extends UpdateCompanion<Task> {
@@ -2795,6 +2890,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<String?> recurrenceRule;
   final Value<String?> recurrenceType;
   final Value<String?> eisenhowerQuadrant;
+  final Value<String?> energyLevel;
+  final Value<int?> estimatedMinutes;
   final Value<int> rowid;
   const TasksCompanion({
     this.isDeleted = const Value.absent(),
@@ -2819,6 +2916,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.recurrenceRule = const Value.absent(),
     this.recurrenceType = const Value.absent(),
     this.eisenhowerQuadrant = const Value.absent(),
+    this.energyLevel = const Value.absent(),
+    this.estimatedMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TasksCompanion.insert({
@@ -2844,6 +2943,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.recurrenceRule = const Value.absent(),
     this.recurrenceType = const Value.absent(),
     this.eisenhowerQuadrant = const Value.absent(),
+    this.energyLevel = const Value.absent(),
+    this.estimatedMinutes = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : hlc = Value(hlc),
        nodeId = Value(nodeId),
@@ -2873,6 +2974,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<String>? recurrenceRule,
     Expression<String>? recurrenceType,
     Expression<String>? eisenhowerQuadrant,
+    Expression<String>? energyLevel,
+    Expression<int>? estimatedMinutes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2898,6 +3001,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (recurrenceRule != null) 'recurrence_rule': recurrenceRule,
       if (recurrenceType != null) 'recurrence_type': recurrenceType,
       if (eisenhowerQuadrant != null) 'eisenhower_quadrant': eisenhowerQuadrant,
+      if (energyLevel != null) 'energy_level': energyLevel,
+      if (estimatedMinutes != null) 'estimated_minutes': estimatedMinutes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2925,6 +3030,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<String?>? recurrenceRule,
     Value<String?>? recurrenceType,
     Value<String?>? eisenhowerQuadrant,
+    Value<String?>? energyLevel,
+    Value<int?>? estimatedMinutes,
     Value<int>? rowid,
   }) {
     return TasksCompanion(
@@ -2950,6 +3057,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
       recurrenceRule: recurrenceRule ?? this.recurrenceRule,
       recurrenceType: recurrenceType ?? this.recurrenceType,
       eisenhowerQuadrant: eisenhowerQuadrant ?? this.eisenhowerQuadrant,
+      energyLevel: energyLevel ?? this.energyLevel,
+      estimatedMinutes: estimatedMinutes ?? this.estimatedMinutes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3023,6 +3132,12 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (eisenhowerQuadrant.present) {
       map['eisenhower_quadrant'] = Variable<String>(eisenhowerQuadrant.value);
     }
+    if (energyLevel.present) {
+      map['energy_level'] = Variable<String>(energyLevel.value);
+    }
+    if (estimatedMinutes.present) {
+      map['estimated_minutes'] = Variable<int>(estimatedMinutes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3054,6 +3169,8 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('recurrenceRule: $recurrenceRule, ')
           ..write('recurrenceType: $recurrenceType, ')
           ..write('eisenhowerQuadrant: $eisenhowerQuadrant, ')
+          ..write('energyLevel: $energyLevel, ')
+          ..write('estimatedMinutes: $estimatedMinutes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6879,6 +6996,8 @@ typedef $$TasksTableCreateCompanionBuilder =
       Value<String?> recurrenceRule,
       Value<String?> recurrenceType,
       Value<String?> eisenhowerQuadrant,
+      Value<String?> energyLevel,
+      Value<int?> estimatedMinutes,
       Value<int> rowid,
     });
 typedef $$TasksTableUpdateCompanionBuilder =
@@ -6905,6 +7024,8 @@ typedef $$TasksTableUpdateCompanionBuilder =
       Value<String?> recurrenceRule,
       Value<String?> recurrenceType,
       Value<String?> eisenhowerQuadrant,
+      Value<String?> energyLevel,
+      Value<int?> estimatedMinutes,
       Value<int> rowid,
     });
 
@@ -7091,6 +7212,16 @@ class $$TasksTableFilterComposer
 
   ColumnFilters<String> get eisenhowerQuadrant => $composableBuilder(
     column: $table.eisenhowerQuadrant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get estimatedMinutes => $composableBuilder(
+    column: $table.estimatedMinutes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7300,6 +7431,16 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get estimatedMinutes => $composableBuilder(
+    column: $table.estimatedMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7429,6 +7570,16 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<String> get eisenhowerQuadrant => $composableBuilder(
     column: $table.eisenhowerQuadrant,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get estimatedMinutes => $composableBuilder(
+    column: $table.estimatedMinutes,
     builder: (column) => column,
   );
 
@@ -7584,6 +7735,8 @@ class $$TasksTableTableManager
                 Value<String?> recurrenceRule = const Value.absent(),
                 Value<String?> recurrenceType = const Value.absent(),
                 Value<String?> eisenhowerQuadrant = const Value.absent(),
+                Value<String?> energyLevel = const Value.absent(),
+                Value<int?> estimatedMinutes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion(
                 isDeleted: isDeleted,
@@ -7608,6 +7761,8 @@ class $$TasksTableTableManager
                 recurrenceRule: recurrenceRule,
                 recurrenceType: recurrenceType,
                 eisenhowerQuadrant: eisenhowerQuadrant,
+                energyLevel: energyLevel,
+                estimatedMinutes: estimatedMinutes,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7634,6 +7789,8 @@ class $$TasksTableTableManager
                 Value<String?> recurrenceRule = const Value.absent(),
                 Value<String?> recurrenceType = const Value.absent(),
                 Value<String?> eisenhowerQuadrant = const Value.absent(),
+                Value<String?> energyLevel = const Value.absent(),
+                Value<int?> estimatedMinutes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TasksCompanion.insert(
                 isDeleted: isDeleted,
@@ -7658,6 +7815,8 @@ class $$TasksTableTableManager
                 recurrenceRule: recurrenceRule,
                 recurrenceType: recurrenceType,
                 eisenhowerQuadrant: eisenhowerQuadrant,
+                energyLevel: energyLevel,
+                estimatedMinutes: estimatedMinutes,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
