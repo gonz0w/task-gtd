@@ -374,6 +374,7 @@ final class HabitStreakFamily extends $Family
 /// Notifier for habit mutation operations.
 ///
 /// Each mutation calls the repository and lets stream providers auto-update.
+/// Includes bidirectional task-habit completion bridge.
 
 @ProviderFor(HabitMutations)
 final habitMutationsProvider = HabitMutationsProvider._();
@@ -381,11 +382,13 @@ final habitMutationsProvider = HabitMutationsProvider._();
 /// Notifier for habit mutation operations.
 ///
 /// Each mutation calls the repository and lets stream providers auto-update.
+/// Includes bidirectional task-habit completion bridge.
 final class HabitMutationsProvider
     extends $AsyncNotifierProvider<HabitMutations, void> {
   /// Notifier for habit mutation operations.
   ///
   /// Each mutation calls the repository and lets stream providers auto-update.
+  /// Includes bidirectional task-habit completion bridge.
   HabitMutationsProvider._()
     : super(
         from: null,
@@ -405,11 +408,12 @@ final class HabitMutationsProvider
   HabitMutations create() => HabitMutations();
 }
 
-String _$habitMutationsHash() => r'71a8dfd668bdaac58c3340251a3330387598fd9d';
+String _$habitMutationsHash() => r'52cdcbebdb474e432d51fe35ac9444e8c7ada871';
 
 /// Notifier for habit mutation operations.
 ///
 /// Each mutation calls the repository and lets stream providers auto-update.
+/// Includes bidirectional task-habit completion bridge.
 
 abstract class _$HabitMutations extends $AsyncNotifier<void> {
   FutureOr<void> build();

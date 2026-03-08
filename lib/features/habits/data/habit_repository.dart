@@ -162,6 +162,12 @@ class HabitRepository {
     onMutation?.call();
   }
 
+  /// Finds the habit linked to [taskId], or null if none.
+  Future<HabitModel?> findHabitByLinkedTaskId(String taskId) async {
+    final row = await _habitDao.findHabitByLinkedTaskId(taskId);
+    return row == null ? null : _toHabitModel(row);
+  }
+
   // ─── Completion mutations ───
 
   /// Records a completion for a habit on a specific date.

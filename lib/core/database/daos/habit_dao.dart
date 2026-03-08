@@ -74,4 +74,16 @@ class HabitDao extends DatabaseAccessor<TasksDatabase> with _$HabitDaoMixin {
       ),
     );
   }
+
+  /// Finds the non-archived, non-deleted habit linked to [taskId].
+  ///
+  /// Returns null if no habit is linked to the given task.
+  Future<Habit?> findHabitByLinkedTaskId(String taskId) {
+    return (select(habits)
+          ..where((h) => h.linkedTaskId.equals(taskId))
+          ..where((h) => h.isDeleted.equals(false))
+          ..where((h) => h.isArchived.equals(false))
+          ..limit(1))
+        .getSingleOrNull();
+  }
 }
