@@ -12,6 +12,7 @@ import 'package:task_gtd/features/focus/presentation/widgets/focus_task_view.dar
 import 'package:task_gtd/features/focus/presentation/widgets/focus_timer_controls.dart';
 import 'package:task_gtd/features/focus/presentation/widgets/focus_timer_ring.dart';
 import 'package:task_gtd/features/focus/presentation/widgets/focus_wizard.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// Full-screen focus session page orchestrating three states:
@@ -43,6 +44,9 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
 
   /// Task ID that just completed (for celebration tracking).
   String? _celebratedTaskId;
+
+  /// Whether wakelock is currently enabled.
+  bool _wakelockActive = false;
 
   @override
   void initState() {
@@ -85,8 +89,23 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
     debugPrint('Focus timer: time is up!');
   }
 
+  void _enableWakelock() {
+    if (!_wakelockActive) {
+      WakelockPlus.enable();
+      _wakelockActive = true;
+    }
+  }
+
+  void _disableWakelock() {
+    if (_wakelockActive) {
+      WakelockPlus.disable();
+      _wakelockActive = false;
+    }
+  }
+
   void _handleSessionEnd(FocusSessionState finalState) {
     _restoreWindowTitle();
+    _disableWakelock();
     setState(() {
       _completedSession = finalState;
       _notifiedZero = false;
@@ -109,6 +128,7 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
   void dispose() {
     _tickTimer?.cancel();
     _restoreWindowTitle();
+    _disableWakelock();
     super.dispose();
   }
 
@@ -163,7 +183,8 @@ class _FocusSessionPageState extends ConsumerState<FocusSessionPage> {
       );
     }
 
-    // Active session
+    // Active session — enable wakelock
+    _enableWakelock();
     return Scaffold(
       backgroundColor:
           isDark ? AppColors.darkBackground : AppColors.background,
