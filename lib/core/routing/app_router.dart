@@ -8,6 +8,8 @@ import 'package:task_gtd/features/clarify/presentation/pages/clarify_page.dart';
 import 'package:task_gtd/features/contexts/presentation/pages/context_management_page.dart';
 import 'package:task_gtd/features/engage/presentation/pages/context_view_page.dart';
 import 'package:task_gtd/features/engage/presentation/pages/next_actions_page.dart';
+import 'package:task_gtd/features/habits/presentation/pages/habit_detail_page.dart';
+import 'package:task_gtd/features/habits/presentation/pages/habit_list_page.dart';
 import 'package:task_gtd/features/projects/presentation/pages/project_detail_page.dart';
 import 'package:task_gtd/features/review/presentation/pages/review_dashboard_page.dart';
 import 'package:task_gtd/features/review/presentation/pages/review_wizard_page.dart';
@@ -62,7 +64,7 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 ///   5: Someday, 6: Waiting For, 7: Logbook,
 ///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
 ///   10: Clarify, 11: Dashboard,
-///   12: Projects, 13: Areas, 14: Settings
+///   12: Projects, 13: Areas, 14: Settings, 15: Habits
 @riverpod
 GoRouter appRouter(Ref ref) {
   return GoRouter(
@@ -320,6 +322,34 @@ GoRouter appRouter(Ref ref) {
                   state: state,
                   child: const SettingsPage(),
                 ),
+              ),
+            ],
+          ),
+
+          // 15: Habits
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/habits',
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const HabitListPage(),
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':habitId',
+                    pageBuilder: (context, state) {
+                      final habitId =
+                          state.pathParameters['habitId']!;
+                      return _sharedAxisOrNone(
+                        context: context,
+                        state: state,
+                        child: HabitDetailPage(habitId: habitId),
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
           ),

@@ -30,7 +30,7 @@ import 'package:task_gtd/features/tasks/presentation/providers/task_list_provide
 ///   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
 ///   5: Someday, 6: Waiting For, 7: Logbook,
 ///   8: Contexts (hidden), 9: Tags (hidden), 10: Clarify, 11: Dashboard,
-///   12: Projects, 13: Areas, 14: Settings
+///   12: Projects, 13: Areas, 14: Settings, 15: Habits
 ///
 /// Supports drag-and-drop: tasks can be dragged from the list to
 /// sidebar project items (moves task to that project) or to
@@ -187,6 +187,11 @@ class Sidebar extends ConsumerWidget {
                       index: 11,
                       icon: Icons.dashboard_rounded,
                       label: 'Dashboard',
+                    ),
+                    _buildItem(
+                      index: 15,
+                      icon: Icons.loop_rounded,
+                      label: 'Habits',
                     ),
                   ],
                 ),
