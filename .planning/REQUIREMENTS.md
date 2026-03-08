@@ -150,7 +150,7 @@ Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
 - [x] **FOC-02**: Focus mode suggests tasks that fit the remaining time and match the user's current energy level, sorted by Eisenhower priority
 - [x] **FOC-03**: User sees a countdown timer during the focus session with pause/resume controls
 - [x] **FOC-04**: User can work in a single-task focused view showing only the current task, subtask checklist, and timer
-- [ ] **FOC-05**: User sees a completion summary at the end of a focus session showing tasks completed and time spent
+- [x] **FOC-05**: User sees a completion summary at the end of a focus session showing tasks completed and time spent
 
 ### Settings & Config
 
@@ -336,7 +336,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FOC-02 | Phase 13 | Complete | TBD |
 | FOC-03 | Phase 13 | Complete | TBD |
 | FOC-04 | Phase 13 | Complete | TBD |
-| FOC-05 | Phase 13 | Pending | TBD |
+| FOC-05 | Phase 13 | Complete | TBD |
 | SET-01 | Phase 14 | Pending | TBD |
 | SET-02 | Phase 14 | Pending | TBD |
 | SET-03 | Phase 14 | Pending | TBD |
