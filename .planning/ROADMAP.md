@@ -341,7 +341,13 @@ Plans:
   2. Focus mode suggests tasks that fit the remaining time and match the user's current energy level, sorted by Eisenhower priority — the app tells you what to work on
   3. User can work in a single-task focused view showing only the current task with its subtask checklist and the running timer
   4. User sees a completion summary at the end of a focus session showing tasks completed and time spent
-**Plans**: TBD
+**Plans**: 4 plans in 3 waves
+
+Plans:
+- [ ] 13-01-PLAN.md — Domain models (FocusSessionState, FocusTaskRecord), task suggestion engine, Riverpod session providers
+- [ ] 13-02-PLAN.md — Focus wizard UI, CustomPainter timer ring, timer controls, suggestion cards, single-task view, session page
+- [ ] 13-03-PLAN.md — Route registration, shell integration (toolbar, nav guard), "Focus on this" entry point, wakelock_plus
+- [ ] 13-04-PLAN.md — Human verification of complete focus mode feature end-to-end
 
 #### Notes
 - New feature module: `lib/features/focus/` (domain/, presentation/ — no data/ layer, ephemeral state only)
@@ -408,6 +414,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 10. Data Foundation | v1.2 | 4/4 | Complete | 2026-03-08 |
 | 11. Energy & Time Filtering | v1.2 | 4/4 | Complete | 2026-03-08 |
 | 12. Habit Tracking | 4/4 | Complete    | 2026-03-08 | - |
-| 13. Focus Mode | v1.2 | 0/? | Not started | - |
+| 13. Focus Mode | v1.2 | 0/4 | Planning complete | - |
 | 14. Settings Consolidation | v1.2 | 0/? | Not started | - |
 | 15. UX Polish | v1.2 | 0/? | Not started | - |
