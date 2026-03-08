@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:task_gtd/core/providers/sync_providers.dart';
+import 'package:task_gtd/core/sync/sync_orchestrator.dart';
 import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
+import 'package:task_gtd/features/settings/presentation/widgets/about_tab.dart';
 import 'package:task_gtd/features/settings/presentation/widgets/appearance_tab.dart';
+import 'package:task_gtd/features/settings/presentation/widgets/sync_tab.dart';
 import 'package:task_gtd/features/settings/presentation/widgets/workflow_tab.dart';
 
 /// Consolidated settings page with horizontal tab bar.
@@ -73,7 +77,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
         ),
         bottom: TabBar(
           controller: _tabController,
-          tabs: _tabLabels.map((label) => Tab(text: label)).toList(),
+          tabs: _tabLabels.map((label) {
+            if (label == 'Sync') {
+              return Tab(
+                child: _SyncTabLabel(label: label),
+              );
+            }
+            return Tab(text: label);
+          }).toList(),
           labelColor: theme.colorScheme.primary,
           unselectedLabelColor: theme.textTheme.bodyMedium?.color
               ?.withValues(alpha: 0.6),
@@ -88,13 +99,43 @@ class _SettingsPageState extends ConsumerState<SettingsPage>
             children: const [
               WorkflowTab(),
               AppearanceTab(),
-              // Plan 02 replaces these placeholders
-              Center(child: Text('Sync')),
-              Center(child: Text('About')),
+              SyncTab(),
+              AboutTab(),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Shows a coral error dot next to the Sync tab label when sync has errors.
+class _SyncTabLabel extends ConsumerWidget {
+  const _SyncTabLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final syncStatusAsync = ref.watch(syncStatusProvider);
+    final hasError = syncStatusAsync.asData?.value == SyncStatus.error;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label),
+        if (hasError) ...[
+          const SizedBox(width: 6),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE57373), // coral error dot
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
