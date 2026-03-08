@@ -169,4 +169,124 @@ class SettingsRepository {
       date.toIso8601String(),
     );
   }
+
+  // ── Energy Filter ──────────────────────────────────────────
+
+  /// Watches the active energy level filter.
+  ///
+  /// Emits `null` when no filter is active (show all energy levels).
+  /// Valid values: 'high', 'medium', 'low'.
+  Stream<String?> watchEnergyFilter() {
+    return _dao.watchValue(SettingsKeys.energyFilter).map(_parseEnergyFilter);
+  }
+
+  /// Gets the active energy level filter (one-shot).
+  Future<String?> getEnergyFilter() async {
+    final value = await _dao.getValue(SettingsKeys.energyFilter);
+    return _parseEnergyFilter(value);
+  }
+
+  /// Persists the energy filter selection. Pass `null` to clear.
+  Future<void> setEnergyFilter(String? level) {
+    if (level == null) {
+      return _dao.setValue(SettingsKeys.energyFilter, '');
+    }
+    return _dao.setValue(SettingsKeys.energyFilter, level);
+  }
+
+  String? _parseEnergyFilter(String? value) {
+    if (value == null || value.isEmpty) return null;
+    const valid = {'high', 'medium', 'low'};
+    return valid.contains(value) ? value : null;
+  }
+
+  // ── Time Filter ────────────────────────────────────────────
+
+  /// Watches the active time filter threshold in minutes.
+  ///
+  /// Emits `null` when no time filter is active ("Any").
+  /// Valid values: 5, 15, 30, 60, 120.
+  Stream<int?> watchTimeFilterMinutes() {
+    return _dao
+        .watchValue(SettingsKeys.timeFilterMinutes)
+        .map(_parseTimeFilterMinutes);
+  }
+
+  /// Gets the active time filter threshold (one-shot).
+  Future<int?> getTimeFilterMinutes() async {
+    final value = await _dao.getValue(SettingsKeys.timeFilterMinutes);
+    return _parseTimeFilterMinutes(value);
+  }
+
+  /// Persists the time filter threshold. Pass `null` to clear ("Any").
+  Future<void> setTimeFilterMinutes(int? minutes) {
+    if (minutes == null) {
+      return _dao.setValue(SettingsKeys.timeFilterMinutes, '');
+    }
+    return _dao.setValue(SettingsKeys.timeFilterMinutes, minutes.toString());
+  }
+
+  int? _parseTimeFilterMinutes(String? value) {
+    if (value == null || value.isEmpty) return null;
+    final parsed = int.tryParse(value);
+    if (parsed == null) return null;
+    const valid = {5, 15, 30, 60, 120};
+    return valid.contains(parsed) ? parsed : null;
+  }
+
+  // ── Include No-Energy Toggle ────────────────────────────────
+
+  /// Watches whether null-energy tasks pass through the energy filter.
+  ///
+  /// Default: `true` (null-energy tasks always shown).
+  Stream<bool> watchIncludeNoEnergy() {
+    return _dao
+        .watchValue(SettingsKeys.includeNoEnergy)
+        .map(_parseBoolTrue);
+  }
+
+  /// Gets the include-no-energy setting (one-shot).
+  Future<bool> getIncludeNoEnergy() async {
+    final value = await _dao.getValue(SettingsKeys.includeNoEnergy);
+    return _parseBoolTrue(value);
+  }
+
+  /// Persists the include-no-energy toggle.
+  Future<void> setIncludeNoEnergy({required bool include}) {
+    return _dao.setValue(
+      SettingsKeys.includeNoEnergy,
+      include.toString(),
+    );
+  }
+
+  // ── Include Unestimated Toggle ──────────────────────────────
+
+  /// Watches whether null-time tasks pass through the time filter.
+  ///
+  /// Default: `true` (unestimated tasks always shown).
+  Stream<bool> watchIncludeUnestimated() {
+    return _dao
+        .watchValue(SettingsKeys.includeUnestimated)
+        .map(_parseBoolTrue);
+  }
+
+  /// Gets the include-unestimated setting (one-shot).
+  Future<bool> getIncludeUnestimated() async {
+    final value = await _dao.getValue(SettingsKeys.includeUnestimated);
+    return _parseBoolTrue(value);
+  }
+
+  /// Persists the include-unestimated toggle.
+  Future<void> setIncludeUnestimated({required bool include}) {
+    return _dao.setValue(
+      SettingsKeys.includeUnestimated,
+      include.toString(),
+    );
+  }
+
+  /// Shared parser for boolean settings that default to `true`.
+  bool _parseBoolTrue(String? value) {
+    if (value == null || value.isEmpty) return true; // Default: true
+    return value != 'false'; // Only explicit 'false' turns it off
+  }
 }
