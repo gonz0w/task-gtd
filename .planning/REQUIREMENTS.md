@@ -237,9 +237,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REV-02 | Phase 8 | Complete | 08-03 (2826949) |
 | REV-03 | Phase 8 | Complete | 08-03 (2826949) |
 | REV-04 | Phase 8 | Complete | 08-01 (settings), 08-04 (a95a762) |
-| REV-05 | Phase 9 | Pending | TBD |
-| REV-06 | Phase 9 | Pending | TBD |
-| REV-07 | Phase 9 | Pending | TBD |
+| REV-05 | Phase 9 | In Progress | 09-01 (data layer), 09-02 (UI) |
+| REV-06 | Phase 9 | In Progress | 09-01 (019c44b streak computation) |
+| REV-07 | Phase 9 | In Progress | 09-01 (1362842 lastCompletedReviewProvider) |
 | REV-08 | Phase 8 | Complete | 08-02 |
 | MOT-01 | Phase 7 | Complete | 07-01 |
 | MOT-02 | Phase 7 | Complete | 07-01 (pre-existing) |

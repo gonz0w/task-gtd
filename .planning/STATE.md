@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 
 ## Current Position
 
-Phase: 8 of 9 (Weekly Review Core)
-Plan: 4 of 4 in current phase (08-04 Task 1 complete, Task 2 human-verify pending)
-Status: Checkpoint — awaiting human verification
-Last activity: 2026-03-07 — 08-04 app integration wiring complete
+Phase: 9 of 9 (Review Dashboard + Enhancements) — IN PROGRESS
+Plan: 1 of 2 complete
+Status: 09-01 complete — streak computation and dashboard providers
+Last activity: 2026-03-08 — Plan 09-01 complete, 09-02 next
 
-Progress: [██████████████████████████████████████████████████████████████████████████████████████████████████░░░░] 97%
+Progress: [███████████████████████████████████████████████████████████████████████████████████████████████████░░░] 99%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 33
-- Average duration: 10 min
-- Total execution time: 4.95 hours
+- Total plans completed: 34
+- Average duration: 9 min
+- Total execution time: 5.0 hours
 
 **By Phase:**
 
@@ -34,11 +34,12 @@ Progress: [███████████████████████
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
 | 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
 | 07-transitions-motion | 4/4 | 26 min | 7 min |
-| 08-weekly-review-core | 4/4 | 25 min | 6 min |
+| 08-weekly-review-core | 4/4 ✅ | 25 min | 6 min |
+| 09-review-dashboard-enhancements | 1/2 | 3 min | 3 min |
 
 **Recent Trend:**
-- Last 5 plans: 08-04 (7 min), 08-03 (7 min), 08-02 (5 min), 08-01 (6 min), 07-04 (8 min)
-- Trend: steady at ~7 min/plan
+- Last 5 plans: 09-01 (3 min), 08-04 (7 min), 08-03 (7 min), 08-02 (5 min), 08-01 (6 min)
+- Trend: steady at ~6 min/plan
 
 *Updated after each plan completion*
 
@@ -204,6 +205,8 @@ Recent decisions affecting current work:
 - [08-04]: Warm amber 8px dot badge (not count) for review due indicator
 - [08-04]: settingsReviewDay provider separate from reviewDay in review_providers — avoids cross-feature coupling
 - [08-04]: DropdownButtonFormField with initialValue (not deprecated value) per Flutter 3.41
+- [09-01]: Streak uses running counter with separate current/best tracking — current breaks on first gap, best tracks max across all runs
+- [09-01]: Both new providers (reviewStreak, lastCompletedReview) watch activeReviewProvider for automatic invalidation on review completion
 
 ### Pending Todos
 
@@ -225,6 +228,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-07
-Stopped at: 08-04-PLAN.md Task 1 complete — Task 2 (human-verify checkpoint) awaiting verification
-Resume file: .planning/phases/08-weekly-review-core/08-04-PLAN.md (Task 2)
+Last session: 2026-03-08
+Stopped at: Completed 09-01-PLAN.md — streak computation and dashboard data providers
+Resume file: .planning/phases/09-review-dashboard-enhancements/09-02-PLAN.md
