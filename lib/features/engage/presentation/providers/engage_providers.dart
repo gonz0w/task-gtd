@@ -54,8 +54,6 @@ Stream<List<TaskModel>> filteredNextActionTasks(
   final repo = ref.watch(taskRepositoryProvider);
   final energyFilter = ref.watch(selectedEnergyFilterProvider);
   final timeFilter = ref.watch(selectedTimeFilterProvider);
-  final inclNoEnergy = ref.watch(includeNoEnergyProvider);
-  final inclUnestimated = ref.watch(includeUnestimatedProvider);
 
   return repo.watchNextActionTasks().map((tasks) {
     // Step 1: Context filter (existing behavior).
@@ -71,8 +69,6 @@ Stream<List<TaskModel>> filteredNextActionTasks(
       tasks: filtered,
       energyFilter: energyFilter,
       timeFilter: timeFilter,
-      includeNoEnergy: inclNoEnergy,
-      includeUnestimated: inclUnestimated,
     );
   });
 }
@@ -239,20 +235,17 @@ class IncludeUnestimated extends _$IncludeUnestimated {
   }
 }
 
-/// Applies energy + time + include-unset filters to a task list.
+/// Applies energy + time filters to a task list.
 ///
 /// Filter logic (AND semantics — task must pass both):
-/// - Energy: if [energyFilter] is null → all pass; if set → task.energyLevel
-///   must match, OR (task.energyLevel is null AND [includeNoEnergy] is true)
+/// - Energy: if [energyFilter] is null → all pass; if 'none' → only tasks
+///   with null energyLevel pass; otherwise task.energyLevel must match.
 /// - Time: if [timeFilter] is null → all pass; if set → task.estimatedMinutes
-///   must be <= threshold, OR (task.estimatedMinutes is null AND
-///   [includeUnestimated] is true)
+///   must be <= threshold. Unestimated tasks (null) always pass through.
 List<TaskModel> applyEngageFilters({
   required List<TaskModel> tasks,
   required String? energyFilter,
   required int? timeFilter,
-  required bool includeNoEnergy,
-  required bool includeUnestimated,
 }) {
   // Short-circuit: no filters active → return all tasks unchanged.
   if (energyFilter == null && timeFilter == null) return tasks;
@@ -260,18 +253,18 @@ List<TaskModel> applyEngageFilters({
   return tasks.where((task) {
     // Energy check.
     if (energyFilter != null) {
-      if (task.energyLevel == null) {
-        if (!includeNoEnergy) return false;
-      } else if (task.energyLevel != energyFilter) {
-        return false;
+      if (energyFilter == 'none') {
+        // "None" chip: only show tasks with no energy set.
+        if (task.energyLevel != null) return false;
+      } else {
+        // Specific level: match exactly, null-energy tasks excluded.
+        if (task.energyLevel != energyFilter) return false;
       }
     }
 
-    // Time check.
+    // Time check — unestimated tasks always pass through.
     if (timeFilter != null) {
-      if (task.estimatedMinutes == null) {
-        if (!includeUnestimated) return false;
-      } else if (task.estimatedMinutes! > timeFilter) {
+      if (task.estimatedMinutes != null && task.estimatedMinutes! > timeFilter) {
         return false;
       }
     }
@@ -300,16 +293,12 @@ Stream<List<TaskModel>> filteredContextTasks(Ref ref, String contextId) {
   final repo = ref.watch(taskRepositoryProvider);
   final energyFilter = ref.watch(selectedEnergyFilterProvider);
   final timeFilter = ref.watch(selectedTimeFilterProvider);
-  final inclNoEnergy = ref.watch(includeNoEnergyProvider);
-  final inclUnestimated = ref.watch(includeUnestimatedProvider);
 
   return repo.watchTasksByContext(contextId).map((tasks) {
     return applyEngageFilters(
       tasks: tasks,
       energyFilter: energyFilter,
       timeFilter: timeFilter,
-      includeNoEnergy: inclNoEnergy,
-      includeUnestimated: inclUnestimated,
     );
   });
 }

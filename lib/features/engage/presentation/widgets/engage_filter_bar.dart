@@ -11,8 +11,6 @@ import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 void _resetAll(WidgetRef ref) {
   ref.read(selectedEnergyFilterProvider.notifier).clear();
   ref.read(selectedTimeFilterProvider.notifier).clear();
-  ref.read(includeNoEnergyProvider.notifier).set(value: true);
-  ref.read(includeUnestimatedProvider.notifier).set(value: true);
 }
 
 // ── EngageFilterBar (public) ───────────────────────────────────────
@@ -20,124 +18,271 @@ void _resetAll(WidgetRef ref) {
 /// Reusable filter bar with energy chips, time slider, include-unset
 /// toggles, filtered counter, show-all reset, and responsive collapse.
 ///
-/// Used by both Context Views and Next Actions pages.
-/// Collapses into an icon button with badge below 480px width.
-class EngageFilterBar extends ConsumerWidget {
+/// Collapses by default. A header row with filter icon + counter is
+/// always visible; tapping expands/collapses the full filter controls.
+/// Below 480px width, expansion opens a dialog instead of inline.
+class EngageFilterBar extends ConsumerStatefulWidget {
   const EngageFilterBar({
     required this.totalTaskCount,
     required this.filteredTaskCount,
     super.key,
   });
 
-  /// Total tasks before filtering.
   final int totalTaskCount;
+  final int filteredTaskCount;
 
-  /// Tasks after filtering.
+  @override
+  ConsumerState<EngageFilterBar> createState() => _EngageFilterBarState();
+}
+
+class _EngageFilterBarState extends ConsumerState<EngageFilterBar> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedEnergy = ref.watch(selectedEnergyFilterProvider);
+    final selectedMinutes = ref.watch(selectedTimeFilterProvider);
+
+    final isAnyFilterActive = selectedEnergy != null ||
+        selectedMinutes != null;
+
+    final isDark = AppColors.isDark(context);
+    final dividerColor = isDark ? AppColors.darkDivider : AppColors.divider;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // ── Always-visible header row ───────────────────────
+        _FilterHeaderRow(
+          isExpanded: _expanded,
+          isAnyFilterActive: isAnyFilterActive,
+          filteredCount: widget.filteredTaskCount,
+          totalCount: widget.totalTaskCount,
+          isDark: isDark,
+          onToggleExpand: () {
+            setState(() => _expanded = !_expanded);
+          },
+          onShowAll: () => _resetAll(ref),
+        ),
+
+        // ── Expandable filter body ──────────────────────────
+        AnimatedCrossFade(
+          firstChild: const SizedBox.shrink(),
+          secondChild: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 480) {
+                // Narrow: show a button to open dialog
+                return _NarrowFilterBody(
+                  totalTaskCount: widget.totalTaskCount,
+                  filteredTaskCount: widget.filteredTaskCount,
+                );
+              }
+              // Wide: inline filter controls
+              return Container(
+                padding: const EdgeInsets.fromLTRB(
+                  Spacing.lg,
+                  Spacing.xs,
+                  Spacing.lg,
+                  Spacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.darkSurface.withValues(alpha: 0.7)
+                      : AppColors.sidebarBackground.withValues(alpha: 0.5),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Energy section
+                    Expanded(
+                      flex: 3,
+                      child: _EnergyFilterSection(
+                        selectedEnergy: selectedEnergy,
+                        isDark: isDark,
+                        onSelectEnergy: (dbValue) {
+                          ref
+                              .read(selectedEnergyFilterProvider.notifier)
+                              .select(dbValue);
+                        },
+                      ),
+                    ),
+                    // Vertical divider
+                    Container(
+                      width: 1,
+                      height: 36,
+                      margin: const EdgeInsets.symmetric(
+                          horizontal: Spacing.md),
+                      color: dividerColor.withValues(alpha: 0.5),
+                    ),
+                    // Time section
+                    Expanded(
+                      flex: 4,
+                      child: _TimeFilterSection(
+                        selectedMinutes: selectedMinutes,
+                        isDark: isDark,
+                        onSelectMinutes: (minutes) {
+                          ref
+                              .read(selectedTimeFilterProvider.notifier)
+                              .select(minutes);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          crossFadeState: _expanded
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+          duration: const Duration(milliseconds: 200),
+          sizeCurve: Curves.easeInOut,
+        ),
+
+        // Bottom divider
+        Container(
+          height: 0.5,
+          color: dividerColor,
+        ),
+      ],
+    );
+  }
+}
+
+// ── _FilterHeaderRow ───────────────────────────────────────────────
+
+/// Always-visible compact row: filter icon + counter + show-all.
+class _FilterHeaderRow extends StatelessWidget {
+  const _FilterHeaderRow({
+    required this.isExpanded,
+    required this.isAnyFilterActive,
+    required this.filteredCount,
+    required this.totalCount,
+    required this.isDark,
+    required this.onToggleExpand,
+    required this.onShowAll,
+  });
+
+  final bool isExpanded;
+  final bool isAnyFilterActive;
+  final int filteredCount;
+  final int totalCount;
+  final bool isDark;
+  final VoidCallback onToggleExpand;
+  final VoidCallback onShowAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = isAnyFilterActive
+        ? AppColors.warmAmber
+        : (isDark ? AppColors.darkTextSecondary : AppColors.textSecondary);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.sm,
+        vertical: Spacing.xs,
+      ),
+      child: Row(
+        children: [
+          // Filter toggle button
+          InkWell(
+            borderRadius: BorderRadius.circular(Spacing.sm),
+            onTap: onToggleExpand,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Spacing.xs,
+                vertical: Spacing.xs,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.tune_rounded,
+                    size: 18,
+                    color: iconColor,
+                  ),
+                  const SizedBox(width: Spacing.xs),
+                  Text(
+                    'Filters',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: iconColor,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  AnimatedRotation(
+                    turns: isExpanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: 16,
+                      color: iconColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Spacer(),
+          // Counter + Show all (when filters active)
+          if (isAnyFilterActive) ...[
+            _FilterCounter(
+              filteredCount: filteredCount,
+              totalCount: totalCount,
+            ),
+            const SizedBox(width: Spacing.sm),
+            _ShowAllButton(onPressed: onShowAll),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ── _NarrowFilterBody ──────────────────────────────────────────────
+
+/// Shown in expanded state below 480px — opens a dialog for full controls.
+class _NarrowFilterBody extends ConsumerWidget {
+  const _NarrowFilterBody({
+    required this.totalTaskCount,
+    required this.filteredTaskCount,
+  });
+
+  final int totalTaskCount;
   final int filteredTaskCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedEnergy = ref.watch(selectedEnergyFilterProvider);
-    final selectedMinutes = ref.watch(selectedTimeFilterProvider);
-    final includeNoEnergy = ref.watch(includeNoEnergyProvider);
-    final includeUnestimated = ref.watch(includeUnestimatedProvider);
-
-    final isAnyFilterActive = selectedEnergy != null ||
-        selectedMinutes != null ||
-        !includeNoEnergy ||
-        !includeUnestimated;
-
     final isDark = AppColors.isDark(context);
+    final hintColor = isDark ? AppColors.darkTextHint : AppColors.textHint;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 480) {
-          return _CollapsedFilterButton(
-            totalTaskCount: totalTaskCount,
-            filteredTaskCount: filteredTaskCount,
-          );
-        }
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.lg,
+        vertical: Spacing.sm,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => _showFilterDialog(context),
+          icon: Icon(Icons.tune_rounded, size: 16, color: hintColor),
+          label: Text(
+            'Open filter controls',
+            style: TextStyle(fontSize: 12, color: hintColor),
+          ),
+        ),
+      ),
+    );
+  }
 
-        // Full inline layout.
-        final dividerColor =
-            isDark ? AppColors.darkDivider : AppColors.divider;
-
-        return Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.sm,
-          ),
-          decoration: BoxDecoration(
-            color: isDark
-                ? AppColors.darkSurface.withValues(alpha: 0.7)
-                : AppColors.sidebarBackground.withValues(alpha: 0.5),
-            border: Border(
-              bottom: BorderSide(
-                color: dividerColor,
-                width: 0.5,
-              ),
-            ),
-          ),
-          child: Row(
-            children: [
-              // Energy section
-              Expanded(
-                flex: 3,
-                child: _EnergyFilterSection(
-                  selectedEnergy: selectedEnergy,
-                  includeNoEnergy: includeNoEnergy,
-                  isDark: isDark,
-                  onSelectEnergy: (dbValue) {
-                    ref
-                        .read(selectedEnergyFilterProvider.notifier)
-                        .select(dbValue);
-                  },
-                  onToggleIncludeNoEnergy: () {
-                    ref.read(includeNoEnergyProvider.notifier).toggle();
-                  },
-                ),
-              ),
-              // Vertical divider
-              Container(
-                width: 1,
-                height: 40,
-                margin:
-                    const EdgeInsets.symmetric(horizontal: Spacing.md),
-                color: dividerColor.withValues(alpha: 0.5),
-              ),
-              // Time section
-              Expanded(
-                flex: 4,
-                child: _TimeFilterSection(
-                  selectedMinutes: selectedMinutes,
-                  includeUnestimated: includeUnestimated,
-                  isDark: isDark,
-                  onSelectMinutes: (minutes) {
-                    ref
-                        .read(selectedTimeFilterProvider.notifier)
-                        .select(minutes);
-                  },
-                  onToggleIncludeUnestimated: () {
-                    ref
-                        .read(includeUnestimatedProvider.notifier)
-                        .toggle();
-                  },
-                ),
-              ),
-              // Counter + Reset (when active)
-              if (isAnyFilterActive) ...[
-                const SizedBox(width: Spacing.md),
-                _FilterCounter(
-                  filteredCount: filteredTaskCount,
-                  totalCount: totalTaskCount,
-                ),
-                const SizedBox(width: Spacing.sm),
-                _ShowAllButton(onPressed: () => _resetAll(ref)),
-              ],
-            ],
-          ),
-        );
-      },
+  void _showFilterDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => _FilterPopoverDialog(
+        totalTaskCount: totalTaskCount,
+        filteredTaskCount: filteredTaskCount,
+      ),
     );
   }
 }
@@ -147,17 +292,13 @@ class EngageFilterBar extends ConsumerWidget {
 class _EnergyFilterSection extends StatelessWidget {
   const _EnergyFilterSection({
     required this.selectedEnergy,
-    required this.includeNoEnergy,
     required this.isDark,
     required this.onSelectEnergy,
-    required this.onToggleIncludeNoEnergy,
   });
 
   final String? selectedEnergy;
-  final bool includeNoEnergy;
   final bool isDark;
   final ValueChanged<String?> onSelectEnergy;
-  final VoidCallback onToggleIncludeNoEnergy;
 
   @override
   Widget build(BuildContext context) {
@@ -178,17 +319,13 @@ class _EnergyFilterSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Spacing.xs),
-        // Energy chips row
+        // Energy chips row: High / Med / Low / None
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final level in EnergyLevel.values)
               Padding(
-                padding: EdgeInsets.only(
-                  right: level != EnergyLevel.values.last
-                      ? Spacing.xs
-                      : 0,
-                ),
+                padding: const EdgeInsets.only(right: Spacing.xs),
                 child: _EnergyFilterChip(
                   level: level,
                   isSelected: selectedEnergy == level.dbValue,
@@ -196,15 +333,13 @@ class _EnergyFilterSection extends StatelessWidget {
                   onTap: () => onSelectEnergy(level.dbValue),
                 ),
               ),
+            // "None" chip for tasks with no energy set
+            _NoneEnergyChip(
+              isSelected: selectedEnergy == 'none',
+              isDark: isDark,
+              onTap: () => onSelectEnergy('none'),
+            ),
           ],
-        ),
-        const SizedBox(height: Spacing.xs),
-        // Include no-energy toggle
-        _IncludeToggle(
-          label: 'Include no-energy',
-          value: includeNoEnergy,
-          isDark: isDark,
-          onChanged: onToggleIncludeNoEnergy,
         ),
       ],
     );
@@ -284,24 +419,90 @@ class _EnergyFilterChip extends StatelessWidget {
   }
 }
 
+// ── _NoneEnergyChip ────────────────────────────────────────────────
+
+/// Chip for filtering to tasks with no energy level set.
+class _NoneEnergyChip extends StatelessWidget {
+  const _NoneEnergyChip({
+    required this.isSelected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final bool isSelected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final hintColor = isDark ? AppColors.darkTextHint : AppColors.textHint;
+    final dividerColor = isDark ? AppColors.darkDivider : AppColors.divider;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(Spacing.sm),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.sm + 2,
+          vertical: Spacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? hintColor.withValues(alpha: 0.15)
+              : Colors.transparent,
+          border: Border.all(
+            color: isSelected
+                ? hintColor.withValues(alpha: 0.5)
+                : dividerColor,
+          ),
+          borderRadius: BorderRadius.circular(Spacing.sm),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.remove_circle_outline_rounded,
+              size: 14,
+              color: hintColor,
+            ),
+            const SizedBox(width: Spacing.xs),
+            Text(
+              'None',
+              style: TextStyle(
+                fontSize: 12,
+                color: isSelected
+                    ? (isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary)
+                    : (isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.textSecondary),
+                fontWeight:
+                    isSelected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // ── _TimeFilterSection ─────────────────────────────────────────────
 
 class _TimeFilterSection extends StatelessWidget {
   const _TimeFilterSection({
     required this.selectedMinutes,
-    required this.includeUnestimated,
     required this.isDark,
     required this.onSelectMinutes,
-    required this.onToggleIncludeUnestimated,
   });
 
   final int? selectedMinutes;
-  final bool includeUnestimated;
   final bool isDark;
   final ValueChanged<int?> onSelectMinutes;
-  final VoidCallback onToggleIncludeUnestimated;
 
-  /// Snap stop definitions: (minutes | null, label).
+  /// Snap stop definitions: (minutes, label).
   static const _stops = [
     (5, '5m'),
     (15, '15m'),
@@ -357,14 +558,6 @@ class _TimeFilterSection extends StatelessWidget {
           selectedMinutes: selectedMinutes,
           isDark: isDark,
           onChanged: onSelectMinutes,
-        ),
-        const SizedBox(height: Spacing.xs),
-        // Include unestimated toggle
-        _IncludeToggle(
-          label: 'Include unestimated',
-          value: includeUnestimated,
-          isDark: isDark,
-          onChanged: onToggleIncludeUnestimated,
         ),
       ],
     );
@@ -449,50 +642,6 @@ class _TimeSlider extends StatelessWidget {
   }
 }
 
-// ── _IncludeToggle ─────────────────────────────────────────────────
-
-class _IncludeToggle extends StatelessWidget {
-  const _IncludeToggle({
-    required this.label,
-    required this.value,
-    required this.isDark,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool value;
-  final bool isDark;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final hintColor = isDark ? AppColors.darkTextHint : AppColors.textHint;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: 28,
-          height: 16,
-          child: FittedBox(
-            child: Switch(
-              value: value,
-              onChanged: (_) => onChanged(),
-              activeThumbColor: AppColors.warmAmber,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-          ),
-        ),
-        const SizedBox(width: Spacing.xs),
-        Text(
-          label,
-          style: TextStyle(fontSize: 10, color: hintColor),
-        ),
-      ],
-    );
-  }
-}
-
 // ── _FilterCounter ─────────────────────────────────────────────────
 
 class _FilterCounter extends StatelessWidget {
@@ -551,120 +700,6 @@ class _ShowAllButton extends StatelessWidget {
   }
 }
 
-// ── _CollapsedFilterButton ─────────────────────────────────────────
-
-class _CollapsedFilterButton extends ConsumerWidget {
-  const _CollapsedFilterButton({
-    required this.totalTaskCount,
-    required this.filteredTaskCount,
-  });
-
-  final int totalTaskCount;
-  final int filteredTaskCount;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selectedEnergy = ref.watch(selectedEnergyFilterProvider);
-    final selectedMinutes = ref.watch(selectedTimeFilterProvider);
-    final includeNoEnergy = ref.watch(includeNoEnergyProvider);
-    final includeUnestimated = ref.watch(includeUnestimatedProvider);
-
-    var activeCount = 0;
-    if (selectedEnergy != null) activeCount++;
-    if (selectedMinutes != null) activeCount++;
-    if (!includeNoEnergy) activeCount++;
-    if (!includeUnestimated) activeCount++;
-
-    final isDark = AppColors.isDark(context);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.sm,
-        vertical: Spacing.xs,
-      ),
-      decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.darkSurface.withValues(alpha: 0.7)
-            : AppColors.sidebarBackground.withValues(alpha: 0.5),
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? AppColors.darkDivider : AppColors.divider,
-            width: 0.5,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              IconButton(
-                icon: Icon(
-                  Icons.tune_rounded,
-                  color: activeCount > 0
-                      ? AppColors.warmAmber
-                      : (isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.textSecondary),
-                  size: 20,
-                ),
-                tooltip: 'Filters',
-                onPressed: () => _showFilterPopover(context, ref),
-              ),
-              if (activeCount > 0)
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    constraints: const BoxConstraints(
-                      minWidth: 16,
-                      minHeight: 16,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: AppColors.warmAmber,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      '$activeCount',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (activeCount > 0) ...[
-            const SizedBox(width: Spacing.xs),
-            _FilterCounter(
-              filteredCount: filteredTaskCount,
-              totalCount: totalTaskCount,
-            ),
-            const Spacer(),
-            _ShowAllButton(onPressed: () => _resetAll(ref)),
-          ],
-        ],
-      ),
-    );
-  }
-
-  void _showFilterPopover(BuildContext context, WidgetRef ref) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return _FilterPopoverDialog(
-          totalTaskCount: totalTaskCount,
-          filteredTaskCount: filteredTaskCount,
-        );
-      },
-    );
-  }
-}
-
 // ── _FilterPopoverDialog ───────────────────────────────────────────
 
 class _FilterPopoverDialog extends ConsumerWidget {
@@ -680,15 +715,11 @@ class _FilterPopoverDialog extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedEnergy = ref.watch(selectedEnergyFilterProvider);
     final selectedMinutes = ref.watch(selectedTimeFilterProvider);
-    final includeNoEnergy = ref.watch(includeNoEnergyProvider);
-    final includeUnestimated = ref.watch(includeUnestimatedProvider);
 
     final isDark = AppColors.isDark(context);
 
     final isAnyFilterActive = selectedEnergy != null ||
-        selectedMinutes != null ||
-        !includeNoEnergy ||
-        !includeUnestimated;
+        selectedMinutes != null;
 
     return AlertDialog(
       title: Row(
@@ -709,15 +740,11 @@ class _FilterPopoverDialog extends ConsumerWidget {
             // Energy section
             _EnergyFilterSection(
               selectedEnergy: selectedEnergy,
-              includeNoEnergy: includeNoEnergy,
               isDark: isDark,
               onSelectEnergy: (dbValue) {
                 ref
                     .read(selectedEnergyFilterProvider.notifier)
                     .select(dbValue);
-              },
-              onToggleIncludeNoEnergy: () {
-                ref.read(includeNoEnergyProvider.notifier).toggle();
               },
             ),
             const SizedBox(height: Spacing.md),
@@ -729,17 +756,11 @@ class _FilterPopoverDialog extends ConsumerWidget {
             // Time section
             _TimeFilterSection(
               selectedMinutes: selectedMinutes,
-              includeUnestimated: includeUnestimated,
               isDark: isDark,
               onSelectMinutes: (minutes) {
                 ref
                     .read(selectedTimeFilterProvider.notifier)
                     .select(minutes);
-              },
-              onToggleIncludeUnestimated: () {
-                ref
-                    .read(includeUnestimatedProvider.notifier)
-                    .toggle();
               },
             ),
             if (isAnyFilterActive) ...[

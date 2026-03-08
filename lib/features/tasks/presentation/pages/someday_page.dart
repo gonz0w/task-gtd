@@ -43,7 +43,9 @@ class _SomedayPageState extends ConsumerState<SomedayPage> {
             child: Text(
               'Someday / Maybe',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppColors.textPrimary,
+                    color: AppColors.isDark(context)
+                        ? AppColors.darkTextPrimary
+                        : AppColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
             ),

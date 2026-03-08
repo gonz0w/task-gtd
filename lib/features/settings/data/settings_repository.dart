@@ -196,7 +196,7 @@ class SettingsRepository {
 
   String? _parseEnergyFilter(String? value) {
     if (value == null || value.isEmpty) return null;
-    const valid = {'high', 'medium', 'low'};
+    const valid = {'high', 'medium', 'low', 'none'};
     return valid.contains(value) ? value : null;
   }
 

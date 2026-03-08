@@ -19,8 +19,6 @@ class FilteredEmptyState extends StatelessWidget {
     required this.unfilteredTasks,
     required this.selectedEnergy,
     required this.timeThreshold,
-    required this.includeNoEnergy,
-    required this.includeUnestimated,
     required this.onShowAll,
     super.key,
   });
@@ -28,8 +26,6 @@ class FilteredEmptyState extends StatelessWidget {
   final List<TaskModel> unfilteredTasks;
   final String? selectedEnergy;
   final int? timeThreshold;
-  final bool includeNoEnergy;
-  final bool includeUnestimated;
   final VoidCallback onShowAll;
 
   @override
@@ -100,16 +96,6 @@ class FilteredEmptyState extends StatelessWidget {
       suggestions.add(MapEntry(label, count));
     }
 
-    if (!includeNoEnergy) {
-      final count = unfilteredTasks.where((t) => t.energyLevel == null && _passesTime(t)).length;
-      suggestions.add(MapEntry('Try including tasks without energy levels', count));
-    }
-
-    if (!includeUnestimated) {
-      final count = unfilteredTasks.where((t) => t.estimatedMinutes == null && _passesEnergy(t)).length;
-      suggestions.add(MapEntry('Try including tasks without time estimates', count));
-    }
-
     if (suggestions.isEmpty) return '';
     suggestions.sort((a, b) => b.value.compareTo(a.value));
     return suggestions.first.key;
@@ -117,13 +103,13 @@ class FilteredEmptyState extends StatelessWidget {
 
   bool _passesEnergy(TaskModel t) {
     if (selectedEnergy == null) return true;
-    if (t.energyLevel == null) return includeNoEnergy;
+    if (selectedEnergy == 'none') return t.energyLevel == null;
     return t.energyLevel == selectedEnergy;
   }
 
   bool _passesTime(TaskModel t) {
     if (timeThreshold == null) return true;
-    if (t.estimatedMinutes == null) return includeUnestimated;
+    if (t.estimatedMinutes == null) return true; // unestimated always pass
     return t.estimatedMinutes! <= timeThreshold!;
   }
 

@@ -58,9 +58,6 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
     // Watch energy/time filters and reset animation on change.
     final currentEnergy = ref.watch(selectedEnergyFilterProvider);
     final currentTime = ref.watch(selectedTimeFilterProvider);
-    final inclNoEnergy = ref.watch(includeNoEnergyProvider);
-    final inclUnestimated = ref.watch(includeUnestimatedProvider);
-
     if (currentEnergy != _previousEnergyFilter || currentTime != _previousTimeFilter) {
       _hasAnimated = false;
       _previousEnergyFilter = currentEnergy;
@@ -68,7 +65,7 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
     }
 
     // Composite filter key for cross-fade transition wrapper.
-    final filterKey = '${currentEnergy ?? "all"}_${currentTime ?? "any"}_${inclNoEnergy}_$inclUnestimated';
+    final filterKey = '${currentEnergy ?? "all"}_${currentTime ?? "any"}';
 
     final tasksAsync = ref.watch(filteredContextTasksProvider(widget.contextId));
     final contextsAsync = ref.watch(contextListProvider);
@@ -156,13 +153,9 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
                       unfilteredTasks: unfilteredTasks,
                       selectedEnergy: currentEnergy,
                       timeThreshold: currentTime,
-                      includeNoEnergy: inclNoEnergy,
-                      includeUnestimated: inclUnestimated,
                       onShowAll: () {
                         ref.read(selectedEnergyFilterProvider.notifier).clear();
                         ref.read(selectedTimeFilterProvider.notifier).clear();
-                        ref.read(includeNoEnergyProvider.notifier).set(value: true);
-                        ref.read(includeUnestimatedProvider.notifier).set(value: true);
                       },
                     );
                   }

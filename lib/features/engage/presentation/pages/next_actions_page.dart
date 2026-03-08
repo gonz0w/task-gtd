@@ -60,9 +60,6 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
     // Reset stagger when energy/time filter changes.
     final currentEnergy = ref.watch(selectedEnergyFilterProvider);
     final currentTime = ref.watch(selectedTimeFilterProvider);
-    final inclNoEnergy = ref.watch(includeNoEnergyProvider);
-    final inclUnestimated = ref.watch(includeUnestimatedProvider);
-
     if (currentEnergy != _previousEnergyFilter) {
       _hasAnimated = false;
       _previousEnergyFilter = currentEnergy;
@@ -73,7 +70,7 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
     }
 
     // Composite filter key for cross-fade transition wrapper.
-    final filterKey = '${currentEnergy ?? "all"}_${currentTime ?? "any"}_${inclNoEnergy}_$inclUnestimated';
+    final filterKey = '${currentEnergy ?? "all"}_${currentTime ?? "any"}';
 
     final projectsAsync = ref.watch(projectListProvider);
     final contextsAsync = ref.watch(contextListProvider);
@@ -173,13 +170,9 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
                       unfilteredTasks: unfilteredTasks,
                       selectedEnergy: currentEnergy,
                       timeThreshold: currentTime,
-                      includeNoEnergy: inclNoEnergy,
-                      includeUnestimated: inclUnestimated,
                       onShowAll: () {
                         ref.read(selectedEnergyFilterProvider.notifier).clear();
                         ref.read(selectedTimeFilterProvider.notifier).clear();
-                        ref.read(includeNoEnergyProvider.notifier).set(value: true);
-                        ref.read(includeUnestimatedProvider.notifier).set(value: true);
                       },
                     );
                   }
