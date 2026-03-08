@@ -92,7 +92,7 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 - [ ] **REV-05**: User can view a dashboard overview showing system health at a glance (inbox count, stale projects, overdue items, waiting-for age)
 - [ ] **REV-06**: User can see a review streak counter showing consecutive completed weekly reviews
 - [ ] **REV-07**: User sees a summary after completing a review showing actions taken (items processed, projects marked, tasks promoted/deferred)
-- [ ] **REV-08**: User can see project health indicators (has next action, stalled duration, recently active) in both the review wizard and project list
+- [x] **REV-08**: User can see project health indicators (has next action, stalled duration, recently active) in both the review wizard and project list
 
 ### Transitions & Motion
 
@@ -240,7 +240,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REV-05 | Phase 9 | Pending | TBD |
 | REV-06 | Phase 9 | Pending | TBD |
 | REV-07 | Phase 9 | Pending | TBD |
-| REV-08 | Phase 8 | Pending | TBD |
+| REV-08 | Phase 8 | Complete | 08-02 |
 | MOT-01 | Phase 7 | Complete | 07-01 |
 | MOT-02 | Phase 7 | Complete | 07-01 (pre-existing) |
 | MOT-03 | Phase 7 | Complete | 07-02 |
