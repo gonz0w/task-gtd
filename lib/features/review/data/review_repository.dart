@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/database/daos/review_dao.dart';
 import 'package:task_gtd/core/providers/database_provider.dart';
@@ -113,6 +115,41 @@ class ReviewRepository {
   /// Gets the most recently completed review session.
   Future<ReviewSessionModel?> getLastCompletedSession() {
     return _dao.getLastCompletedSession();
+  }
+
+  /// Computes the current and best review streak.
+  ///
+  /// A streak holds as long as reviews are completed within 7-day windows
+  /// of each other. Iterates completed sessions in reverse chronological
+  /// order. Returns (currentStreak, bestStreak).
+  Future<({int current, int best})> computeStreak() async {
+    final sessions = await _dao.getAllCompletedSessions();
+    if (sessions.isEmpty) return (current: 0, best: 0);
+    if (sessions.length == 1) return (current: 1, best: 1);
+
+    var currentStreak = 1;
+    var bestStreak = 1;
+    var runningStreak = 1;
+    var streakBroken = false;
+
+    for (var i = 0; i < sessions.length - 1; i++) {
+      final current = sessions[i].completedAt!;
+      final previous = sessions[i + 1].completedAt!;
+      final gap = current.difference(previous).inDays;
+
+      if (gap <= 7) {
+        runningStreak++;
+        if (!streakBroken) {
+          currentStreak = runningStreak;
+        }
+        bestStreak = max(bestStreak, runningStreak);
+      } else {
+        streakBroken = true;
+        runningStreak = 1;
+      }
+    }
+
+    return (current: currentStreak, best: bestStreak);
   }
 
   /// Determines whether a weekly review is due.

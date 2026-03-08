@@ -46,4 +46,10 @@ abstract class ReviewSessionModel with _$ReviewSessionModel {
   /// Whether a specific [step] has been marked complete.
   bool isStepComplete(ReviewStep step) =>
       completedSteps.contains(step.index);
+
+  /// Duration of the review session. Returns Duration.zero if not completed.
+  Duration get duration {
+    if (completedAt == null) return Duration.zero;
+    return completedAt!.difference(startedAt);
+  }
 }
