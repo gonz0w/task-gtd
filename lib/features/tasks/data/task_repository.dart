@@ -126,6 +126,20 @@ class TaskRepository {
     );
   }
 
+  /// Watches tasks due today.
+  Stream<List<TaskModel>> watchTodayTasks() {
+    return _taskDao.watchTodayTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
+  /// Watches tasks with future due dates (upcoming).
+  Stream<List<TaskModel>> watchUpcomingTasks() {
+    return _taskDao.watchUpcomingTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
   /// Watches project progress (total and completed task counts).
   Stream<ProjectProgress> watchProjectProgress(String projectId) {
     return _projectDao.watchProjectProgress(projectId);

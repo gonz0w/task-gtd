@@ -14,7 +14,14 @@ part 'task_list_provider.g.dart';
 @riverpod
 Stream<List<TaskModel>> taskList(Ref ref, {String section = 'inbox'}) {
   final repo = ref.watch(taskRepositoryProvider);
-  return repo.watchTasks(section: section);
+  switch (section) {
+    case 'today':
+      return repo.watchTodayTasks();
+    case 'upcoming':
+      return repo.watchUpcomingTasks();
+    default:
+      return repo.watchTasks(section: section);
+  }
 }
 
 /// Provides a reactive stream of the task count for sidebar badges.
