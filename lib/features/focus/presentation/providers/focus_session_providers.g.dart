@@ -140,6 +140,9 @@ String _$isSessionActiveHash() => r'3a7226eac7d7e283be94618f1e7fee6465f1a37e';
 /// and the next-action task list. Re-filters as time decreases so
 /// tasks with estimates exceeding remaining time drop off dynamically.
 ///
+/// Respects the energy-aware filtering toggle from settings. When
+/// disabled, the energy filter is bypassed and all energy levels are shown.
+///
 /// Returns empty list if no session is active.
 
 @ProviderFor(focusSuggestions)
@@ -150,6 +153,9 @@ final focusSuggestionsProvider = FocusSuggestionsProvider._();
 /// Watches the session state for energy level and remaining time,
 /// and the next-action task list. Re-filters as time decreases so
 /// tasks with estimates exceeding remaining time drop off dynamically.
+///
+/// Respects the energy-aware filtering toggle from settings. When
+/// disabled, the energy filter is bypassed and all energy levels are shown.
 ///
 /// Returns empty list if no session is active.
 
@@ -166,6 +172,9 @@ final class FocusSuggestionsProvider
   /// Watches the session state for energy level and remaining time,
   /// and the next-action task list. Re-filters as time decreases so
   /// tasks with estimates exceeding remaining time drop off dynamically.
+  ///
+  /// Respects the energy-aware filtering toggle from settings. When
+  /// disabled, the energy filter is bypassed and all energy levels are shown.
   ///
   /// Returns empty list if no session is active.
   FocusSuggestionsProvider._()
@@ -202,4 +211,4 @@ final class FocusSuggestionsProvider
   }
 }
 
-String _$focusSuggestionsHash() => r'c1937fc2080dd854c89a411dca8a1fecab7bf7d4';
+String _$focusSuggestionsHash() => r'c7b1487ae0b8e109bd18179fad497576094bbd63';

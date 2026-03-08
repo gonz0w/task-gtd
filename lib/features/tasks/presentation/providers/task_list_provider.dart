@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/providers/undo_providers.dart';
 import 'package:task_gtd/core/undo/undo_action.dart';
 import 'package:task_gtd/features/habits/presentation/providers/habit_providers.dart';
+import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
@@ -60,7 +61,8 @@ class TaskMutations extends _$TaskMutations {
   /// Creates a new task with just a title (quick-add).
   ///
   /// Optionally accepts [energyLevel] and [estimatedMinutes] parsed
-  /// from NL tokens (e.g., !high, ~30m).
+  /// from NL tokens (e.g., !high, ~30m). Falls back to settings
+  /// defaults when the user doesn't specify via tokens.
   ///
   /// Returns the created task ID.
   Future<String> addTask(
@@ -69,10 +71,17 @@ class TaskMutations extends _$TaskMutations {
     int? estimatedMinutes,
   }) async {
     final repo = ref.read(taskRepositoryProvider);
+
+    // Fall back to settings defaults when user didn't specify via NL tokens.
+    final effectiveEnergy =
+        energyLevel ?? ref.read(defaultEnergyLevelProvider).asData?.value;
+    final effectiveTime =
+        estimatedMinutes ?? ref.read(defaultTimeEstimateProvider).asData?.value;
+
     return repo.createTask(
       title: title,
-      energyLevel: energyLevel,
-      estimatedMinutes: estimatedMinutes,
+      energyLevel: effectiveEnergy,
+      estimatedMinutes: effectiveTime,
     );
   }
 

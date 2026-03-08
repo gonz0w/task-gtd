@@ -3,6 +3,7 @@ import 'package:task_gtd/features/engage/presentation/providers/engage_providers
 import 'package:task_gtd/features/focus/domain/focus_session_model.dart';
 import 'package:task_gtd/features/focus/domain/focus_task_record.dart';
 import 'package:task_gtd/features/focus/domain/task_suggestion_engine.dart';
+import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 
 part 'focus_session_providers.g.dart';
 
@@ -213,6 +214,9 @@ bool isSessionActive(Ref ref) {
 /// and the next-action task list. Re-filters as time decreases so
 /// tasks with estimates exceeding remaining time drop off dynamically.
 ///
+/// Respects the energy-aware filtering toggle from settings. When
+/// disabled, the energy filter is bypassed and all energy levels are shown.
+///
 /// Returns empty list if no session is active.
 @riverpod
 List<SuggestedTask> focusSuggestions(Ref ref) {
@@ -223,9 +227,15 @@ List<SuggestedTask> focusSuggestions(Ref ref) {
   final tasks = tasksAsync.asData?.value;
   if (tasks == null || tasks.isEmpty) return [];
 
+  // Check energy-aware filtering setting. When off, pass null energy
+  // to bypass energy filtering while still filtering by time.
+  final energyAware =
+      ref.watch(focusEnergyAwareFilteringProvider).asData?.value ?? true;
+  final effectiveEnergy = energyAware ? session.energyLevel : null;
+
   return suggestTasks(
     allNextActions: tasks,
-    energyLevel: session.energyLevel,
+    energyLevel: effectiveEnergy,
     remainingTime: session.remaining,
   );
 }

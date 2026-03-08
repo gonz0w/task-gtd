@@ -24,10 +24,11 @@ abstract class SuggestedTask with _$SuggestedTask {
 /// Eisenhower priority with a "no filter match" reason tag.
 List<SuggestedTask> suggestTasks({
   required List<TaskModel> allNextActions,
-  required String energyLevel,
+  required String? energyLevel,
   required Duration remainingTime,
 }) {
   // Step 1: Energy + time filtering (reuses Phase 11 logic).
+  // When energyLevel is null (energy-aware off), no energy filtering applied.
   final filtered = applyEngageFilters(
     tasks: allNextActions,
     energyFilter: energyLevel,
@@ -69,11 +70,13 @@ List<SuggestedTask> suggestTasks({
 /// Builds human-readable reason tags for why a task was suggested.
 List<String> _buildReasons(
   TaskModel task,
-  String energy,
+  String? energy,
   Duration remaining,
 ) {
   final reasons = <String>[];
-  if (task.energyLevel == energy) reasons.add('matches energy');
+  if (energy != null && task.energyLevel == energy) {
+    reasons.add('matches energy');
+  }
   if (task.estimatedMinutes != null &&
       task.estimatedMinutes! <= remaining.inMinutes) {
     reasons.add('fits remaining time');

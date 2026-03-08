@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/habits/presentation/providers/habit_providers.dart';
+import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 
@@ -36,9 +37,10 @@ class _HabitCreationDialogState extends ConsumerState<HabitCreationDialog> {
   var _frequency = 'daily';
   var _weeklyTarget = 3;
   var _timeOfDay = 'anytime';
-  var _graceDays = 1;
+  var _graceDays = 1; // overridden from settings default in build()
   var _isConvertMode = false;
   String? _linkedTaskId;
+  bool _didInitDefaults = false;
 
   @override
   void dispose() {
@@ -66,6 +68,13 @@ class _HabitCreationDialogState extends ConsumerState<HabitCreationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    // Pre-fill grace days from settings default (once).
+    if (!_didInitDefaults) {
+      _didInitDefaults = true;
+      _graceDays =
+          ref.read(defaultHabitGraceDaysProvider).asData?.value ?? 1;
+    }
+
     final isDark = AppColors.isDark(context);
     final hintColor = isDark ? AppColors.darkTextHint : AppColors.textHint;
 

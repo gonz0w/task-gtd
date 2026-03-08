@@ -6,6 +6,7 @@ import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/focus/domain/task_suggestion_engine.dart';
 import 'package:task_gtd/features/focus/presentation/providers/focus_session_providers.dart';
 import 'package:task_gtd/features/focus/presentation/widgets/focus_suggestion_card.dart';
+import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 
 /// Step-by-step wizard for starting a focus session.
 ///
@@ -25,10 +26,11 @@ class FocusWizard extends ConsumerStatefulWidget {
 
 class _FocusWizardState extends ConsumerState<FocusWizard> {
   int _currentStep = 0;
-  int _selectedDuration = 25; // minutes — default 25m
+  int _selectedDuration = 25; // overridden from settings default in build()
   String _selectedEnergy = defaultEnergyForTimeOfDay();
   bool _useCustomDuration = false;
   double _customSliderValue = 25;
+  bool _didInitDefaults = false;
 
   /// Skipped suggestion indices — used to cycle through suggestions.
   final Set<int> _skippedIndices = {};
@@ -60,6 +62,21 @@ class _FocusWizardState extends ConsumerState<FocusWizard> {
 
   @override
   Widget build(BuildContext context) {
+    // Pre-fill duration from settings default (once).
+    if (!_didInitDefaults) {
+      _didInitDefaults = true;
+      final settingsDuration =
+          ref.read(defaultFocusDurationProvider).asData?.value;
+      if (settingsDuration != null) {
+        _selectedDuration = settingsDuration;
+        _customSliderValue = settingsDuration.toDouble();
+        // Check if the settings value matches a preset.
+        if (!_presets.contains(settingsDuration)) {
+          _useCustomDuration = true;
+        }
+      }
+    }
+
     final isDark = AppColors.isDark(context);
 
     return Padding(

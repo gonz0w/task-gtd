@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 
@@ -29,6 +30,7 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
   String? _selectedEnergyLevel;
   int? _selectedEstimatedMinutes;
   bool _isSubmitting = false;
+  bool _didInitDefaults = false;
 
   @override
   void dispose() {
@@ -80,6 +82,15 @@ class _TaskCreationFormState extends ConsumerState<TaskCreationForm> {
 
   @override
   Widget build(BuildContext context) {
+    // Pre-fill energy and time from settings defaults (once).
+    if (!_didInitDefaults) {
+      _didInitDefaults = true;
+      _selectedEnergyLevel =
+          ref.read(defaultEnergyLevelProvider).asData?.value;
+      _selectedEstimatedMinutes =
+          ref.read(defaultTimeEstimateProvider).asData?.value;
+    }
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
