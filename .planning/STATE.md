@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 
 ## Current Position
 
-Phase: 9 of 9 (Review Dashboard + Enhancements) — IN PROGRESS
-Plan: 1 of 2 complete
-Status: 09-01 complete — streak computation and dashboard providers
-Last activity: 2026-03-08 — Plan 09-01 complete, 09-02 next
+Phase: 9 of 9 (Review Dashboard + Enhancements) — COMPLETE ✅
+Plan: 2 of 2 complete
+Status: 09-02 complete — dashboard page, routing, sidebar, completion view
+Last activity: 2026-03-08 — Phase 9 complete, all v1.1 milestone plans delivered
 
-Progress: [███████████████████████████████████████████████████████████████████████████████████████████████████░░░] 99%
+Progress: [████████████████████████████████████████████████████████████████████████████████████████████████████] 100%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 34
+- Total plans completed: 35
 - Average duration: 9 min
-- Total execution time: 5.0 hours
+- Total execution time: 5.1 hours
 
 **By Phase:**
 
@@ -35,11 +35,11 @@ Progress: [███████████████████████
 | 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
 | 07-transitions-motion | 4/4 | 26 min | 7 min |
 | 08-weekly-review-core | 4/4 ✅ | 25 min | 6 min |
-| 09-review-dashboard-enhancements | 1/2 | 3 min | 3 min |
+| 09-review-dashboard-enhancements | 2/2 ✅ | 8 min | 4 min |
 
 **Recent Trend:**
-- Last 5 plans: 09-01 (3 min), 08-04 (7 min), 08-03 (7 min), 08-02 (5 min), 08-01 (6 min)
-- Trend: steady at ~6 min/plan
+- Last 5 plans: 09-02 (5 min), 09-01 (3 min), 08-04 (7 min), 08-03 (7 min), 08-02 (5 min)
+- Trend: steady at ~5 min/plan
 
 *Updated after each plan completion*
 
@@ -207,6 +207,10 @@ Recent decisions affecting current work:
 - [08-04]: DropdownButtonFormField with initialValue (not deprecated value) per Flutter 3.41
 - [09-01]: Streak uses running counter with separate current/best tracking — current breaks on first gap, best tracks max across all runs
 - [09-01]: Both new providers (reviewStreak, lastCompletedReview) watch activeReviewProvider for automatic invalidation on review completion
+- [09-02]: Dashboard at sidebar branch index 10 — shifts Review→11, Projects→12, Areas→13, Settings→14
+- [09-02]: Health metric cards use severity-coded left border accent (4px green/amber/coral) — not background tint
+- [09-02]: Each dashboard section loads independently with its own AsyncValue.when — no single loading spinner
+- [09-02]: _ReviewCompletionView converted from StatelessWidget to ConsumerWidget for streak provider access
 
 ### Pending Todos
 
@@ -229,5 +233,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 09-01-PLAN.md — streak computation and dashboard data providers
-Resume file: .planning/phases/09-review-dashboard-enhancements/09-02-PLAN.md
+Stopped at: Completed 09-02-PLAN.md — Phase 9 complete, all v1.1 milestone plans delivered
+Resume file: N/A — all phases complete

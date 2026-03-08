@@ -7,7 +7,7 @@ TaskGTD delivers a complete GTD desktop task manager across two milestones. v1.0
 ## Milestones
 
 - ✅ **v1.0 Foundation + Full GTD Pipeline** — Phases 1–5 (shipped 2026-03-07)
-- 🚧 **v1.1 Weekly Review + Visual Polish** — Phases 6–9 (in progress)
+- ✅ **v1.1 Weekly Review + Visual Polish** — Phases 6–9 (shipped 2026-03-08)
 
 ## Phases
 
@@ -30,7 +30,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 6: Visual Foundation + Component Warmth** - Warm color palette, rounded corners, soft shadows, spacing grid, and typography consistency across all views (completed 2026-03-07)
 - [ ] **Phase 7: Transitions + Motion** - Page transitions, task completion animations, list stagger effects, celebration effects, and remaining visual consistency
 - [x] **Phase 8: Weekly Review Core** - Guided 5-step review wizard with keyboard navigation, quick capture, scheduling, and project health indicators (completed 2026-03-07)
-- [ ] **Phase 9: Review Dashboard + Enhancements** - Dashboard overview with system health metrics, review streak tracking, and post-review summary
+- [x] **Phase 9: Review Dashboard + Enhancements** - Dashboard overview with system health metrics, review streak tracking, and post-review summary (completed 2026-03-08)
 
 ## Phase Details
 
@@ -268,8 +268,8 @@ Plans:
 **Plans**: 2 plans in 2 waves
 
 Plans:
-- [ ] 09-01-PLAN.md — Streak computation, duration getter, dashboard data providers
-- [ ] 09-02-PLAN.md — Dashboard page UI, route + sidebar integration, enhanced post-review completion view
+- [x] 09-01-PLAN.md — Streak computation, duration getter, dashboard data providers
+- [x] 09-02-PLAN.md — Dashboard page UI, route + sidebar integration, enhanced post-review completion view
 
 #### Notes
 - Dashboard reuses project health data computed in Phase 8 (REV-08) — build wizard first, dashboard second
@@ -295,4 +295,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 6. Visual Foundation + Component Warmth | 5/5 | Complete   | 2026-03-07 | - |
 | 7. Transitions + Motion | v1.1 | 4/4 | Complete | 2026-03-07 |
 | 8. Weekly Review Core | v1.1 | 4/4 | Complete | 2026-03-07 |
-| 9. Review Dashboard + Enhancements | v1.1 | 1/2 | In Progress | - |
+| 9. Review Dashboard + Enhancements | v1.1 | 2/2 | Complete | 2026-03-08 |

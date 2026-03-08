@@ -89,9 +89,9 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 - [x] **REV-02**: User can navigate the review wizard entirely via keyboard (PgUp/PgDown between steps, Enter to mark complete, Escape to exit)
 - [x] **REV-03**: User can quick-capture new tasks during any review step without leaving the review flow
 - [x] **REV-04**: User can configure which day of the week to be reminded for review, and sees a badge/notification when review is due
-- [ ] **REV-05**: User can view a dashboard overview showing system health at a glance (inbox count, stale projects, overdue items, waiting-for age)
-- [ ] **REV-06**: User can see a review streak counter showing consecutive completed weekly reviews
-- [ ] **REV-07**: User sees a summary after completing a review showing actions taken (items processed, projects marked, tasks promoted/deferred)
+- [x] **REV-05**: User can view a dashboard overview showing system health at a glance (inbox count, stale projects, overdue items, waiting-for age)
+- [x] **REV-06**: User can see a review streak counter showing consecutive completed weekly reviews
+- [x] **REV-07**: User sees a summary after completing a review showing actions taken (items processed, projects marked, tasks promoted/deferred)
 - [x] **REV-08**: User can see project health indicators (has next action, stalled duration, recently active) in both the review wizard and project list
 
 ### Transitions & Motion
@@ -237,9 +237,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REV-02 | Phase 8 | Complete | 08-03 (2826949) |
 | REV-03 | Phase 8 | Complete | 08-03 (2826949) |
 | REV-04 | Phase 8 | Complete | 08-01 (settings), 08-04 (a95a762) |
-| REV-05 | Phase 9 | In Progress | 09-01 (data layer), 09-02 (UI) |
-| REV-06 | Phase 9 | In Progress | 09-01 (019c44b streak computation) |
-| REV-07 | Phase 9 | In Progress | 09-01 (1362842 lastCompletedReviewProvider) |
+| REV-05 | Phase 9 | Complete | 09-01 (data layer), 09-02 (a634fd6 dashboard UI) |
+| REV-06 | Phase 9 | Complete | 09-01 (019c44b streak), 09-02 (a634fd6 dashboard, aa740dd completion view) |
+| REV-07 | Phase 9 | Complete | 09-01 (1362842 lastCompletedReview), 09-02 (a634fd6 dashboard, aa740dd completion view) |
 | REV-08 | Phase 8 | Complete | 08-02 |
 | MOT-01 | Phase 7 | Complete | 07-01 |
 | MOT-02 | Phase 7 | Complete | 07-01 (pre-existing) |
