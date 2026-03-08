@@ -1,5 +1,29 @@
 [
   {
+    "phase": "13-focus-mode",
+    "plan": "04",
+    "task": 1,
+    "total_tasks": 1,
+    "git_head": "dfec389",
+    "timestamp": "2026-03-08T22:08:38.956Z"
+  },
+  {
+    "phase": "13-focus-mode",
+    "plan": "01",
+    "task": 2,
+    "total_tasks": 2,
+    "git_head": "d130d82",
+    "timestamp": "2026-03-08T21:33:01.328Z"
+  },
+  {
+    "phase": "13-focus-mode",
+    "plan": "01",
+    "task": 1,
+    "total_tasks": 2,
+    "git_head": "4e681c3",
+    "timestamp": "2026-03-08T21:30:29.498Z"
+  },
+  {
     "phase": "12-habit-tracking",
     "plan": "04",
     "task": 2,
@@ -134,29 +158,5 @@
     "total_tasks": 2,
     "git_head": "6fab643",
     "timestamp": "2026-03-07T13:43:05.620Z"
-  },
-  {
-    "phase": "01",
-    "plan": "05",
-    "task": 2,
-    "total_tasks": 2,
-    "git_head": "017c261",
-    "timestamp": "2026-03-07T04:16:32.363Z"
-  },
-  {
-    "phase": "01",
-    "plan": "03",
-    "task": 2,
-    "total_tasks": 2,
-    "git_head": "f8af817",
-    "timestamp": "2026-03-07T03:46:29.423Z"
-  },
-  {
-    "phase": "01",
-    "plan": "03",
-    "task": 1,
-    "total_tasks": 2,
-    "git_head": "4feb8ce",
-    "timestamp": "2026-03-07T03:39:48.657Z"
   }
 ]
