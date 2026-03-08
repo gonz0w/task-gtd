@@ -314,7 +314,7 @@ Plans:
   2. User can complete a habit for today with a single tap — completion means "done today" not "done forever" — without affecting the recurring schedule
   3. User can see current and best streak counts per habit, with streaks computed from completion history and respecting configurable grace periods (0-2 missed days)
   4. User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months per habit
-**Plans**: 1/4 plans executed
+**Plans**: 2/4 plans executed
 
 Plans:
 - [ ] 12-01-PLAN.md — Habit data layer: schema v8 migration, domain models, streak engine, repository, providers
@@ -407,7 +407,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 9. Review Dashboard + Enhancements | v1.1 | 2/2 | Complete | 2026-03-08 |
 | 10. Data Foundation | v1.2 | 4/4 | Complete | 2026-03-08 |
 | 11. Energy & Time Filtering | v1.2 | 4/4 | Complete | 2026-03-08 |
-| 12. Habit Tracking | 1/4 | In Progress|  | - |
+| 12. Habit Tracking | 2/4 | In Progress|  | - |
 | 13. Focus Mode | v1.2 | 0/? | Not started | - |
 | 14. Settings Consolidation | v1.2 | 0/? | Not started | - |
 | 15. UX Polish | v1.2 | 0/? | Not started | - |

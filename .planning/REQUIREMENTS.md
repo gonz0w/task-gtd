@@ -142,7 +142,7 @@ Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
 - [x] **HAB-03**: User can see current and best streak counts per habit, with streaks computed from completion history
 - [x] **HAB-04**: User can complete a habit for today with a single tap, without affecting the recurring schedule
 - [x] **HAB-05**: Habit streaks support configurable grace periods (0-2 missed days) so one missed day doesn't reset the streak
-- [ ] **HAB-06**: User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months
+- [x] **HAB-06**: User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months
 
 ### Focus Mode
 
@@ -331,7 +331,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HAB-03 | Phase 12 | Complete | TBD |
 | HAB-04 | Phase 12 | Complete | TBD |
 | HAB-05 | Phase 12 | Complete | TBD |
-| HAB-06 | Phase 12 | Pending | TBD |
+| HAB-06 | Phase 12 | Complete | TBD |
 | FOC-01 | Phase 13 | Pending | TBD |
 | FOC-02 | Phase 13 | Pending | TBD |
 | FOC-03 | Phase 13 | Pending | TBD |
