@@ -7,6 +7,8 @@ import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/engage/presentation/widgets/engage_filter_bar.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/filter_transition_wrapper.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/filtered_empty_state.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -56,6 +58,8 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
     // Watch energy/time filters and reset animation on change.
     final currentEnergy = ref.watch(selectedEnergyFilterProvider);
     final currentTime = ref.watch(selectedTimeFilterProvider);
+    final inclNoEnergy = ref.watch(includeNoEnergyProvider);
+    final inclUnestimated = ref.watch(includeUnestimatedProvider);
 
     if (currentEnergy != _previousEnergyFilter || currentTime != _previousTimeFilter) {
       _hasAnimated = false;
@@ -63,9 +67,16 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
       _previousTimeFilter = currentTime;
     }
 
+    // Composite filter key for cross-fade transition wrapper.
+    final filterKey = '${currentEnergy ?? "all"}_${currentTime ?? "any"}_${inclNoEnergy}_$inclUnestimated';
+
     final tasksAsync = ref.watch(filteredContextTasksProvider(widget.contextId));
     final contextsAsync = ref.watch(contextListProvider);
     final projectsAsync = ref.watch(projectListProvider);
+
+    // Watch unfiltered tasks for FilteredEmptyState smart suggestions.
+    final unfilteredTasksAsync = ref.watch(contextTasksProvider(widget.contextId));
+    final unfilteredTasks = unfilteredTasksAsync.asData?.value ?? [];
 
     // Resolve context name for the page title
     final contextName = contextsAsync.when(
@@ -139,6 +150,22 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
               ),
               data: (tasks) {
                 if (tasks.isEmpty) {
+                  // If unfiltered has tasks, filters are hiding everything.
+                  if (unfilteredTasks.isNotEmpty) {
+                    return FilteredEmptyState(
+                      unfilteredTasks: unfilteredTasks,
+                      selectedEnergy: currentEnergy,
+                      timeThreshold: currentTime,
+                      includeNoEnergy: inclNoEnergy,
+                      includeUnestimated: inclUnestimated,
+                      onShowAll: () {
+                        ref.read(selectedEnergyFilterProvider.notifier).clear();
+                        ref.read(selectedTimeFilterProvider.notifier).clear();
+                        ref.read(includeNoEnergyProvider.notifier).set(value: true);
+                        ref.read(includeUnestimatedProvider.notifier).set(value: true);
+                      },
+                    );
+                  }
                   return const EmptyStateView(
                     icon: Icons.label_outline_rounded,
                     title: 'No tasks in this context',
@@ -153,39 +180,42 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
                   });
                 }
 
-                return ListView.builder(
-                  key: ValueKey('context-${widget.contextId}'),
-                  padding: const EdgeInsets.only(bottom: 72),
-                  itemCount: tasks.length,
-                  itemBuilder: (context, index) {
-                    final task = tasks[index];
-                    final row = _ContextTaskRow(
-                      task: task,
-                      rowIndex: index,
-                      projectName: task.projectId != null
-                          ? projectNames[task.projectId!]
-                          : null,
-                      ref: ref,
-                    );
+                return FilterTransitionWrapper(
+                  filterKey: filterKey,
+                  child: ListView.builder(
+                    key: ValueKey('context-${widget.contextId}'),
+                    padding: const EdgeInsets.only(bottom: 72),
+                    itemCount: tasks.length,
+                    itemBuilder: (context, index) {
+                      final task = tasks[index];
+                      final row = _ContextTaskRow(
+                        task: task,
+                        rowIndex: index,
+                        projectName: task.projectId != null
+                            ? projectNames[task.projectId!]
+                            : null,
+                        ref: ref,
+                      );
 
-                    if (shouldAnimate && index < 10) {
-                      return row
-                          .animate()
-                          .fadeIn(
-                            duration: 250.ms,
-                            curve: Curves.easeOut,
-                            delay: (index * 55).ms,
-                          )
-                          .slideY(
-                            begin: 0.15,
-                            end: 0,
-                            duration: 250.ms,
-                            curve: Curves.easeOut,
-                            delay: (index * 55).ms,
-                          );
-                    }
-                    return row;
-                  },
+                      if (shouldAnimate && index < 10) {
+                        return row
+                            .animate()
+                            .fadeIn(
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                              delay: (index * 55).ms,
+                            )
+                            .slideY(
+                              begin: 0.15,
+                              end: 0,
+                              duration: 250.ms,
+                              curve: Curves.easeOut,
+                              delay: (index * 55).ms,
+                            );
+                      }
+                      return row;
+                    },
+                  ),
                 );
               },
             ),

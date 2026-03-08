@@ -10,6 +10,8 @@ import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/engage/presentation/widgets/context_filter_popover.dart';
 import 'package:task_gtd/features/engage/presentation/widgets/engage_filter_bar.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/filter_transition_wrapper.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/filtered_empty_state.dart';
 import 'package:task_gtd/features/engage/presentation/widgets/newly_available_section.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
@@ -58,6 +60,8 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
     // Reset stagger when energy/time filter changes.
     final currentEnergy = ref.watch(selectedEnergyFilterProvider);
     final currentTime = ref.watch(selectedTimeFilterProvider);
+    final inclNoEnergy = ref.watch(includeNoEnergyProvider);
+    final inclUnestimated = ref.watch(includeUnestimatedProvider);
 
     if (currentEnergy != _previousEnergyFilter) {
       _hasAnimated = false;
@@ -67,6 +71,9 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
       _hasAnimated = false;
       _previousTimeFilter = currentTime;
     }
+
+    // Composite filter key for cross-fade transition wrapper.
+    final filterKey = '${currentEnergy ?? "all"}_${currentTime ?? "any"}_${inclNoEnergy}_$inclUnestimated';
 
     final projectsAsync = ref.watch(projectListProvider);
     final contextsAsync = ref.watch(contextListProvider);
@@ -82,6 +89,10 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
     final unfilteredCountAsync = ref.watch(unfilteredNextActionTaskCountProvider);
     final totalCount = unfilteredCountAsync.asData?.value ?? 0;
     final filteredCount = tasksAsync.asData?.value.length ?? 0;
+
+    // Watch unfiltered tasks for FilteredEmptyState smart suggestions.
+    final unfilteredTasksAsync = ref.watch(nextActionTasksProvider);
+    final unfilteredTasks = unfilteredTasksAsync.asData?.value ?? [];
 
     // Build lookup maps for project/context names
     final projectNames = projectsAsync.when(
@@ -156,6 +167,22 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
               ),
               data: (tasks) {
                 if (tasks.isEmpty) {
+                  // If unfiltered has tasks, filters are hiding everything.
+                  if (unfilteredTasks.isNotEmpty) {
+                    return FilteredEmptyState(
+                      unfilteredTasks: unfilteredTasks,
+                      selectedEnergy: currentEnergy,
+                      timeThreshold: currentTime,
+                      includeNoEnergy: inclNoEnergy,
+                      includeUnestimated: inclUnestimated,
+                      onShowAll: () {
+                        ref.read(selectedEnergyFilterProvider.notifier).clear();
+                        ref.read(selectedTimeFilterProvider.notifier).clear();
+                        ref.read(includeNoEnergyProvider.notifier).set(value: true);
+                        ref.read(includeUnestimatedProvider.notifier).set(value: true);
+                      },
+                    );
+                  }
                   return const EmptyStateView(
                     icon: Icons.playlist_play_rounded,
                     title: 'No next actions',
@@ -229,10 +256,13 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
                   }
                 }
 
-                return ListView(
-                  key: ValueKey('next-actions-${selectedContextIds.join(',')}'),
-                  padding: const EdgeInsets.only(bottom: 72),
-                  children: children,
+                return FilterTransitionWrapper(
+                  filterKey: filterKey,
+                  child: ListView(
+                    key: ValueKey('next-actions-${selectedContextIds.join(',')}'),
+                    padding: const EdgeInsets.only(bottom: 72),
+                    children: children,
+                  ),
                 );
               },
             ),
