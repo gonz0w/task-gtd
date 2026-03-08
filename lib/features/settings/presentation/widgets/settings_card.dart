@@ -12,10 +12,10 @@ import 'package:task_gtd/core/theme/spacing.dart';
 /// "Toggle controls on the right side of the row — row itself is not tappable".
 class SettingCard extends StatelessWidget {
   const SettingCard({
-    super.key,
     required this.label,
-    this.subtitle,
     required this.control,
+    super.key,
+    this.subtitle,
   });
 
   /// Primary label displayed in bodyMedium w500.

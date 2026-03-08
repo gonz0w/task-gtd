@@ -12,12 +12,12 @@ import 'package:task_gtd/core/theme/spacing.dart';
 /// only", "'None' option available".
 class SettingsSlider extends StatefulWidget {
   const SettingsSlider({
-    super.key,
     required this.value,
     required this.min,
     required this.max,
     required this.snapPoints,
     required this.onChanged,
+    super.key,
     this.enabled = true,
     this.labelFormatter,
     this.showNoneToggle = false,
@@ -64,8 +64,8 @@ class _SettingsSliderState extends State<SettingsSlider> {
 
   double _snapToNearest(double value) {
     if (widget.snapPoints.isEmpty) return value;
-    double closest = widget.snapPoints.first;
-    double minDist = (value - closest).abs();
+    var closest = widget.snapPoints.first;
+    var minDist = (value - closest).abs();
     for (final point in widget.snapPoints) {
       final dist = (value - point).abs();
       if (dist < minDist) {
@@ -97,7 +97,7 @@ class _SettingsSliderState extends State<SettingsSlider> {
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   showValueIndicator: _isDragging
-                      ? ShowValueIndicator.always
+                      ? ShowValueIndicator.onDrag
                       : ShowValueIndicator.never,
                 ),
                 child: Slider(
