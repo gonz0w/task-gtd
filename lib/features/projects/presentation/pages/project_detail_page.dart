@@ -7,6 +7,7 @@ import 'package:task_gtd/core/widgets/celebration_overlay.dart';
 import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/review/presentation/providers/project_health_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -86,6 +87,63 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
       }
     }
     setState(() => _isEditingName = false);
+  }
+
+  /// Builds the health status indicator below the progress bar.
+  ///
+  /// Shows a colored dot + descriptive text for stalled or needs_action
+  /// projects. Omits indicator entirely for healthy projects (clean look).
+  Widget _buildHealthIndicator(WidgetRef ref, ThemeData theme) {
+    final healthAsync =
+        ref.watch(projectHealthProvider(widget.projectId));
+
+    return healthAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (health) {
+        final status = health.healthStatus;
+
+        // Healthy projects: don't show anything (clean look)
+        if (status == 'healthy') return const SizedBox.shrink();
+
+        final Color dotColor;
+        final String label;
+
+        if (status == 'needs_action') {
+          dotColor = AppColors.warmCoral;
+          label = 'Needs next action';
+        } else {
+          // stalled
+          dotColor = AppColors.warning;
+          label = 'Stalled (${health.stalledDays}d)';
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(top: Spacing.sm),
+          child: Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: Spacing.xs),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: dotColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -233,6 +291,9 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                       );
                     },
                   ),
+
+                  // ── Health Indicator ───────────────────
+                  _buildHealthIndicator(ref, theme),
 
                   const SizedBox(height: Spacing.lg),
 
