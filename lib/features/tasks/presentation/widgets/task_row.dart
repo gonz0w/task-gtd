@@ -6,6 +6,7 @@ import 'package:task_gtd/features/clarify/presentation/providers/clarify_provide
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
+import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
@@ -416,6 +417,16 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     ),
                     SizedBox(width: Spacing.xs + 2),
 
+                    // Energy level icon (cycles on tap)
+                    _EnergyInlineIcon(task: widget.task),
+                    const SizedBox(width: Spacing.xs + 2),
+
+                    // Time estimate badge (only shown when set)
+                    if (widget.task.estimatedMinutes != null) ...[
+                      _TimeEstimateBadge(minutes: widget.task.estimatedMinutes!),
+                      const SizedBox(width: Spacing.sm),
+                    ],
+
                     // Recurrence indicator
                     if (widget.task.recurrenceRule != null &&
                         widget.task.recurrenceRule!.isNotEmpty) ...[
@@ -790,6 +801,120 @@ class _EisenhowerInlineIcon extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// Inline energy level icon that cycles through levels on tap.
+///
+/// Shows a lightning bolt (14px) with color indicating level.
+/// When energy is null (unset), shows a faded ghost bolt to signal
+/// the field exists and can be set. Tapping cycles:
+/// null → High → Medium → Low → null.
+class _EnergyInlineIcon extends ConsumerWidget {
+  const _EnergyInlineIcon({required this.task});
+
+  final TaskModel task;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final energy = EnergyLevel.fromString(task.energyLevel);
+    final isDark = AppColors.isDark(context);
+
+    // Determine display properties
+    const icon = Icons.bolt_rounded;
+    final Color color;
+    final String tooltip;
+    final double opacity;
+
+    if (energy != null) {
+      color = energy.effectiveColor(context);
+      tooltip = energy.label;
+      opacity = 1.0;
+    } else {
+      // Ghost bolt for unset energy
+      color = isDark ? AppColors.darkTextHint : AppColors.textHint;
+      tooltip = 'Set energy level';
+      opacity = 0.5;
+    }
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Spacing.xs),
+        onTap: () {
+          // Cycle: null → high → medium → low → null
+          final String? nextValue;
+          if (energy == null) {
+            nextValue = EnergyLevel.high.dbValue;
+          } else if (energy == EnergyLevel.low) {
+            nextValue = null; // cycle back to unset
+          } else {
+            nextValue = energy.next.dbValue;
+          }
+          ref
+              .read(taskDetailMutationsProvider(task.id).notifier)
+              .updateEnergyLevel(nextValue);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Opacity(
+            opacity: opacity,
+            child: Icon(
+              icon,
+              size: 14, // Slightly smaller than Eisenhower (16px)
+              color: color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small muted pill badge showing the time estimate.
+///
+/// Displays formatted time text (e.g., "15m", "1h", "2h") in a
+/// compact rounded container. Only rendered when estimatedMinutes
+/// is non-null.
+class _TimeEstimateBadge extends StatelessWidget {
+  const _TimeEstimateBadge({required this.minutes});
+
+  final int minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.xs + 2,
+        vertical: 1,
+      ),
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppColors.darkTextHint.withValues(alpha: 0.15)
+            : AppColors.textHint.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(Spacing.xs + 2),
+      ),
+      child: Text(
+        _formatMinutes(minutes),
+        style: TextStyle(
+          fontSize: 11,
+          color: isDark ? AppColors.darkTextSecondary : AppColors.textSecondary,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
+  static String _formatMinutes(int minutes) {
+    if (minutes >= 60) {
+      final hours = minutes ~/ 60;
+      final mins = minutes % 60;
+      if (mins == 0) return '${hours}h';
+      return '${hours}h${mins}m';
+    }
+    return '${minutes}m';
   }
 }
 
