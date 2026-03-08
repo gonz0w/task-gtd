@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:task_gtd/core/database/database.dart';
@@ -48,6 +49,10 @@ class ChangesetEngine {
 
   final TasksDatabase _db;
   final HlcService _hlcService;
+
+  /// Cache of known column names per table (dart camelCase keys).
+  /// Populated lazily via PRAGMA table_info().
+  final Map<String, Set<String>> _columnCache = {};
 
   /// Table names in dependency order (for FK-safe import).
   static const _tableOrder = [
@@ -192,15 +197,20 @@ class ChangesetEngine {
   }
 
   /// Inserts a row into the specified table.
+  ///
+  /// Filters incoming columns against the local schema to handle
+  /// cross-version sync safely (newer schema columns are dropped).
   Future<void> _insertRow(
     String tableName,
     Map<String, dynamic> row,
   ) async {
-    final columns = row.keys.toList();
+    final filteredRow = await _filterKnownColumns(tableName, row);
+    final columns = filteredRow.keys.toList();
     final placeholders = columns.map((_) => '?').join(', ');
     final columnNames = columns.map(_dartToSqlColumn).join(', ');
-    final values =
-        columns.map((col) => _toVariable(row[col], col, tableName)).toList();
+    final values = columns
+        .map((col) => _toVariable(filteredRow[col], col, tableName))
+        .toList();
 
     await _db.customStatement(
       'INSERT INTO $tableName ($columnNames) VALUES ($placeholders)',
@@ -209,17 +219,22 @@ class ChangesetEngine {
   }
 
   /// Updates a row in the specified table by its primary key.
+  ///
+  /// Filters incoming columns against the local schema to handle
+  /// cross-version sync safely (newer schema columns are dropped).
   Future<void> _updateRow(
     String tableName,
     String id,
     Map<String, dynamic> row,
   ) async {
-    final columns = row.keys.where((k) => k != 'id').toList();
+    final filteredRow = await _filterKnownColumns(tableName, row);
+    final columns = filteredRow.keys.where((k) => k != 'id').toList();
     final setClause =
         columns.map((col) => '${_dartToSqlColumn(col)} = ?').join(', ');
-    final values =
-        columns.map((col) => _toVariable(row[col], col, tableName)).toList();
-    values.add(id); // for WHERE clause
+    final values = columns
+        .map((col) => _toVariable(filteredRow[col], col, tableName))
+        .toList()
+      ..add(id); // for WHERE clause
 
     await _db.customStatement(
       'UPDATE $tableName SET $setClause WHERE id = ?',
@@ -257,6 +272,46 @@ class ChangesetEngine {
     if (value is bool) return value ? 1 : 0;
     return value;
   }
+
+  /// Returns the set of known dart-style column names for a table.
+  ///
+  /// Uses PRAGMA table_info() to query the actual database schema,
+  /// then converts SQL snake_case names to dart camelCase.
+  /// Results are cached per table for the lifetime of this engine.
+  Future<Set<String>> _getTableColumns(String tableName) async {
+    if (_columnCache.containsKey(tableName)) {
+      return _columnCache[tableName]!;
+    }
+
+    final results = await _db
+        .customSelect('PRAGMA table_info($tableName)')
+        .get();
+
+    final columns = results
+        .map((row) => _sqlToDartColumn(row.data['name'] as String))
+        .toSet();
+
+    _columnCache[tableName] = columns;
+    return columns;
+  }
+
+  /// Filters a row's keys to only include columns that exist in the
+  /// local database schema. Unknown columns (from newer schema versions)
+  /// are silently dropped.
+  Future<Map<String, dynamic>> _filterKnownColumns(
+    String tableName,
+    Map<String, dynamic> row,
+  ) async {
+    final knownColumns = await _getTableColumns(tableName);
+    return Map.fromEntries(
+      row.entries.where((e) => knownColumns.contains(e.key)),
+    );
+  }
+
+  /// Clears the column cache. Exposed for testing cross-version scenarios
+  /// where the schema changes between operations.
+  @visibleForTesting
+  void clearColumnCache() => _columnCache.clear();
 
   /// Reads sync state from disk.
   Future<Map<String, dynamic>> _readSyncState() async {
