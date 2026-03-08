@@ -313,7 +313,50 @@ Which phases cover which requirements. Updated during roadmap creation.
 - Mapped to phases: 45 (v1.0) + 24 (v1.1) = 69 total
 - Unmapped: 0
 
+### v1.2 Traceability
+
+| Requirement | Phase | Status | Test Command |
+|-------------|-------|--------|--------------|
+| ENR-01 | Phase 10 | Pending | TBD |
+| ENR-02 | Phase 10 | Pending | TBD |
+| ENR-03 | Phase 11 | Pending | TBD |
+| ENR-04 | Phase 10 | Pending | TBD |
+| ENR-05 | Phase 11 | Pending | TBD |
+| TIM-01 | Phase 10 | Pending | TBD |
+| TIM-02 | Phase 10 | Pending | TBD |
+| TIM-03 | Phase 11 | Pending | TBD |
+| TIM-04 | Phase 10 | Pending | TBD |
+| HAB-01 | Phase 12 | Pending | TBD |
+| HAB-02 | Phase 12 | Pending | TBD |
+| HAB-03 | Phase 12 | Pending | TBD |
+| HAB-04 | Phase 12 | Pending | TBD |
+| HAB-05 | Phase 12 | Pending | TBD |
+| HAB-06 | Phase 12 | Pending | TBD |
+| FOC-01 | Phase 13 | Pending | TBD |
+| FOC-02 | Phase 13 | Pending | TBD |
+| FOC-03 | Phase 13 | Pending | TBD |
+| FOC-04 | Phase 13 | Pending | TBD |
+| FOC-05 | Phase 13 | Pending | TBD |
+| SET-01 | Phase 14 | Pending | TBD |
+| SET-02 | Phase 14 | Pending | TBD |
+| SET-03 | Phase 14 | Pending | TBD |
+| SET-04 | Phase 14 | Pending | TBD |
+| SET-05 | Phase 14 | Pending | TBD |
+| SET-06 | Phase 14 | Pending | TBD |
+| UXP-01 | Phase 15 | Pending | TBD |
+| UXP-02 | Phase 15 | Pending | TBD |
+| UXP-03 | Phase 15 | Pending | TBD |
+| UXP-04 | Phase 15 | Pending | TBD |
+
+**Coverage (all milestones):**
+- v1.0 requirements: 45 total (42 complete, 3 pending from Phase 5)
+- v1.1 requirements: 24 total (24 complete, mapped to phases 6–9)
+- v1.2 requirements: 30 total (0 complete, mapped to phases 10–15)
+- Mapped to phases: 45 (v1.0) + 24 (v1.1) + 30 (v1.2) = 99 total
+- Unmapped: 0
+
 ---
 *Requirements defined: 2026-03-06 (v1.0)*
 *Updated: 2026-03-07 — added v1.1 requirements (REV, MOT, WRM, CON categories)*
 *Updated: 2026-03-08 — added v1.2 requirements (ENR, TIM, HAB, FOC, SET, UXP categories)*
+*Updated: 2026-03-08 — added v1.2 traceability (30 requirements → phases 10–15)*
