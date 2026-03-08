@@ -265,12 +265,12 @@ Plans:
   2. User can assign a time estimate to any task via preset chips (5m, 15m, 30m, 1h, 2h) or custom input, including during task creation
   3. User can see energy level indicators and time estimate badges on task rows at a glance without opening the detail panel
   4. A device on the previous schema version can sync with a device on the new schema version without data loss or sync failure (CRDT cross-version hardening)
-**Plans**: 2/4 plans executed
+**Plans**: 3/4 plans executed
 
 Plans:
 - [x] 10-01-PLAN.md — Schema v7 migration (energyLevel + estimatedMinutes), EnergyLevel enum, TaskModel, repository, provider mutations
-- [ ] 10-02-PLAN.md — CRDT ChangesetEngine cross-version hardening (PRAGMA table_info column filtering) + sync tests
-- [ ] 10-03-PLAN.md — Task row badges (energy bolt icon + time pill) + detail panel pickers (energy chips, time chips)
+- [x] 10-02-PLAN.md — CRDT ChangesetEngine cross-version hardening (PRAGMA table_info column filtering) + sync tests
+- [x] 10-03-PLAN.md — Task row badges (energy bolt icon + time pill) + detail panel pickers (energy chips, time chips)
 - [ ] 10-04-PLAN.md — Task creation form, clarify routing bar, quick capture + inline add NL tokens (!high, ~30m)
 
 #### Notes
