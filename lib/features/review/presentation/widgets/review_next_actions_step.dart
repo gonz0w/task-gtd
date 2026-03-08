@@ -4,6 +4,7 @@ import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
+import 'package:task_gtd/features/habits/presentation/widgets/habit_review_widget.dart';
 import 'package:task_gtd/features/review/presentation/providers/review_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -86,6 +87,9 @@ class ReviewNextActionsStep extends ConsumerWidget {
               Expanded(
                 child: ListView(
                   children: [
+                    // Habit streak health section (collapsible)
+                    const HabitReviewWidget(),
+                    const SizedBox(height: Spacing.sm),
                     for (final quadrant in orderedQuadrants) ...[
                       _EisenhowerGroupHeader(
                         quadrant: quadrant,

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/core/theme/warmth_theme_extension.dart';
+import 'package:task_gtd/features/habits/presentation/widgets/habit_dashboard_widget.dart';
 import 'package:task_gtd/features/review/domain/project_health.dart';
 import 'package:task_gtd/features/review/domain/review_aggregate_data.dart';
 import 'package:task_gtd/features/review/domain/review_session_model.dart';
@@ -61,6 +62,11 @@ class ReviewDashboardPage extends ConsumerWidget {
 
             // ── 3. Stale Projects List ────────────────────────────
             _StaleProjectsSection(isDark: isDark),
+
+            const SizedBox(height: Spacing.xl),
+
+            // ── 3b. Habit Progress ───────────────────────────────
+            const HabitDashboardWidget(),
 
             const SizedBox(height: Spacing.xl),
 
