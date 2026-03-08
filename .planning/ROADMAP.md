@@ -314,7 +314,13 @@ Plans:
   2. User can complete a habit for today with a single tap — completion means "done today" not "done forever" — without affecting the recurring schedule
   3. User can see current and best streak counts per habit, with streaks computed from completion history and respecting configurable grace periods (0-2 missed days)
   4. User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months per habit
-**Plans**: TBD
+**Plans**: 4 plans in 3 waves
+
+Plans:
+- [ ] 12-01-PLAN.md — Habit data layer: schema v8 migration, domain models, streak engine, repository, providers
+- [ ] 12-02-PLAN.md — Habit list page with time-of-day grouping, creation dialog, sidebar/route integration
+- [ ] 12-03-PLAN.md — Habit detail page with heatmap hero, stats cards, milestone badges
+- [ ] 12-04-PLAN.md — Bidirectional task-habit completion bridge, dashboard widget, weekly review integration
 
 #### Notes
 - New feature module: `lib/features/habits/` (data/, domain/, presentation/)
