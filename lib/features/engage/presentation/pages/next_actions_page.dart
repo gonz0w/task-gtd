@@ -9,6 +9,7 @@ import 'package:task_gtd/features/contexts/presentation/providers/context_provid
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/engage/presentation/widgets/context_filter_popover.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/engage_filter_bar.dart';
 import 'package:task_gtd/features/engage/presentation/widgets/newly_available_section.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
@@ -41,25 +42,46 @@ class NextActionsPage extends ConsumerStatefulWidget {
 class _NextActionsPageState extends ConsumerState<NextActionsPage> {
   bool _hasAnimated = false;
   Set<String> _previousFilterIds = {};
+  String? _previousEnergyFilter;
+  int? _previousTimeFilter;
 
   @override
   Widget build(BuildContext context) {
     final selectedContextIds = ref.watch(selectedContextFilterProvider);
 
-    // Reset stagger when filter changes
+    // Reset stagger when context filter changes.
     if (!setEquals(selectedContextIds, _previousFilterIds)) {
       _hasAnimated = false;
       _previousFilterIds = Set.of(selectedContextIds);
     }
+
+    // Reset stagger when energy/time filter changes.
+    final currentEnergy = ref.watch(selectedEnergyFilterProvider);
+    final currentTime = ref.watch(selectedTimeFilterProvider);
+
+    if (currentEnergy != _previousEnergyFilter) {
+      _hasAnimated = false;
+      _previousEnergyFilter = currentEnergy;
+    }
+    if (currentTime != _previousTimeFilter) {
+      _hasAnimated = false;
+      _previousTimeFilter = currentTime;
+    }
+
     final projectsAsync = ref.watch(projectListProvider);
     final contextsAsync = ref.watch(contextListProvider);
 
-    // Choose provider based on filter state
-    final tasksAsync = selectedContextIds.isEmpty
-        ? ref.watch(nextActionTasksProvider)
-        : ref.watch(
-            filteredNextActionTasksProvider(selectedContextIds),
-          );
+    // Always use filtered provider — it handles context, energy, and time.
+    // When selectedContextIds is empty, context filter is a no-op inside
+    // the provider (passes all contexts through).
+    final tasksAsync = ref.watch(
+      filteredNextActionTasksProvider(selectedContextIds),
+    );
+
+    // Compute total/filtered counts for "X of Y shown" counter.
+    final unfilteredCountAsync = ref.watch(unfilteredNextActionTaskCountProvider);
+    final totalCount = unfilteredCountAsync.asData?.value ?? 0;
+    final filteredCount = tasksAsync.asData?.value.length ?? 0;
 
     // Build lookup maps for project/context names
     final projectNames = projectsAsync.when(
@@ -107,6 +129,12 @@ class _NextActionsPageState extends ConsumerState<NextActionsPage> {
               const ContextFilterPopover(),
             ],
           ),
+        ),
+
+        // ── Filter Bar ────────────────────────────────────
+        EngageFilterBar(
+          totalTaskCount: totalCount,
+          filteredTaskCount: filteredCount,
         ),
 
         // ── Content ───────────────────────────────────────
