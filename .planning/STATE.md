@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 
 ## Current Position
 
-Phase: 12 of 15 (Habit Tracking)
-Plan: 3 of 4 in current phase
-Status: Plan 12-03 complete — habit detail page with heatmap, stats, badges
-Last activity: 2026-03-08 — Completed 12-03 (Habit detail page)
+Phase: 12 of 15 (Habit Tracking) — COMPLETE
+Plan: 4 of 4 in current phase
+Status: Phase 12 complete — all habit tracking plans delivered
+Last activity: 2026-03-08 — Completed 12-04 (Bidirectional bridge, dashboard, review)
 
-Progress: [███████████████████░] 88% (46/~52 estimated plans)
+Progress: [████████████████████] 90% (47/~52 estimated plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 46
+- Total plans completed: 47
 - Average duration: 8 min
-- Total execution time: 6.0 hours
+- Total execution time: 6.1 hours
 
 **By Phase:**
 
@@ -38,11 +38,11 @@ Progress: [███████████████████░] 88% (46
 | 09-review-dashboard-enhancements | 2/2 | 8 min | 4 min |
 | 10-data-foundation | 4/4 | 16 min | 4 min |
 | 11-energy-time-filtering | 4/4 | 19 min | 5 min |
-| 12-habit-tracking | 3/4 | 12 min | 4 min |
+| 12-habit-tracking | 4/4 | 18 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 12-03 (4 min), 12-02 (4 min), 12-01 (8 min), 11-04 (4 min), 11-03 (4 min)
-- Trend: 4 min for 12-03 (heatmap, stats cards, milestone badges, detail page)
+- Last 5 plans: 12-04 (6 min), 12-03 (4 min), 12-02 (4 min), 12-01 (8 min), 11-04 (4 min)
+- Trend: 6 min for 12-04 (bidirectional bridge, dashboard widget, review widget)
 
 *Updated after each plan completion*
 
@@ -85,6 +85,10 @@ Recent decisions affecting current work:
 - [12-03]: Added general updateHabit to HabitMutations (12-01 only had updateSortOrder) — needed for detail page edit fields
 - [Phase 12-02]: Used DropdownButtonFormField.initialValue (not deprecated value) for recurring task picker
 - [Phase 12-02]: Curated emoji grid (32 emojis) instead of emoji_picker_flutter package — minimal dependencies
+- [12-04]: Undo only reverses habit completion — recurring task side not auto-undone (new UUID already created)
+- [12-04]: Backfill does NOT trigger bidirectional task sync — only today's completions sync
+- [12-04]: Task→habit bridge uses unawaited() fire-and-forget — non-blocking task completion UX
+- [12-04]: HabitReviewWidget embedded in existing wizard step as collapsible section — avoids step count changes
 
 ### Pending Todos
 
@@ -108,5 +112,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 12-03-PLAN.md
-Resume file: .planning/phases/12-habit-tracking/12-03-SUMMARY.md
+Stopped at: Completed 12-04-PLAN.md — Phase 12 complete
+Resume file: .planning/phases/12-habit-tracking/12-04-SUMMARY.md

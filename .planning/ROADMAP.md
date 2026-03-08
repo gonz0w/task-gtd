@@ -37,7 +37,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 10: Data Foundation** - Energy levels and time estimates on tasks with schema migration, model updates, CRDT sync hardening, and task row badges
 - [ ] **Phase 11: Energy & Time Filtering** - Filter tasks by energy level and available time in context views and Next Actions, with combined GTD triple filter
-- [ ] **Phase 12: Habit Tracking** - Habits as a distinct concept with daily completions, compassionate streak tracking, grace periods, and visual heatmap
+- [x] **Phase 12: Habit Tracking** - Habits as a distinct concept with daily completions, compassionate streak tracking, grace periods, and visual heatmap (completed 2026-03-08)
 - [ ] **Phase 13: Focus Mode** - Time-boxed focus sessions with countdown timer, energy-aware task suggestions, single-task view, and session summary
 - [ ] **Phase 14: Settings Consolidation** - Categorized settings page with sync enable/disable UI and defaults for all new features
 - [ ] **Phase 15: UX Polish** - Inline task editing, expanded right-click menus, batch multi-select operations, and keyboard shortcuts reference
@@ -314,7 +314,7 @@ Plans:
   2. User can complete a habit for today with a single tap — completion means "done today" not "done forever" — without affecting the recurring schedule
   3. User can see current and best streak counts per habit, with streaks computed from completion history and respecting configurable grace periods (0-2 missed days)
   4. User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months per habit
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 - [ ] 12-01-PLAN.md — Habit data layer: schema v8 migration, domain models, streak engine, repository, providers
@@ -407,7 +407,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 9. Review Dashboard + Enhancements | v1.1 | 2/2 | Complete | 2026-03-08 |
 | 10. Data Foundation | v1.2 | 4/4 | Complete | 2026-03-08 |
 | 11. Energy & Time Filtering | v1.2 | 4/4 | Complete | 2026-03-08 |
-| 12. Habit Tracking | 3/4 | In Progress|  | - |
+| 12. Habit Tracking | 4/4 | Complete   | 2026-03-08 | - |
 | 13. Focus Mode | v1.2 | 0/? | Not started | - |
 | 14. Settings Consolidation | v1.2 | 0/? | Not started | - |
 | 15. UX Polish | v1.2 | 0/? | Not started | - |
