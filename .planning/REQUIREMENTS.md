@@ -154,8 +154,8 @@ Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
 
 ### Settings & Config
 
-- [ ] **SET-01**: Settings page uses a categorized sidebar layout (Appearance, Workflow, Sync, About) with content area per category
-- [ ] **SET-02**: User can enable/disable file sync and select the sync directory from within the Settings UI
+- [x] **SET-01**: Settings page uses a categorized sidebar layout (Appearance, Workflow, Sync, About) with content area per category
+- [x] **SET-02**: User can enable/disable file sync and select the sync directory from within the Settings UI
 - [ ] **SET-03**: User can configure default energy level and default time estimate for new tasks
 - [ ] **SET-04**: User can configure habit grace days (0, 1, or 2 missed days before streak resets)
 - [ ] **SET-05**: User can configure focus mode defaults (default duration, energy-aware filtering toggle)
@@ -337,8 +337,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FOC-03 | Phase 13 | Complete | TBD |
 | FOC-04 | Phase 13 | Complete | TBD |
 | FOC-05 | Phase 13 | Complete | TBD |
-| SET-01 | Phase 14 | Pending | TBD |
-| SET-02 | Phase 14 | Pending | TBD |
+| SET-01 | Phase 14 | Complete | TBD |
+| SET-02 | Phase 14 | Complete | TBD |
 | SET-03 | Phase 14 | Pending | TBD |
 | SET-04 | Phase 14 | Pending | TBD |
 | SET-05 | Phase 14 | Pending | TBD |
