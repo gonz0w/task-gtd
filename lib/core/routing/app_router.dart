@@ -9,6 +9,7 @@ import 'package:task_gtd/features/contexts/presentation/pages/context_management
 import 'package:task_gtd/features/engage/presentation/pages/context_view_page.dart';
 import 'package:task_gtd/features/engage/presentation/pages/next_actions_page.dart';
 import 'package:task_gtd/features/projects/presentation/pages/project_detail_page.dart';
+import 'package:task_gtd/features/review/presentation/pages/review_dashboard_page.dart';
 import 'package:task_gtd/features/review/presentation/pages/review_wizard_page.dart';
 import 'package:task_gtd/features/settings/presentation/pages/settings_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
@@ -59,8 +60,8 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags, 9: Clarify, 10: Review,
-///   11: Projects, 12: Areas, 13: Settings
+///   7: Contexts, 8: Tags, 9: Clarify, 10: Dashboard, 11: Review,
+///   12: Projects, 13: Areas, 14: Settings
 @riverpod
 GoRouter appRouter(Ref ref) {
   return GoRouter(
@@ -222,8 +223,23 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
 
+          // ── Dashboard Page ──────────────────────────────────
+          // 10: Review Dashboard
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/dashboard',
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const ReviewDashboardPage(),
+                ),
+              ),
+            ],
+          ),
+
           // ── Review Page ──────────────────────────────────────
-          // 10: Review Wizard
+          // 11: Review Wizard
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -238,8 +254,8 @@ GoRouter appRouter(Ref ref) {
           ),
 
           // ── Dynamic Project Routes ────────────────────────
-          // 11+: Individual projects (dynamic, one branch per project)
-          // Sidebar navigates via goBranch for static items (0-10),
+          // 12+: Individual projects (dynamic, one branch per project)
+          // Sidebar navigates via goBranch for static items (0-11),
           // and context.go('/projects/:id') for dynamic projects.
           StatefulShellBranch(
             routes: [
@@ -267,7 +283,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 12: Areas overview
+          // 13: Areas overview
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -295,7 +311,7 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
 
-          // 13: Settings
+          // 14: Settings
           StatefulShellBranch(
             routes: [
               GoRoute(

@@ -425,8 +425,9 @@ class _TopBar extends StatelessWidget {
 /// Completion view shown after all 5 steps are done.
 ///
 /// Displays a grand celebration overlay with confetti, a completion
-/// message, and session statistics before allowing the user to return.
-class _ReviewCompletionView extends StatelessWidget {
+/// message, session statistics, review duration, and streak counter
+/// before allowing the user to return.
+class _ReviewCompletionView extends ConsumerWidget {
   const _ReviewCompletionView({
     required this.session,
     required this.onDone,
@@ -436,12 +437,13 @@ class _ReviewCompletionView extends StatelessWidget {
   final VoidCallback onDone;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = AppColors.isDark(context);
     final textPrimary =
         isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
     final textSecondary =
         isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final textHint = isDark ? AppColors.darkTextHint : AppColors.textHint;
 
     return CelebrationOverlay(
       tier: CelebrationTier.grand,
@@ -495,8 +497,68 @@ class _ReviewCompletionView extends StatelessWidget {
                   value: '${session!.tasksMoved}',
                   isDark: isDark,
                 ),
-                const SizedBox(height: Spacing.xl),
+                _StatRow(
+                  label: 'Review duration',
+                  value: _formatDuration(session!.duration),
+                  isDark: isDark,
+                ),
+                const SizedBox(height: Spacing.lg),
               ],
+
+              // Streak display
+              ref.watch(reviewStreakProvider).when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                    data: (streak) => Column(
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.local_fire_department_rounded,
+                              color: AppColors.warmAmber,
+                              size: 28,
+                            ),
+                            const SizedBox(width: Spacing.sm),
+                            Text(
+                              '${streak.current}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(
+                                    color: AppColors.warmAmber,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                            const SizedBox(width: Spacing.xs),
+                            Text(
+                              'week streak',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    color: textSecondary,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        if (streak.best > streak.current)
+                          Padding(
+                            padding: const EdgeInsets.only(top: Spacing.xs),
+                            child: Text(
+                              'Best: ${streak.best} weeks',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: textHint,
+                                  ),
+                            ),
+                          ),
+                        const SizedBox(height: Spacing.lg),
+                      ],
+                    ),
+                  ),
 
               ElevatedButton(
                 onPressed: onDone,
@@ -519,6 +581,13 @@ class _ReviewCompletionView extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Formats a Duration as a human-readable string (e.g., "12 min").
+  String _formatDuration(Duration d) {
+    final minutes = d.inMinutes;
+    if (minutes < 1) return '<1 min';
+    return '$minutes min';
   }
 }
 

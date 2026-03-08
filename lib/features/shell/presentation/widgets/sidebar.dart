@@ -28,7 +28,7 @@ import 'package:task_gtd/features/tasks/presentation/providers/task_list_provide
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: WaitingFor, 6: Logbook, 7: Contexts, 8: Tags,
-///   9: Clarify, 10: Review, 11+: dynamic projects (unassigned first, then area-grouped)
+///   9: Clarify, 10: Dashboard, 11: Review, 12+: dynamic projects (unassigned first, then area-grouped)
 ///
 /// Supports drag-and-drop: tasks can be dragged from the list to
 /// sidebar project items (moves task to that project) or to
@@ -185,11 +185,16 @@ class Sidebar extends ConsumerWidget {
                       label: 'Clarify',
                       count: inboxCount,
                     ),
-                    _ReviewSidebarItem(
+                    _buildItem(
                       index: 10,
-                      isSelected: selectedIndex == 10,
+                      icon: Icons.dashboard_rounded,
+                      label: 'Dashboard',
+                    ),
+                    _ReviewSidebarItem(
+                      index: 11,
+                      isSelected: selectedIndex == 11,
                       isCollapsed: isCollapsed,
-                      onTap: () => onItemSelected(10),
+                      onTap: () => onItemSelected(11),
                     ),
                   ],
                 ),
@@ -214,7 +219,7 @@ class Sidebar extends ConsumerWidget {
           // ── Settings & Sync ────────────────────────────
           const SizedBox(height: Spacing.xs),
           _buildItem(
-            index: 13,
+            index: 14,
             icon: Icons.settings_rounded,
             label: 'Settings',
           ),

@@ -225,9 +225,9 @@ class _ShellPageState extends ConsumerState<ShellPage> {
 
   // ── Settings shortcut ───────────────────────────────────────────
 
-  /// Navigates to the Settings page (branch index 13).
+  /// Navigates to the Settings page (branch index 14).
   void _openSettings() {
-    _navigateToBranch(13);
+    _navigateToBranch(14);
   }
 
   /// Shows a dialog to create a new project.
