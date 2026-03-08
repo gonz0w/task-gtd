@@ -146,9 +146,9 @@ Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
 
 ### Focus Mode
 
-- [ ] **FOC-01**: User can start a time-boxed focus session by selecting a duration (15m, 25m, 45m, 1h, 2h, or custom)
-- [ ] **FOC-02**: Focus mode suggests tasks that fit the remaining time and match the user's current energy level, sorted by Eisenhower priority
-- [ ] **FOC-03**: User sees a countdown timer during the focus session with pause/resume controls
+- [x] **FOC-01**: User can start a time-boxed focus session by selecting a duration (15m, 25m, 45m, 1h, 2h, or custom)
+- [x] **FOC-02**: Focus mode suggests tasks that fit the remaining time and match the user's current energy level, sorted by Eisenhower priority
+- [x] **FOC-03**: User sees a countdown timer during the focus session with pause/resume controls
 - [ ] **FOC-04**: User can work in a single-task focused view showing only the current task, subtask checklist, and timer
 - [ ] **FOC-05**: User sees a completion summary at the end of a focus session showing tasks completed and time spent
 
@@ -332,9 +332,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | HAB-04 | Phase 12 | Complete | TBD |
 | HAB-05 | Phase 12 | Complete | TBD |
 | HAB-06 | Phase 12 | Complete | TBD |
-| FOC-01 | Phase 13 | Pending | TBD |
-| FOC-02 | Phase 13 | Pending | TBD |
-| FOC-03 | Phase 13 | Pending | TBD |
+| FOC-01 | Phase 13 | Complete | TBD |
+| FOC-02 | Phase 13 | Complete | TBD |
+| FOC-03 | Phase 13 | Complete | TBD |
 | FOC-04 | Phase 13 | Pending | TBD |
 | FOC-05 | Phase 13 | Pending | TBD |
 | SET-01 | Phase 14 | Pending | TBD |

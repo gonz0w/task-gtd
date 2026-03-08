@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 
 ## Current Position
 
-Phase: 12 of 15 (Habit Tracking) — COMPLETE
-Plan: 4 of 4 in current phase
-Status: Phase 12 complete — all habit tracking plans delivered
-Last activity: 2026-03-08 — Completed 12-04 (Bidirectional bridge, dashboard, review)
+Phase: 13 of 15 (Focus Mode)
+Plan: 1 of 4 in current phase
+Status: Executing — 13-01 complete (domain models + session providers)
+Last activity: 2026-03-08 — Completed 13-01 (Focus session state & logic)
 
-Progress: [████████████████████] 90% (47/~52 estimated plans)
+Progress: [████████████████████] 92% (48/~52 estimated plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 47
+- Total plans completed: 48
 - Average duration: 8 min
-- Total execution time: 6.1 hours
+- Total execution time: 6.2 hours
 
 **By Phase:**
 
@@ -39,10 +39,11 @@ Progress: [████████████████████] 90% (47
 | 10-data-foundation | 4/4 | 16 min | 4 min |
 | 11-energy-time-filtering | 4/4 | 19 min | 5 min |
 | 12-habit-tracking | 4/4 | 18 min | 5 min |
+| 13-focus-mode | 1/4 | 7 min | 7 min |
 
 **Recent Trend:**
-- Last 5 plans: 12-04 (6 min), 12-03 (4 min), 12-02 (4 min), 12-01 (8 min), 11-04 (4 min)
-- Trend: 6 min for 12-04 (bidirectional bridge, dashboard widget, review widget)
+- Last 5 plans: 13-01 (7 min), 12-04 (6 min), 12-03 (4 min), 12-02 (4 min), 12-01 (8 min)
+- Trend: 7 min for 13-01 (focus domain models + session providers)
 
 *Updated after each plan completion*
 
@@ -89,6 +90,8 @@ Recent decisions affecting current work:
 - [12-04]: Backfill does NOT trigger bidirectional task sync — only today's completions sync
 - [12-04]: Task→habit bridge uses unawaited() fire-and-forget — non-blocking task completion UX
 - [12-04]: HabitReviewWidget embedded in existing wizard step as collapsible section — avoids step count changes
+- [13-01]: Required params before optional in Freezed constructors to satisfy always_put_required_named_parameters_first lint
+- [13-01]: Used @Riverpod(keepAlive: true) on FocusSession to survive navigation between sidebar sections
 
 ### Pending Todos
 
@@ -112,5 +115,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 12-04-PLAN.md — Phase 12 complete
-Resume file: .planning/phases/12-habit-tracking/12-04-SUMMARY.md
+Stopped at: Completed 13-01-PLAN.md
+Resume file: .planning/phases/13-focus-mode/13-01-SUMMARY.md
