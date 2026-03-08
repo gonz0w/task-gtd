@@ -228,6 +228,11 @@ class _ShellPageState extends ConsumerState<ShellPage> {
   /// Navigates to the Settings page (branch index 14).
   void _openSettings() {
     _navigateToBranch(14);
+    // Branch index mapping:
+    //   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+    //   5: Someday, 6: Waiting For, 7: Logbook,
+    //   8: Contexts (hidden), 9: Tags (hidden),
+    //   10: Clarify, 11: Dashboard, 12: Projects, 13: Areas, 14: Settings
   }
 
   /// Shows a dialog to create a new project.
@@ -540,23 +545,23 @@ class _ShellPageState extends ConsumerState<ShellPage> {
         const SingleActivator(
           LogicalKeyboardKey.digit2,
           control: true,
-        ): () => _navigateToBranch(1), // Today
+        ): () => _navigateToBranch(2), // Today
         const SingleActivator(
           LogicalKeyboardKey.digit3,
           control: true,
-        ): () => _navigateToBranch(2), // Upcoming
+        ): () => _navigateToBranch(3), // Upcoming
         const SingleActivator(
           LogicalKeyboardKey.digit4,
           control: true,
-        ): () => _navigateToBranch(3), // Next Actions
+        ): () => _navigateToBranch(4), // Next Actions
         const SingleActivator(
           LogicalKeyboardKey.digit5,
           control: true,
-        ): () => _navigateToBranch(4), // Someday
+        ): () => _navigateToBranch(5), // Someday
         const SingleActivator(
           LogicalKeyboardKey.digit6,
           control: true,
-        ): () => _navigateToBranch(6), // Logbook
+        ): () => _navigateToBranch(7), // Logbook
 
         // ── Task Action Shortcuts ────────────────────────────
         const SingleActivator(
