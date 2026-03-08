@@ -211,6 +211,7 @@ Recent decisions affecting current work:
 - [09-02]: Health metric cards use severity-coded left border accent (4px green/amber/coral) — not background tint
 - [09-02]: Each dashboard section loads independently with its own AsyncValue.when — no single loading spinner
 - [09-02]: _ReviewCompletionView converted from StatelessWidget to ConsumerWidget for streak provider access
+- [quick-04]: Today/Upcoming views use date-based DAO queries, not status-based filtering — sections are virtual date ranges, not task statuses
 
 ### Pending Todos
 
@@ -229,9 +230,10 @@ None yet.
 | 1 | Fix dark mode dropdown readability, input field backspace and styling, sidebar counts accuracy | 2026-03-07 | adf29bf | .planning/quick/1-fix-dark-mode-dropdown-readability-input |
 | 2 | Remove FAB, fix snackbar (compact/3s/positioned), inline date picker panels | 2026-03-07 | 0d50460 | .planning/quick/2-remove-fab-fix-snackbar-inline-datepicker |
 | 3 | Modernize Tags & Contexts pages — dark mode, modern inputs, palette toggle, refined tiles | 2026-03-07 | aac63bc | .planning/quick/3-modernize-tags-contexts-pages |
+| 4 | Fix Today/Upcoming views showing empty — date-based DAO queries + provider routing | 2026-03-08 | 0f872bf | .planning/quick/4-fix-scheduled-tasks-view-showing-empty-l |
 
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 09-02-PLAN.md — Phase 9 complete, all v1.1 milestone plans delivered
+Stopped at: Completed quick task 4 — fix Today/Upcoming scheduled views
 Resume file: N/A — all phases complete
