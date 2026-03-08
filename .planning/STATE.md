@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 ## Current Position
 
 Phase: 11 of 15 (Energy & Time Filtering)
-Plan: 2 of 4 in current phase
-Status: Executing Phase 11 — Plan 02 complete
-Last activity: 2026-03-08 — Completed 11-02 (EngageFilterBar widget)
+Plan: 3 of 4 in current phase
+Status: Executing Phase 11 — Plan 03 complete
+Last activity: 2026-03-08 — Completed 11-03 (Filter bar page integration)
 
-Progress: [████████████████░░░░] 79% (41/~52 estimated plans)
+Progress: [████████████████░░░░] 81% (42/~52 estimated plans)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 41
+- Total plans completed: 42
 - Average duration: 8 min
-- Total execution time: 5.6 hours
+- Total execution time: 5.7 hours
 
 **By Phase:**
 
@@ -37,11 +37,11 @@ Progress: [████████████████░░░░] 79% (41
 | 08-weekly-review-core | 4/4 | 25 min | 6 min |
 | 09-review-dashboard-enhancements | 2/2 | 8 min | 4 min |
 | 10-data-foundation | 4/4 | 16 min | 4 min |
-| 11-energy-time-filtering | 2/4 | 11 min | 6 min |
+| 11-energy-time-filtering | 3/4 | 15 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 11-02 (2 min), 11-01 (9 min), 10-04 (3 min), 10-03 (3 min), 10-02 (4 min)
-- Trend: 2 min for 11-02 (single new file, clean execution)
+- Last 5 plans: 11-03 (4 min), 11-02 (2 min), 11-01 (9 min), 10-04 (3 min), 10-03 (3 min)
+- Trend: 4 min for 11-03 (wiring two pages to filtered providers + filter bar)
 
 *Updated after each plan completion*
 
@@ -72,6 +72,8 @@ Recent decisions affecting current work:
 - [11-01]: Named bool params ({required bool include/value}) for lint compliance in filter settings
 - [11-02]: Used activeThumbColor (not deprecated activeColor) for Switch widget
 - [11-02]: FittedBox for compact switch scaling — respects layout constraints better than Transform.scale
+- [11-03]: Always use filteredNextActionTasksProvider in Next Actions (not conditional on context selection) — ensures energy/time filters apply even when no contexts selected
+- [11-03]: Used asData?.value.length (not ?.value?.length) — when asData is non-null, value is guaranteed non-null
 
 ### Pending Todos
 
@@ -95,5 +97,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 11-02-PLAN.md — ready for 11-03
-Resume file: .planning/phases/11-energy-time-filtering/11-02-SUMMARY.md
+Stopped at: Completed 11-03-PLAN.md — ready for 11-04
+Resume file: .planning/phases/11-energy-time-filtering/11-03-SUMMARY.md

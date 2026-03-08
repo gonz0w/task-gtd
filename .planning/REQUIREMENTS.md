@@ -127,13 +127,13 @@ Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
 
 - [x] **ENR-01**: User can assign an energy level (High/Medium/Low) to any task via the detail panel, with a segmented picker
 - [x] **ENR-02**: User can see energy level indicators on task rows at a glance without opening the detail panel
-- [ ] **ENR-03**: User can filter context views and Next Actions by energy level (show only tasks matching current energy)
+- [x] **ENR-03**: User can filter context views and Next Actions by energy level (show only tasks matching current energy)
 - [x] **ENR-04**: User can set energy level during the clarify/organize flow as an optional field
 - [x] **TIM-01**: User can assign a time estimate (in minutes) to any task via preset chips (5m, 15m, 30m, 1h, 2h) or custom input
 - [x] **TIM-02**: User can see time estimate badges on task rows at a glance
-- [ ] **TIM-03**: User can filter tasks by available time ("show tasks ≤ 30 minutes") in context views and Next Actions
+- [x] **TIM-03**: User can filter tasks by available time ("show tasks ≤ 30 minutes") in context views and Next Actions
 - [x] **TIM-04**: User can set time estimate during task creation (inline add and creation form)
-- [ ] **ENR-05**: User can filter tasks by combined energy + time + context in a unified filter bar (the GTD triple filter)
+- [x] **ENR-05**: User can filter tasks by combined energy + time + context in a unified filter bar (the GTD triple filter)
 
 ### Habits
 
@@ -319,12 +319,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|--------------|
 | ENR-01 | Phase 10 | Complete (10-03) | TBD |
 | ENR-02 | Phase 10 | Complete (10-03) | TBD |
-| ENR-03 | Phase 11 | In Progress (11-02: filter bar widget) | TBD |
+| ENR-03 | Phase 11 | Complete (11-03: page integration) | TBD |
 | ENR-04 | Phase 10 | Complete (10-04) | TBD |
-| ENR-05 | Phase 11 | In Progress (11-02: filter bar widget) | TBD |
+| ENR-05 | Phase 11 | Complete (11-03: page integration) | TBD |
 | TIM-01 | Phase 10 | Complete (10-03) | TBD |
 | TIM-02 | Phase 10 | Complete (10-03) | TBD |
-| TIM-03 | Phase 11 | In Progress (11-02: filter bar widget) | TBD |
+| TIM-03 | Phase 11 | Complete (11-03: page integration) | TBD |
 | TIM-04 | Phase 10 | Complete | TBD |
 | HAB-01 | Phase 12 | Pending | TBD |
 | HAB-02 | Phase 12 | Pending | TBD |
