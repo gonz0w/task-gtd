@@ -120,8 +120,30 @@ class HabitMutations extends _$HabitMutations {
     return _repo.deleteHabit(habitId);
   }
 
-  /// Updates sort order for a habit.
-  Future<void> updateSortOrder(String habitId, int order) {
-    return _repo.updateHabit(habitId, sortOrder: order);
+  /// Updates one or more habit fields.
+  Future<void> updateHabit(
+    String habitId, {
+    String? title,
+    String? emoji,
+    String? frequency,
+    int? weeklyTarget,
+    int? graceDays,
+    int? maxSkipsPerWeek,
+    String? timeOfDay,
+    String? linkedTaskId,
+    int? sortOrder,
+  }) {
+    return _repo.updateHabit(
+      habitId,
+      title: title,
+      emoji: emoji,
+      frequency: frequency,
+      weeklyTarget: weeklyTarget,
+      graceDays: graceDays,
+      maxSkipsPerWeek: maxSkipsPerWeek,
+      timeOfDay: timeOfDay,
+      linkedTaskId: linkedTaskId,
+      sortOrder: sortOrder,
+    );
   }
 }
