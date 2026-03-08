@@ -39,7 +39,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 11: Energy & Time Filtering** - Filter tasks by energy level and available time in context views and Next Actions, with combined GTD triple filter
 - [x] **Phase 12: Habit Tracking** - Habits as a distinct concept with daily completions, compassionate streak tracking, grace periods, and visual heatmap (completed 2026-03-08)
 - [x] **Phase 13: Focus Mode** - Time-boxed focus sessions with countdown timer, energy-aware task suggestions, single-task view, and session summary (completed 2026-03-08)
-- [ ] **Phase 14: Settings Consolidation** - Categorized settings page with sync enable/disable UI and defaults for all new features
+- [x] **Phase 14: Settings Consolidation** - Categorized settings page with sync enable/disable UI and defaults for all new features (completed 2026-03-08)
 - [ ] **Phase 15: UX Polish** - Inline task editing, expanded right-click menus, batch multi-select operations, and keyboard shortcuts reference
 
 ## Phase Details
@@ -368,7 +368,7 @@ Plans:
   2. User can enable/disable file sync and select the sync directory from within the Settings UI (the deferred v1.0 Phase 4 feature)
   3. User can configure defaults for new features: default energy level, default time estimate, habit grace days (0-2), and focus mode defaults (duration, energy-aware filtering toggle)
   4. All existing settings (theme, density, review day) are organized into appropriate categories in the new layout — nothing is lost or duplicated
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans complete
 
 Plans:
 - [ ] 14-01-PLAN.md — Data layer (SettingsKeys, Repository, Providers) + tabbed settings page with Workflow and Appearance tabs
@@ -420,5 +420,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 11. Energy & Time Filtering | v1.2 | 4/4 | Complete | 2026-03-08 |
 | 12. Habit Tracking | 4/4 | Complete    | 2026-03-08 | - |
 | 13. Focus Mode | 4/4 | Complete    | 2026-03-08 | - |
-| 14. Settings Consolidation | 2/3 | In Progress|  | - |
+| 14. Settings Consolidation | 3/3 | Complete   | 2026-03-08 | - |
 | 15. UX Polish | v1.2 | 0/? | Not started | - |
