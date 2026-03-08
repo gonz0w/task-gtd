@@ -1,215 +1,328 @@
-# Project Research Summary
+# Research Summary
 
-**Project:** TaskGTD v1.1 — Weekly Review + Visual Polish
-**Domain:** GTD Weekly Review + Visual Polish (Flutter Desktop)
-**Researched:** 2026-03-07
+**Project:** TaskGTD v1.2 — Daily Driver
+**Domain:** Energy Levels, Time Estimates, Habit Tracking, Focus Mode, Settings, UX Polish
+**Researched:** 2026-03-08
 **Confidence:** HIGH
 
 <compact_summary>
-**Summary:** TaskGTD v1.1 adds GTD's missing Reflect stage via a guided 5-step weekly review wizard with dashboard overview, and elevates the entire app's visual quality with warm component styling, page transitions, list animations, and completion effects. All required foundation views (Inbox, Next Actions, Projects, Waiting For, Someday/Maybe) are already built — the review wraps them, and visual polish cross-cuts them.
+**Summary:** TaskGTD v1.2 transforms the app from a GTD organizer into a daily driver by adding the three GTD engage-time filters (energy, time available, context — already has context), habit tracking with compassionate streaks, a time-boxed focus mode that surfaces the right task for right now, comprehensive settings, and cross-cutting UX polish (inline editing, batch operations, expanded context menus). The killer differentiator is GTD-native energy × time × context filtering combined with a focus timer — no competitor does this.
 
-**Recommended stack additions:** flutter_animate ^4.5.2, animations ^2.1.1, fl_chart ^1.1.1, confetti ^0.8.0, percent_indicator ^4.2.5, gap ^3.0.1
+**Stack additions: ZERO new dependencies.** All features build on existing Flutter/Drift/Riverpod/Freezed stack. One optional dep (audioplayers) deferred — use existing flutter_local_notifications for timer completion sound.
 
-**Architecture:** New `lib/features/review/` module with Riverpod state machine + Drift persistence; cross-cutting `lib/core/animations/` and `lib/core/theme/` extensions for visual polish — no structural changes to existing architecture.
+**Architecture:** Extend existing feature-based architecture. Two new feature modules (`lib/features/habits/`, `lib/features/focus/`), two new Drift tables (habits, habit_completions), two new columns on tasks table (energyLevel, estimatedMinutes), extended settings keys. No structural changes.
 
 **Top pitfalls:**
-1. **Theme change cascade breaks 34 files** — Capture golden test baselines before ANY changes; modify AppTheme top-down, not individual widgets
-2. **Weekly Review reads stale data across 5 GTD lists** — Build review-specific aggregate providers with live Riverpod streams; persist each step immediately
-3. **Animation performance diverges Linux (Skia) vs macOS (Impeller)** — Test on Linux first; keep transitions ≤300ms; batch list stagger to ≤10 items
+1. **CRDT sync breaks cross-version** — ChangesetEngine doesn't filter unknown columns; older devices fail on newer schema changesets. Fix: make column handling defensive before adding any columns.
+2. **Habit streaks reset on recurring task completion** — completeRecurringTask() creates new ID, destroying streak continuity. Fix: separate habits table with stable identity; compute streaks from completion history.
+3. **Focus timer drifts when app loses focus** — Timer.periodic stops ticking on unfocused/minimized desktop windows. Fix: store absolute end DateTime, recalculate remaining on window focus-gained.
 
 **Suggested phases:**
-1. Phase 6: Component Warmth + Spacing Foundation
-2. Phase 7: Animated Transitions + Completion Effects
-3. Phase 8: Weekly Review Core (Wizard + Dashboard)
-4. Phase 9: Review Enhancements + Final Polish
+1. Phase 1: Data Foundation (energy/time columns + migration + CRDT sync hardening)
+2. Phase 2: Filtering + Context Views (energy/time filter bar — the GTD value proposition)
+3. Phase 3: Habit Tracking (tables, streaks, grace periods, habit list UI)
+4. Phase 4: Focus Mode (timer, task surfacing, session flow)
+5. Phase 5: Settings Consolidation (expanded settings page, sync toggle, defaults)
+6. Phase 6: UX Polish (inline edit, batch ops, context menus, keyboard shortcuts)
 
-**Confidence:** HIGH | **Gaps:** Customizable review checklist deferred; exact wizard step UX needs design iteration during build
+**Confidence:** HIGH | **Gaps:** Focus mode task suggestion UX needs design iteration; audioplayers Linux desktop untested (deferred)
 </compact_summary>
 
-## Executive Summary
+---
 
-TaskGTD v1.1 delivers two tightly coupled capabilities: GTD's Reflect stage (the weekly review) and a visual polish pass that elevates the app from functional to delightful. Research confirms these are the right next step — David Allen calls the weekly review "the critical success factor" for GTD, and 78% of GTD users who do weekly reviews succeed versus 12% who skip them. The visual polish is equally strategic: the app's existing Material aesthetic feels clinical compared to benchmarks like Things 3 and Wunderlist, and the review wizard is the highest-visibility new feature to showcase improved visual quality.
+## 1. Stack Additions
 
-The technical approach is low-risk. All five GTD lists the review needs (Inbox, Next Actions, Projects, Waiting For, Someday/Maybe) are already built as functional views. The review wizard wraps them with a Riverpod state machine and Drift persistence. Visual polish leverages Flutter's existing animation system augmented by 6 well-maintained packages (flutter_animate, animations, fl_chart, confetti, percent_indicator, gap) adding ~270KB total. No structural architecture changes are needed — just a new feature module and cross-cutting theme/animation extensions.
+### Key Finding: Zero New Dependencies
 
-The primary risks are: (1) theme changes cascading across 34 files with hardcoded AppColors references, mitigated by golden test baselines and top-down ThemeData changes; (2) stale data during the multi-step review wizard when CRDT sync runs every 30 seconds, mitigated by live Riverpod providers with review-specific wrappers; and (3) animation performance diverging between macOS (Impeller) and Linux (Skia), mitigated by testing on Linux first and keeping transitions under 300ms.
+v1.2 adds **no new pub dependencies**. Every feature builds on the existing stack:
 
-## Key Findings
+| Feature | Implementation | Why No New Dep |
+|---------|---------------|----------------|
+| Energy levels | Drift column + Dart enum + Freezed field | Data model extension |
+| Time estimates | Drift column + int minutes + Freezed field | Data model extension |
+| Habit tracking | New Drift tables + domain logic + Riverpod | Standard CRUD feature |
+| Streak calculation | Pure Dart backward date scan | ~30 lines of code |
+| Focus mode timer | `dart:async` Timer.periodic + Riverpod Notifier | Flutter SDK primitive |
+| Circular timer UI | Custom `CustomPainter` (~50 lines) | Flutter SDK primitive |
+| Settings expansion | Existing Settings KV table + new keys | Extend existing pattern |
+| Right-click menus | Already implemented (showMenu + onSecondaryTapDown) | Already built |
+| Batch operations | Riverpod Notifier + Set<String> state | State management |
+| Inline editing | TextEditingController + FocusNode | Flutter SDK primitives |
 
-### Recommended Stack Additions
+**One optional dependency deferred:** `audioplayers` ^5.3.1 for focus timer completion sound. Linux desktop support (GStreamer) is documented but not battle-tested. Use existing `flutter_local_notifications` (v19.0.0, already in project) for timer completion alert instead.
 
-| Package | Version | Purpose | Impact |
-|---------|---------|---------|--------|
-| **flutter_animate** | ^4.5.2 | Declarative animation effects: list stagger, fade, scale, shimmer | ~50KB, 4.1k likes, gskinner quality |
-| **animations** | ^2.1.1 | Material motion page transitions (SharedAxisTransition, FadeThroughTransition) | ~30KB, official Flutter team |
-| **fl_chart** | ^1.1.1 | Dashboard charts (pie, bar) for weekly review statistics | ~150KB, 7.0k likes |
-| **confetti** | ^0.8.0 | Task/review completion celebration effects | ~20KB, lightweight |
-| **percent_indicator** | ^4.2.5 | Circular/linear progress for review wizard step completion | ~15KB |
-| **gap** | ^3.0.1 | Semantic spacing in Flex layouts, replacing verbose SizedBox patterns | ~5KB |
+**Packages explicitly avoided:**
 
-**Already available (no new deps needed):** Flutter built-in Stepper (wizard flow), go_router CustomTransitionPage (route transitions), AnimatedContainer/Switcher/Opacity (implicit animations), flex_color_scheme ThemeExtensions (warmth tokens).
+| Package | Why Not | Use Instead |
+|---------|---------|-------------|
+| circular_countdown_timer | Conflicts with Riverpod timer state management | CustomPainter (50 lines) |
+| shared_preferences | Redundant with existing Drift Settings table | SettingsDao |
+| hive / isar | Second database engine = architectural confusion | Drift tables |
+| habit_tracker (any) | Opinionated full-app solutions, not composable | Custom domain models |
+| flutter_heatmap_calendar | Mobile-oriented, overkill for sidebar streaks | 7-dot row + Container |
+| file_picker | Native plugin for a one-time-use feature | Text field for sync path |
 
-**Explicitly avoid:** Lottie/Rive (heavy runtime, overkill for UI polish), simple_animations (overlaps flutter_animate), wizard_stepper/flutter_wizard (immature, wrong state management), motor (unnecessary abstraction).
+**Current stack versions confirmed current:** Drift ^2.32, Riverpod ^3.2.1, Freezed ^3.2.5, flutter_animate ^4.5.2, go_router ^17.1.0, flutter_local_notifications ^19.0.0.
 
-### Expected Features
+---
 
-**Must-Have (table stakes):**
-- Guided 5-step weekly review wizard (Empty Inbox → Review Next Actions → Review Projects → Review Waiting For → Review Someday/Maybe)
-- Review progress indicator (step X of 5, estimated time)
-- Dashboard/overview mode (system health at a glance: stale projects, inbox count, orphaned tasks)
-- Page transitions (smooth animated navigation, not jarring cuts)
-- Task completion animation (checkbox fill + strikethrough sweep + row fade-collapse)
-- Consistent spacing/typography across all views
-- Warm component styling (rounded corners, soft shadows, warm color palette)
+## 2. Feature Landscape
 
-**Should-Have (differentiators):**
-- Review streak tracking ("12 consecutive reviews" — encourages the habit)
-- Review-time quick capture (capture thoughts without leaving review flow)
-- Project health indicators (traffic-light: has next action? stalled?)
-- Staggered list animations (Things 3-inspired cascade entry)
-- Completion celebration (confetti for inbox zero, review complete)
-- Weekly review summary (what changed during review session)
-- Keyboard-driven review flow (PgUp/PgDown between steps)
+### Table Stakes (Must Have)
 
-**Defer (v2+):**
-- AI review assistant
-- Calendar integration in review
-- Review analytics/trends over time
-- Sound effects (Linux audio unreliable)
-- Per-project review intervals
-- Customizable review checklist (nice but not essential for v1.1)
-- Gamification beyond streaks
+| Category | Feature | Complexity | Notes |
+|----------|---------|------------|-------|
+| **Energy** | Three-level model (High/Medium/Low) | Low | Matches GTD canon, industry standard (Todoist, OmniFocus) |
+| **Energy** | Energy filter in context views | Medium | The whole point of tracking energy |
+| **Energy** | Energy indicator on task row | Low | Subtle icon badge, don't compete with Eisenhower |
+| **Energy** | Energy picker in detail panel | Low | Segmented button, mirrors Eisenhower picker |
+| **Time** | Duration estimate on tasks (int minutes) | Low | Every major GTD app has this |
+| **Time** | Time estimate display + filter | Medium | "I have 30 minutes — show matching tasks" |
+| **Time** | Time estimate picker (presets + custom) | Low | 5m/15m/30m/1h/2h chips |
+| **Habits** | Habits as distinct concept (not recurring tasks) | Medium | Different lifecycle than tasks |
+| **Habits** | Streak tracking (current + best) | Medium | Core motivation mechanic |
+| **Habits** | Daily completion (done today, resets tomorrow) | Medium | Different from task completion |
+| **Habits** | Grace periods (1 miss ≠ streak reset) | Medium | Behavioral science best practice |
+| **Focus** | Duration picker to start session | Low | Presets (15/25/45/60min) + custom |
+| **Focus** | Task suggestions (time + energy + context) | High | Core value proposition of focus mode |
+| **Focus** | Countdown timer with pause/resume | Medium | CustomPainter + Riverpod Notifier |
+| **Focus** | Session completion summary | Low | "3 tasks in 45 minutes" |
+| **Settings** | Categorized settings (sections, not tabs) | Medium | Scrollable sections, not tab bar |
+| **Settings** | Sync enable/disable toggle | Medium | Deferred from v1.0 Phase 4 |
+| **UX** | Inline task title editing (double-click) | Medium | Standard in Todoist, Things 3 |
+| **UX** | Expanded right-click context menu | Medium | Add Complete, Priority, Energy, Duplicate |
+| **UX** | Batch/multi-select operations | High | Shift+click range, Cmd+click individual |
+| **UX** | Keyboard shortcuts reference ("?") | Low | Standard pattern |
 
-### Architecture Approach
+### Differentiators (Set App Apart)
 
-**New module:** `lib/features/review/` follows existing feature structure (data → domain → presentation). ReviewRepository for Drift persistence, ReviewWizard Riverpod notifier as state machine, review-specific aggregate providers wrapping existing task/project providers.
+| Feature | Why It's Unique | Priority |
+|---------|----------------|----------|
+| **GTD-native energy × time × context filtering** | No major GTD app combines all three GTD engage filters in one view. This is GTD done right. | HIGH — build in v1.2 |
+| **Focus mode with GTD-aware task surfacing** | Combines timer (Pomodoro apps) with task knowledge (GTD apps). "Start focus, tell me your energy — here's what to work on." | HIGH — build in v1.2 |
+| **Compassionate streak design** | Grace periods + "streak saved" feedback. Aligns with GTD's stress-free philosophy. Most trackers are punitive. | MEDIUM — build in v1.2 |
+| **Smart task suggestions in focus** | Top-result recommendation within filtered tasks, sorted by Eisenhower priority. | MEDIUM — natural extension of filtering |
+| **Focus session history + analytics** | Energy correlation insights. | LOW — defer to v1.3 |
+| **Visual streak heatmap** | GitHub-style contribution grid. | LOW — defer to v1.3 |
 
-**Cross-cutting extensions:**
-- `lib/core/theme/spacing.dart` — centralized spacing constants (4, 8, 12, 16, 24, 32, 48)
-- `lib/core/theme/app_theme_extensions.dart` — ThemeExtension for warmth tokens (border radius, shadows, card padding)
-- `lib/core/animations/page_transitions.dart` — reusable FadeThrough and SharedAxis transition builders
-- `lib/core/animations/list_animations.dart` — flutter_animate stagger helpers
-- `lib/core/widgets/` — warm_card, warm_button, animated_task_list shared components
+### Anti-Features (Do NOT Build)
 
-**Key architectural decisions:**
-- Review wizard state in `@Riverpod(keepAlive: true)` notifier — survives navigation, persists to Drift
-- Review added as StatefulShellBranch in go_router (indexedStack preserves state)
-- Live providers, not snapshots — review shows current data as CRDT sync updates arrive
-- Theme changes via ThemeData/FlexSubThemesData top-down, not per-widget bottom-up
+- Gamification beyond streaks (conflicts with GTD stress-free philosophy)
+- Pomodoro-locked intervals (allow any duration)
+- Ambient sounds / white noise (feature creep)
+- App/website blocking (separate tools do this better)
+- Social features (local-first constraint)
+- >3 energy levels (decision fatigue)
+- AI-powered recommendations (v2.0 per PROJECT.md)
+- Detailed time tracking / timesheets (different product category)
 
-### Critical Pitfalls
+---
 
-| # | Pitfall | Severity | Mitigation |
-|---|---------|----------|------------|
-| 1 | **Theme change cascade** — modifying AppColors/AppTheme ripples across 34 files, 490+ references | HIGH | Golden test baselines before any changes; work top-down from AppTheme; one component category per commit; test dark mode after every change |
-| 2 | **Weekly Review stale data** — 30-second CRDT sync changes data under the wizard | HIGH | Live Riverpod providers (not snapshots); review-specific aggregate providers; persist each step immediately; handle "list changed mid-step" with indicators |
-| 3 | **Linux vs macOS animation divergence** — Skia (Linux) drops frames where Impeller (macOS) is smooth | HIGH | Test on Linux first; keep transitions ≤300ms; batch stagger to ≤10 visible items; profile with `flutter run --profile` |
-| 4 | **Wizard state lost on navigation** — ephemeral State/AutoDispose clears on route change | MEDIUM | `keepAlive: true` Riverpod notifier; Drift persistence; StatefulShellBranch preserves widget tree; guard undo stack |
-| 5 | **Visual polish scope creep** — "one more tweak" syndrome, no natural stopping point | MEDIUM | Written done-criteria per widget before starting; 2-hour time-box per widget; don't refactor AppColors pattern (that's tech debt, not polish) |
+## 3. Architecture
 
-**Additional risks:** Keyboard shortcuts breaking during page transitions (test full shortcut matrix after each transition change), TaskRow animation conflict with existing SingleTickerProviderStateMixin (use parent widget for list animations, not per-row controllers), hardcoded isDark patchwork (fix all instances per file or none).
+### Integration Points
 
-## Implications for Roadmap
+**Extend, don't restructure.** The existing pipeline works for all new features:
+```
+Drift Table → DAO → Repository → Riverpod Provider → Widget
+```
 
-### Phase 6: Component Warmth + Spacing Foundation
-**Rationale:** Must come first because every subsequent phase benefits from the warmer foundation. Theme changes are the highest-risk visual work (34 files affected) — isolating them lets us capture golden test baselines and validate before layering animations and features on top. This is also the fastest path to visible improvement.
-**Delivers:**
-- Warm color palette (off-white backgrounds, warm grays, no pure black/white)
-- Rounded corners on cards (12-16px), buttons (8-12px), inputs (8px), dialogs (16-20px)
-- Soft shadow system replacing Material's harsh elevation
-- Centralized spacing constants + audit of all views for consistency
-- ThemeExtension infrastructure for warmth tokens
-- Button, card, and input restyling (less Material, more Wunderlist)
-- Typography refinement (consistent type scale, line heights)
-- Empty state improvements with encouraging copy
+#### New Feature Modules
 
-### Phase 7: Animated Transitions + Completion Effects
-**Rationale:** Animations build on the warm foundation. Page transitions must be added before the review wizard (which needs SharedAxisTransition between steps). Task completion animation is the "most important micro-interaction" — it should be polished before the review wizard showcases it during the review flow.
-**Delivers:**
-- Page transitions: FadeThrough for lateral navigation, SharedAxis for drill-down
-- Task completion animation: checkbox scale-fill → text strikethrough sweep → row fade-collapse
-- Staggered list entrance animations (flutter_animate, 80ms interval, 5-10 visible items max)
-- Completion celebration effects (confetti on inbox zero, configurable)
-- Smooth scrolling tuning (platform-specific scroll physics)
-- Hover state warmth (background color transition, not Material ripple)
+```
+lib/features/habits/     — NEW (data/, domain/, presentation/)
+lib/features/focus/      — NEW (domain/, presentation/ — no data/ layer, ephemeral state)
+```
 
-### Phase 8: Weekly Review Core (Wizard + Dashboard)
-**Rationale:** The flagship feature of v1.1. Depends on warm components (Phase 6) and animated transitions (Phase 7) to look and feel right. All underlying GTD views are already built — the review wraps them.
-**Delivers:**
-- 5-step guided review wizard (Inbox zero → Next Actions → Projects → Waiting For → Someday/Maybe)
-- Review progress indicator (step X/5 with percent_indicator)
-- Per-step review content with mark-complete and skip capabilities
-- Wizard state machine (Riverpod notifier + Drift persistence, survives navigation)
-- Dashboard overview mode (system health: inbox count, stale projects, overdue items, orphaned tasks)
-- fl_chart dashboard visualizations (completion pie, category breakdown)
-- Review scheduling (configurable review day, badge when due)
-- Review-time quick capture overlay (capture without leaving review flow)
-- Project health indicators (has next action? stalled? traffic-light)
+#### Modified Modules
 
-### Phase 9: Review Enhancements + Final Polish
-**Rationale:** Layer differentiating features after the core review is solid. Streak tracking, summary, and keyboard navigation make the review habit-forming. Final cross-platform validation ensures everything works together.
-**Delivers:**
-- Review streak tracking ("12 consecutive reviews", streak break warning)
-- Post-review summary screen (items processed, tasks completed, projects reviewed)
-- Keyboard-driven review flow (PgUp/PgDown, Enter to advance, Tab within step)
-- Dark mode audit (fix isDark patchwork per-file, before/after screenshots)
-- Cross-platform animation QA (Linux Skia + macOS Impeller, 60fps verification)
-- Focus indicators and accessibility polish
-- Final "looks done but isn't" checklist verification
+| Module | Changes |
+|--------|---------|
+| `core/database/tables/tasks_table.dart` | +2 columns: energyLevel (TEXT NULL), estimatedMinutes (INT NULL) |
+| `core/database/database.dart` | +2 tables, +1 DAO, schema v7→v8 |
+| `features/tasks/domain/task_model.dart` | +2 Freezed fields |
+| `features/tasks/presentation/widgets/task_row.dart` | +energy/time badges in trailing area |
+| `features/tasks/presentation/widgets/task_detail_panel.dart` | +energy picker, +time estimate field |
+| `features/engage/presentation/providers/` | +energy/time filter providers (client-side) |
+| `features/engage/presentation/pages/` | +filter controls in context views |
+| `features/settings/domain/settings_model.dart` | +8-12 new SettingsKeys |
+| `features/settings/presentation/pages/settings_page.dart` | Restructure into sectioned layout |
+| `core/routing/app_router.dart` | +2 branches: /habits, /focus |
+
+#### Key Data Decisions
+
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Habits: separate table vs task flag | **Separate table** | Habits have different lifecycle (no GTD pipeline), need per-day completions, don't need contexts/Eisenhower/projects |
+| Streaks: stored counter vs computed | **Computed from completions** | Stored counters drift with CRDT sync, undo, timezone changes. Compute is correct-by-construction. |
+| Focus sessions: persisted vs ephemeral | **Ephemeral (Riverpod only)** | Timer dies with app. Session history deferred to v2.0. Avoids another synced table. |
+| Energy/time filtering: SQL vs client | **Client-side** | Task lists already loaded; ≤100 items; avoids DAO query explosion (2^N filter combos) |
+| Settings storage: new table vs extend | **Extend existing KV table** | Settings table has no CrdtColumns (device-local). Just add new SettingsKeys. |
+| New tables: sync or local | **Sync (CrdtColumns)** | Habits and completions should sync between devices |
+
+#### CRDT Sync: New Table Registration
+
+New tables MUST be added to `ChangesetEngine._tableOrder`:
+```
+Current: areas → projects → contexts → tags → tasks → subtasks → task_tags
+New:     areas → projects → contexts → tags → tasks → subtasks → task_tags → habits → habit_completions
+```
+
+#### Database Migration Strategy
+
+| Version | Changes |
+|---------|---------|
+| v7 | Add `energyLevel` TEXT NULL + `estimatedMinutes` INT NULL to tasks |
+| v8 | Create `habits` + `habit_completions` tables |
+
+Decoupled migrations: if either fails, the other is independent. Follow existing `m.addColumn()` / `m.createTable()` pattern exactly (proven 5 times in v1→v6).
+
+### Build Order (Dependency-Driven)
+
+```
+Schema Migration (energy/time columns)
+    │
+    ├──→ Energy/Time on TaskModel, TaskRow, TaskDetailPanel
+    │       │
+    │       └──→ Energy/Time Filter Providers + Context View UI
+    │               │
+    │               └──→ Focus Mode (needs time+energy data + filter logic)
+    │
+    └──→ Settings Keys (parallel — no dependency)
+
+Habit Tables (independent of above)
+    │
+    └──→ Habit Domain + UI + Streak Logic
+            │
+            └──→ Settings: Habit preferences
+
+UX Polish (independent — after features structurally complete)
+```
+
+---
+
+## 4. Critical Pitfalls & Prevention
+
+### CRITICAL (data loss / sync corruption / rewrite risk)
+
+| # | Pitfall | Phase | Prevention |
+|---|---------|-------|------------|
+| P1 | **CRDT sync breaks cross-version.** ChangesetEngine builds SQL from all incoming changeset keys. Device on schema v6 receiving v7 changeset with unknown columns (`energy_level`) → INSERT fails → sync silently breaks. | Schema migration | Make `_insertRow()` / `_updateRow()` filter incoming keys against `PRAGMA table_info()`. New columns MUST be nullable. Test: v6 DB ↔ v7 DB sync round-trip. |
+| P2 | **drift_crdt migration interception.** drift_crdt "hijacks" SQL queries. Standard `m.addColumn()` might not work. | Schema migration | Follow EXACT pattern from existing 5 successful migrations (`database.dart:64-97`). Use `m.addColumn(tasks, tasks.newColumn)` in `if (from < N)` block. Verify CRDT `modified` timestamp updates on new column change. |
+| P3 | **Habit streaks reset on recurring task completion.** `completeRecurringTask()` creates new UUIDv7 → streak counter on task row resets to 0. | Habit tracking | Separate `habits` table with stable identity. Compute streaks from `habit_completions` history. NEVER store streak as a column. |
+
+### MODERATE (broken UX / wrong behavior)
+
+| # | Pitfall | Phase | Prevention |
+|---|---------|-------|------------|
+| P4 | **Settings: two sources of truth.** New settings stored in mix of Settings table, Riverpod state, hardcoded constants. | Settings | ALL settings through SettingsDao. ALL keys in SettingsKeys class. No exceptions. |
+| P5 | **Focus timer drifts when unfocused.** Timer.periodic stops on minimized/unfocused desktop windows (macOS App Nap, Linux compositor throttling). | Focus mode | Store absolute `endTime` DateTime. Display = `endTime - DateTime.now()`. Timer.periodic only triggers UI refresh. Use `window_manager` focus events to recalculate. |
+| P6 | **Batch operations overflow undo stack.** 15-task batch delete creates 15 undo entries. `maxDepth: 30` can lose tasks permanently. | UX polish | Create `BatchUndoAction` wrapping `List<UndoAction>`. One undo entry per conceptual operation. Run batch mutations in DB transaction. |
+| P7 | **Energy filter creates empty views.** Context (8 tasks) × energy "low" (1 task) → view looks empty. Users think tasks are deleted. | Filtering | Null energy = shows in ALL filters. Show "3 of 20 shown (filtered: low energy)". Provide one-click "Show all" reset. |
+| P8 | **Right-click menu dismissal bugs.** Flutter's showMenu has documented desktop issues (flutter/flutter#136706, #139555). More menu items = more bug surface. | UX polish | Keep menus flat (no cascading beyond existing Move To). Test on both platforms. Consider MenuAnchor API. Add `mounted` checks. |
+| P9 | **Stale time estimates on recurring tasks.** Time estimate copies forever via completeRecurringTask() — never adjusts. | Focus mode | Keep estimates static + manually editable for v1.2. Use as sorting signal, not hard filter. Show actual elapsed in session summary. |
+| P10 | **New habit tables not added to sync engine.** `_tableOrder` is hardcoded. Forgetting habits/habit_completions → data never syncs. | Habit tracking | Checklist: CrdtColumns mixin ✓, _tableOrder entry ✓, @DriftDatabase tables ✓, DAO ✓, migration ✓. Write sync round-trip integration test. |
+
+### MINOR (polish / UX friction)
+
+| # | Pitfall | Phase | Prevention |
+|---|---------|-------|------------|
+| P11 | **Inline edit gesture conflict.** Click-to-edit vs click-to-open-detail-panel. | UX polish | Double-click or F2 to enter edit mode. Single click = detail panel (existing). |
+| P12 | **Focus auto-completes unfinished tasks.** Timer end ≠ task completion. | Focus mode | Never auto-complete. Prompt: "Did you finish [task]?" → Complete / Continue / Done for now. |
+| P13 | **Visual consistency breaks warm theme.** Using `colorScheme.surface` instead of `AppColors.surface` loses warm amber. | UX polish | Use WarmthTheme extension for all styling. Before/after screenshots. Test both light + dark mode. |
+| P14 | **Sync toggle during in-progress operation.** Disabling sync mid-merge leaves partial state. | Settings | Check `syncEnabled` flag between files in import loop. Show "Finishing sync…" briefly. |
+
+---
+
+## 5. Recommended Phase Ordering
+
+### Phase Structure (6 phases)
+
+Derived from dependency chains and risk reduction:
+
+| Phase | Name | Goal | Key Dependencies | Risk |
+|-------|------|------|-----------------|------|
+| 1 | **Data Foundation** | Tasks carry energy and time metadata; CRDT sync handles schema evolution safely | None (first) | Low (column adds, proven pattern) — but P1/P2 sync hardening is critical |
+| 2 | **Filtering & Context Views** | Users filter tasks by energy + time in context views — the core GTD value proposition | Phase 1 (energy/time data must exist) | Low (client-side filtering, existing provider pattern) |
+| 3 | **Habit Tracking** | Users track daily habits with streaks and compassionate grace periods | None (independent of phases 1-2, but needs schema migration coordination) | Medium (new tables, CRDT sync registration, streak algorithm) |
+| 4 | **Focus Mode** | Users start a timed focus session and the app surfaces the right task for right now | Phase 1 (time estimates), Phase 2 (filter logic) | Medium (timer lifecycle, task suggestion UX is novel) |
+| 5 | **Settings Consolidation** | All app preferences accessible from one organized settings page | Phases 1-4 (all settings categories known) | Low (extends existing KV pattern) |
+| 6 | **UX Polish** | Task management feels fast and professional with inline editing, batch ops, keyboard shortcuts | Phases 1-4 (polish feature-complete app) | Low per-item, medium aggregate (many files) |
 
 ### Phase Ordering Rationale
 
-The order follows strict dependency chains and risk mitigation:
+1. **Data Foundation first** — Lowest-risk change (column additions), but unblocks everything. Energy/time data must exist before filtering or focus mode can use it. CRDT sync hardening (P1) must happen before any new columns ship. Getting users to annotate tasks early means data is ready when focus mode arrives.
 
-1. **Component Warmth first** — Highest-risk visual work (cascading theme changes across 34 files). Must be isolated and validated with golden tests before anything else touches the UI. Every subsequent phase benefits from the warm foundation.
+2. **Filtering second** — This IS the GTD value proposition extension. Once tasks have energy/time data, the combined filter bar (context × energy × time × Eisenhower sort) makes that data useful. Also provides the filter logic that focus mode reuses.
 
-2. **Animations second** — Page transitions and completion effects are infrastructure that the review wizard needs. SharedAxisTransition powers wizard step changes; FadeThroughTransition powers page navigation. Building these as reusable utilities before the review means the review gets them "for free."
+3. **Habits third** — Self-contained feature with its own tables. No dependency on energy/time, but schema migration should coordinate with Phase 1 (v7 vs v8). Can be built in parallel with Phase 2 if desired.
 
-3. **Review Core third** — The flagship feature. Depends on both warm components and animated transitions to deliver the intended UX. Building it after visual infrastructure means review pages look polished from first implementation, not retrofitted.
+4. **Focus Mode fourth** — Depends on time estimates (Phase 1) and ideally filtering logic (Phase 2). The flagship differentiating feature — needs its foundation first. Timer lifecycle and task suggestion UX need the most design iteration.
 
-4. **Review Enhancements last** — Streak, summary, and keyboard flow are differentiators that layer on a working review. Polish and cross-platform QA wrap the milestone.
+5. **Settings fifth** — Cleanest after all features exist so all settings categories are known. Self-contained UI restructuring.
+
+6. **UX Polish last** — Cross-cutting changes that touch widgets across all features. Best applied after features are structurally complete for consistent treatment. Batch operations and inline editing are the highest-value items.
 
 ### Research Flags
 
-| Phase | Research Status | Notes |
-|-------|----------------|-------|
-| Phase 6: Component Warmth | **Standard patterns** | FlexColorScheme ThemeExtension is well-documented. Gap package is straightforward. Main risk is cascade scope, not technical unknowns. |
-| Phase 7: Animations | **Standard patterns, Linux flag** | flutter_animate and animations packages have strong docs. **Flag:** Must verify flutter_animate stagger performance on Linux/Skia early — if >10 items causes jank, need fallback strategy. |
-| Phase 8: Review Core | **Standard patterns** | Riverpod state machine, Drift persistence, Stepper widget — all well-documented. **Flag:** Exact UX of per-project review step (one-at-a-time vs list) needs design iteration during build. |
-| Phase 9: Enhancements | **Standard patterns** | Streak tracking is simple date math. Keyboard navigation follows existing ShellPage pattern. Dark mode audit is systematic, not research-dependent. |
+| Phase | Status | Flag |
+|-------|--------|------|
+| Phase 1: Data Foundation | Standard patterns | **Flag:** CRDT sync hardening (P1) is critical-path — must be addressed before any columns added |
+| Phase 2: Filtering | Standard patterns | **Flag:** Empty-state UX for multi-filter intersection (P7) needs careful design |
+| Phase 3: Habits | Standard patterns | **Flag:** Sync engine registration (P10) is easy to forget — use checklist |
+| Phase 4: Focus Mode | **Novel UX** | **Flag:** Task suggestion UX has limited prior art — no major GTD app does this well. Timer drift (P5) needs wall-clock approach. Never auto-complete tasks (P12). |
+| Phase 5: Settings | Standard patterns | No flags |
+| Phase 6: UX Polish | Standard patterns | **Flag:** Batch undo (P6) and gesture conflicts (P11) need careful implementation |
+
+---
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack additions | HIGH | All 6 packages verified on pub.dev with high like counts, active maintenance, desktop support |
-| Weekly review feature set | HIGH | GTD weekly review is extensively documented (David Allen, FacileThings, OmniFocus). Clear feature boundaries. |
-| Architecture approach | HIGH | Extends existing patterns (Riverpod + Drift + go_router). No new architectural concepts. |
-| Visual polish scope | MEDIUM | "Warm enough" is subjective. Mitigated by explicit done-criteria per component and time-boxing. |
-| Animation performance (Linux) | MEDIUM | Skia rendering is the harder target. flutter_animate is well-tested but stagger performance with 100+ items needs real profiling. |
-| Phase estimates | MEDIUM | Standard depth roadmap. Visual polish has unbounded scope risk — the time-box discipline in pitfalls is the mitigation. |
+| Stack (zero new deps) | HIGH | Every feature verified implementable with existing packages |
+| Energy/time data model | HIGH | Follows proven Eisenhower column pattern from v1.0 |
+| Habit tracking architecture | HIGH | Separate table + computed streaks is industry consensus |
+| Focus mode timer | HIGH | dart:async Timer.periodic + Riverpod is canonical pattern |
+| Focus mode task suggestion UX | MEDIUM | Novel — limited prior art. Filtering is clear, presentation needs iteration |
+| CRDT sync with new columns | HIGH | 5 prior migrations prove the pattern, but cross-version sync (P1) needs hardening |
+| Settings expansion | HIGH | Extends existing KV store, no structural changes |
+| Batch operations | MEDIUM | Selection state + undo integration is complex. UX pattern is clear but implementation needs care |
+| Phase ordering | HIGH | Driven by hard dependency chains, not arbitrary structure |
 
 ## Gaps to Address
 
-- **Built-in Stepper adequacy:** Could not fully evaluate whether Flutter's Stepper widget supports the exact UX desired for weekly review without prototyping. Recommendation: time-box Stepper evaluation to 2-4 hours, have custom PageView + indicator fallback ready.
-- **Linux Wayland rendering performance:** Confetti and stagger animations untested on Wayland with software rendering. Flag for QA during Phase 9.
-- **Reduce motion accessibility:** Need to verify how Flutter desktop surfaces OS-level "reduce motion" settings on Linux (macOS is `MediaQuery.disableAnimations`). May need manual setting.
-- **Font warm-up:** Researched rounded sans-serif fonts (Nunito, Quicksand) for Wunderlist warmth but did not evaluate integration with flex_color_scheme. Lower priority — can ship with current font.
-- **Customizable review checklist:** Deferred to v2+ per feature research. Nice but not essential for v1.1 launch.
+- **Focus mode task suggestion UX:** No major GTD app combines timer + task surfacing. The filtering logic is clear, but the presentation (how to show "here's what to work on") needs design iteration during build.
+- **audioplayers Linux desktop:** Deferred. MEDIUM confidence on Linux/GStreamer support. Use flutter_local_notifications instead.
+- **Cross-version sync testing:** No existing test infrastructure for two databases at different schema versions syncing. Must be built as part of Phase 1.
+- **Habit frequency beyond daily:** 'daily' is the 90% case. 'weekdays' and 'weekly' frequencies need streak algorithm adaptation (skip non-applicable days). Design during Phase 3.
 
 ## Sources
 
-### Primary (HIGH confidence)
-- **Codebase analysis:** 34 files with AppColors refs, 23 with isDark branching, 28 animation call sites, 7 CRDT-synced tables, 907-line TaskRow with 1200ms completion animation
-- **Flutter official:** flutter.dev docs, Context7-verified animation/theme/routing patterns
-- **Package docs:** pub.dev for flutter_animate (4.1k likes), animations (6.8k, flutter.dev publisher), fl_chart (7.0k), confetti (1.5k), percent_indicator (2.7k), gap (995)
-- **GTD methodology:** David Allen's 11-step weekly review (gettingthingsdone.com), Episode #314, Super Productivity blog
-- **Competitor analysis:** OmniFocus 4 Review perspective, FacileThings 10-step wizard, Things 3 design principles (MacStories, Wired, Cultured Code)
-- **go_router:** Context7 /websites/pub_dev_packages_go_router (CustomTransitionPage integration)
+### Codebase Analysis (HIGH confidence)
+- `changeset_engine.dart` — raw SQL column handling, hardcoded `_tableOrder` (7 tables)
+- `database.dart` — schema v6, 5 successful prior migrations
+- `task_repository.dart` — recurring task completion flow (new UUIDv7 on complete)
+- `task_model.dart` — Freezed model, all current fields
+- `tasks_table.dart` — CrdtColumns mixin, nullable column pattern
+- `settings_model.dart` — 5 settings keys, string-typed KV store
+- `task_row.dart` — trailing section badges, gesture handlers, right-click menu
+- `warmth_theme_extension.dart` — WarmthTheme ThemeExtension pattern
+- `undo_action.dart` — 4 single-task undo types, no batch support
 
-### Secondary (MEDIUM confidence)
-- **Design benchmarks:** Wunderlist design analysis (Vishnu Dileesh), Not Boring "World's Most Satisfying Checkbox", Superlist launch coverage (The Verge)
-- **Performance:** State of Flutter 2026 (Impeller/Skia status), Flutter 3.35/3.41 thread merge notes
-- **UX patterns:** Micro-interaction patterns 2025 (Medium, bricxlabs, eleken), multi-step form state management in Flutter
-- **GTD usage data:** 78% success rate for weekly reviewers vs 12% for non-reviewers (downloadchaos.com survey, n=127)
-- **Visual regression testing:** Golden test methodology (solguruz.com, vibe-studio.ai)
+### Library Documentation (HIGH confidence)
+- Drift migrations: Context7 /simolus3/drift — addColumn, createTable patterns
+- Riverpod Timer: Context7 /rrousselgit/riverpod — Timer.periodic + ref.onDispose
+- drift_crdt: "migrations are not supported" warning; proven workaround in codebase
+- Flutter CustomPainter: SDK docs for circular progress
+
+### Feature Research (HIGH confidence)
+- GTD energy/time/context: David Allen's "Getting Things Done" — canonical filtering framework
+- Habit streaks: Smashing Magazine (Feb 2026), Mind the Product, BJ Fogg's Tiny Habits
+- Settings patterns: Zed blog (Dec 2025), Firefox Acorn, GitLab Pajamas
+- Competitor analysis: Todoist, Things 3, OmniFocus 4, Amazing Marvin, Akiflow
+
+### Known Flutter Issues (MEDIUM confidence)
+- flutter/flutter#136706: TapRegion doesn't detect right-click
+- flutter/flutter#139555: MenuAnchor doesn't close on outside right-click
+- Timer.periodic drift on unfocused desktop windows: documented across multiple sources
