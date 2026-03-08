@@ -486,3 +486,407 @@ abstract class _$ReviewDayMutations extends $AsyncNotifier<void> {
     element.handleCreate(ref, build);
   }
 }
+
+/// Watches the persisted energy filter preference.
+///
+/// Returns `null` (no filter active) as default until a preference is stored.
+/// Used by engage providers to determine active energy filtering.
+
+@ProviderFor(energyFilter)
+final energyFilterProvider = EnergyFilterProvider._();
+
+/// Watches the persisted energy filter preference.
+///
+/// Returns `null` (no filter active) as default until a preference is stored.
+/// Used by engage providers to determine active energy filtering.
+
+final class EnergyFilterProvider
+    extends $FunctionalProvider<AsyncValue<String?>, String?, Stream<String?>>
+    with $FutureModifier<String?>, $StreamProvider<String?> {
+  /// Watches the persisted energy filter preference.
+  ///
+  /// Returns `null` (no filter active) as default until a preference is stored.
+  /// Used by engage providers to determine active energy filtering.
+  EnergyFilterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'energyFilterProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$energyFilterHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<String?> create(Ref ref) {
+    return energyFilter(ref);
+  }
+}
+
+String _$energyFilterHash() => r'eb764a18fc93857425d16d069a288f747fe9c6fd';
+
+/// Notifier for energy filter mutations.
+///
+/// Provides [setEnergyFilter] to persist the user's selection.
+
+@ProviderFor(EnergyFilterMutations)
+final energyFilterMutationsProvider = EnergyFilterMutationsProvider._();
+
+/// Notifier for energy filter mutations.
+///
+/// Provides [setEnergyFilter] to persist the user's selection.
+final class EnergyFilterMutationsProvider
+    extends $AsyncNotifierProvider<EnergyFilterMutations, void> {
+  /// Notifier for energy filter mutations.
+  ///
+  /// Provides [setEnergyFilter] to persist the user's selection.
+  EnergyFilterMutationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'energyFilterMutationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$energyFilterMutationsHash();
+
+  @$internal
+  @override
+  EnergyFilterMutations create() => EnergyFilterMutations();
+}
+
+String _$energyFilterMutationsHash() =>
+    r'141717f42b71205580ec76d259f7305e541f2f99';
+
+/// Notifier for energy filter mutations.
+///
+/// Provides [setEnergyFilter] to persist the user's selection.
+
+abstract class _$EnergyFilterMutations extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
+/// Watches the persisted time filter threshold in minutes.
+///
+/// Returns `null` (no filter / "Any") as default until a preference is stored.
+/// Used by engage providers to determine active time filtering.
+
+@ProviderFor(timeFilterMinutes)
+final timeFilterMinutesProvider = TimeFilterMinutesProvider._();
+
+/// Watches the persisted time filter threshold in minutes.
+///
+/// Returns `null` (no filter / "Any") as default until a preference is stored.
+/// Used by engage providers to determine active time filtering.
+
+final class TimeFilterMinutesProvider
+    extends $FunctionalProvider<AsyncValue<int?>, int?, Stream<int?>>
+    with $FutureModifier<int?>, $StreamProvider<int?> {
+  /// Watches the persisted time filter threshold in minutes.
+  ///
+  /// Returns `null` (no filter / "Any") as default until a preference is stored.
+  /// Used by engage providers to determine active time filtering.
+  TimeFilterMinutesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'timeFilterMinutesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$timeFilterMinutesHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<int?> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int?> create(Ref ref) {
+    return timeFilterMinutes(ref);
+  }
+}
+
+String _$timeFilterMinutesHash() => r'519d3366ba27db53c655727a4e424253c44b5459';
+
+/// Notifier for time filter mutations.
+///
+/// Provides [setTimeFilterMinutes] to persist the user's selection.
+
+@ProviderFor(TimeFilterMutations)
+final timeFilterMutationsProvider = TimeFilterMutationsProvider._();
+
+/// Notifier for time filter mutations.
+///
+/// Provides [setTimeFilterMinutes] to persist the user's selection.
+final class TimeFilterMutationsProvider
+    extends $AsyncNotifierProvider<TimeFilterMutations, void> {
+  /// Notifier for time filter mutations.
+  ///
+  /// Provides [setTimeFilterMinutes] to persist the user's selection.
+  TimeFilterMutationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'timeFilterMutationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$timeFilterMutationsHash();
+
+  @$internal
+  @override
+  TimeFilterMutations create() => TimeFilterMutations();
+}
+
+String _$timeFilterMutationsHash() =>
+    r'04f44decaf6e049c17a919ea12ff35a9034c6bb1';
+
+/// Notifier for time filter mutations.
+///
+/// Provides [setTimeFilterMinutes] to persist the user's selection.
+
+abstract class _$TimeFilterMutations extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
+/// Watches whether null-energy tasks pass through the energy filter.
+///
+/// Returns `true` (include) as default — tasks without energy always show.
+
+@ProviderFor(includeNoEnergy)
+final includeNoEnergyProvider = IncludeNoEnergyProvider._();
+
+/// Watches whether null-energy tasks pass through the energy filter.
+///
+/// Returns `true` (include) as default — tasks without energy always show.
+
+final class IncludeNoEnergyProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, Stream<bool>>
+    with $FutureModifier<bool>, $StreamProvider<bool> {
+  /// Watches whether null-energy tasks pass through the energy filter.
+  ///
+  /// Returns `true` (include) as default — tasks without energy always show.
+  IncludeNoEnergyProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'includeNoEnergyProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$includeNoEnergyHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<bool> create(Ref ref) {
+    return includeNoEnergy(ref);
+  }
+}
+
+String _$includeNoEnergyHash() => r'53bb341aa018e29b8c5b531127ba4457c49d7560';
+
+/// Notifier for include-no-energy toggle mutations.
+
+@ProviderFor(IncludeNoEnergyMutations)
+final includeNoEnergyMutationsProvider = IncludeNoEnergyMutationsProvider._();
+
+/// Notifier for include-no-energy toggle mutations.
+final class IncludeNoEnergyMutationsProvider
+    extends $AsyncNotifierProvider<IncludeNoEnergyMutations, void> {
+  /// Notifier for include-no-energy toggle mutations.
+  IncludeNoEnergyMutationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'includeNoEnergyMutationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$includeNoEnergyMutationsHash();
+
+  @$internal
+  @override
+  IncludeNoEnergyMutations create() => IncludeNoEnergyMutations();
+}
+
+String _$includeNoEnergyMutationsHash() =>
+    r'c3e47de42e927a11846e2ee349b360e8e979976e';
+
+/// Notifier for include-no-energy toggle mutations.
+
+abstract class _$IncludeNoEnergyMutations extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
+/// Watches whether unestimated tasks pass through the time filter.
+///
+/// Returns `true` (include) as default — tasks without estimates always show.
+
+@ProviderFor(includeUnestimated)
+final includeUnestimatedProvider = IncludeUnestimatedProvider._();
+
+/// Watches whether unestimated tasks pass through the time filter.
+///
+/// Returns `true` (include) as default — tasks without estimates always show.
+
+final class IncludeUnestimatedProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, Stream<bool>>
+    with $FutureModifier<bool>, $StreamProvider<bool> {
+  /// Watches whether unestimated tasks pass through the time filter.
+  ///
+  /// Returns `true` (include) as default — tasks without estimates always show.
+  IncludeUnestimatedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'includeUnestimatedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$includeUnestimatedHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<bool> create(Ref ref) {
+    return includeUnestimated(ref);
+  }
+}
+
+String _$includeUnestimatedHash() =>
+    r'321604f3898f6706012c062706bf887a3b650f8b';
+
+/// Notifier for include-unestimated toggle mutations.
+
+@ProviderFor(IncludeUnestimatedMutations)
+final includeUnestimatedMutationsProvider =
+    IncludeUnestimatedMutationsProvider._();
+
+/// Notifier for include-unestimated toggle mutations.
+final class IncludeUnestimatedMutationsProvider
+    extends $AsyncNotifierProvider<IncludeUnestimatedMutations, void> {
+  /// Notifier for include-unestimated toggle mutations.
+  IncludeUnestimatedMutationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'includeUnestimatedMutationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$includeUnestimatedMutationsHash();
+
+  @$internal
+  @override
+  IncludeUnestimatedMutations create() => IncludeUnestimatedMutations();
+}
+
+String _$includeUnestimatedMutationsHash() =>
+    r'55dd580b1fd25bc1b6225f99c8e40cd016a1a585';
+
+/// Notifier for include-unestimated toggle mutations.
+
+abstract class _$IncludeUnestimatedMutations extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
