@@ -126,6 +126,20 @@ class TaskRepository {
     );
   }
 
+  /// Watches tasks due today.
+  Stream<List<TaskModel>> watchTodayTasks() {
+    return _taskDao.watchTodayTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
+  /// Watches tasks with future due dates (upcoming).
+  Stream<List<TaskModel>> watchUpcomingTasks() {
+    return _taskDao.watchUpcomingTasks().map(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
   /// Watches project progress (total and completed task counts).
   Stream<ProjectProgress> watchProjectProgress(String projectId) {
     return _projectDao.watchProjectProgress(projectId);
@@ -142,6 +156,8 @@ class TaskRepository {
     String? projectId,
     String? contextId,
     String status = 'inbox',
+    String? energyLevel,
+    int? estimatedMinutes,
   }) async {
     final id = _uuid.v7();
     final meta = CrdtMetadata.stamp(_hlcService);
@@ -159,6 +175,11 @@ class TaskRepository {
         contextId:
             contextId != null ? Value(contextId) : const Value.absent(),
         status: Value(status),
+        energyLevel:
+            energyLevel != null ? Value(energyLevel) : const Value.absent(),
+        estimatedMinutes: estimatedMinutes != null
+            ? Value(estimatedMinutes)
+            : const Value.absent(),
         hlc: meta.hlc,
         nodeId: meta.nodeId,
         modified: meta.modified,
@@ -191,6 +212,8 @@ class TaskRepository {
         recurrenceRule: Value(task.recurrenceRule),
         recurrenceType: Value(task.recurrenceType),
         eisenhowerQuadrant: Value(task.eisenhowerQuadrant),
+        energyLevel: Value(task.energyLevel),
+        estimatedMinutes: Value(task.estimatedMinutes),
         modified: Value(meta.modified),
       ),
     );
@@ -280,6 +303,13 @@ class TaskRepository {
             ? Value(task.contextId)
             : const Value.absent(),
         status: Value(task.status),
+        eisenhowerQuadrant: Value(task.eisenhowerQuadrant),
+        energyLevel: task.energyLevel != null
+            ? Value(task.energyLevel)
+            : const Value.absent(),
+        estimatedMinutes: task.estimatedMinutes != null
+            ? Value(task.estimatedMinutes)
+            : const Value.absent(),
         recurrenceRule: Value(rruleString),
         recurrenceType: Value(typeString),
         hlc: meta.hlc,
@@ -396,6 +426,8 @@ class TaskRepository {
       recurrenceRule: row.task.recurrenceRule,
       recurrenceType: row.task.recurrenceType,
       eisenhowerQuadrant: row.task.eisenhowerQuadrant ?? 'q2',
+      energyLevel: row.task.energyLevel,
+      estimatedMinutes: row.task.estimatedMinutes,
       subtaskCount: row.subtaskCount,
       subtaskCompleted: row.subtaskCompleted,
     );
@@ -422,6 +454,8 @@ class TaskRepository {
       recurrenceRule: task.recurrenceRule,
       recurrenceType: task.recurrenceType,
       eisenhowerQuadrant: task.eisenhowerQuadrant ?? 'q2',
+      energyLevel: task.energyLevel,
+      estimatedMinutes: task.estimatedMinutes,
     );
   }
 }

@@ -53,7 +53,7 @@ class TasksDatabase extends _$TasksDatabase {
   TasksDatabase(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration {
@@ -94,6 +94,11 @@ class TasksDatabase extends _$TasksDatabase {
         if (from < 6) {
           // Add device-local review sessions table.
           await m.createTable(reviewSessions);
+        }
+        if (from < 7) {
+          // Add energy level and time estimate columns to tasks table.
+          await m.addColumn(tasks, tasks.energyLevel);
+          await m.addColumn(tasks, tasks.estimatedMinutes);
         }
       },
     );

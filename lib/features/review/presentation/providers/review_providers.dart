@@ -106,3 +106,28 @@ Stream<String> reviewDay(Ref ref) {
   final settingsRepo = ref.watch(settingsRepositoryProvider);
   return settingsRepo.watchReviewDay();
 }
+
+/// Provides the current and best review streak.
+///
+/// Watches the review repository for completed session changes.
+/// Returns a record with `current` and `best` streak counts.
+@riverpod
+Future<({int current, int best})> reviewStreak(Ref ref) async {
+  // Re-watch activeReview to invalidate when a review completes
+  ref.watch(activeReviewProvider);
+  final repo = ref.watch(reviewRepositoryProvider);
+  return repo.computeStreak();
+}
+
+/// Provides the most recently completed review session.
+///
+/// Used by the dashboard to display the post-review summary card
+/// with items processed, tasks created, projects reviewed, tasks moved,
+/// and duration.
+@riverpod
+Future<ReviewSessionModel?> lastCompletedReview(Ref ref) async {
+  // Re-watch activeReview to invalidate when a review completes
+  ref.watch(activeReviewProvider);
+  final repo = ref.watch(reviewRepositoryProvider);
+  return repo.getLastCompletedSession();
+}

@@ -6,6 +6,8 @@ import 'package:task_gtd/features/clarify/presentation/providers/clarify_provide
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/tasks/data/task_repository.dart';
+import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 
 /// Single row of all GTD routing destinations.
 ///
@@ -45,6 +47,12 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
   /// For Project search: the text controller.
   final _projectSearchController = TextEditingController();
 
+  /// Optional energy level to set during routing.
+  String? _selectedEnergyLevel;
+
+  /// Optional time estimate to set during routing.
+  int? _selectedEstimatedMinutes;
+
   @override
   void dispose() {
     _waitingForController.dispose();
@@ -58,6 +66,8 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
       _selectedProjectId = null;
       _projectSearchController.clear();
       _waitingForController.clear();
+      _selectedEnergyLevel = null;
+      _selectedEstimatedMinutes = null;
     });
 
     // Direct routing for destinations that don't require context
@@ -72,8 +82,8 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
       case _RoutingDestination.project:
       case _RoutingDestination.waitingFor:
         break; // Show context picker / additional fields
-    }
   }
+}
 
   Future<void> _routeSomeday() async {
     final notifier = ref.read(clarifyMutationsProvider.notifier);
@@ -121,7 +131,29 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
         break;
     }
 
+    // Apply energy/time if set during routing
+    await _applyEnergyTime();
+
     widget.onRouted();
+  }
+
+  /// Applies optional energy level and time estimate to the task being routed.
+  Future<void> _applyEnergyTime() async {
+    if (_selectedEnergyLevel == null && _selectedEstimatedMinutes == null) {
+      return;
+    }
+
+    final repo = ref.read(taskRepositoryProvider);
+    final taskStream = repo.watchTaskById(widget.taskId);
+    final task = await taskStream.first;
+    if (task == null) return;
+
+    await repo.updateTask(
+      task.copyWith(
+        energyLevel: _selectedEnergyLevel ?? task.energyLevel,
+        estimatedMinutes: _selectedEstimatedMinutes ?? task.estimatedMinutes,
+      ),
+    );
   }
 
   @override
@@ -221,6 +253,22 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
               ),
             ],
 
+            // ── Energy / Time chips (for actionable destinations) ─
+            if (_showOrganizeFields) ...[
+              const SizedBox(height: Spacing.md),
+              _CompactEnergyChips(
+                selectedLevel: _selectedEnergyLevel,
+                onChanged: (level) =>
+                    setState(() => _selectedEnergyLevel = level),
+              ),
+              const SizedBox(height: Spacing.sm),
+              _CompactTimeChips(
+                selectedMinutes: _selectedEstimatedMinutes,
+                onChanged: (minutes) =>
+                    setState(() => _selectedEstimatedMinutes = minutes),
+              ),
+            ],
+
             // ── Context picker (for actionable destinations) ─
             if (_needsContext) ...[
               const SizedBox(height: Spacing.lg),
@@ -230,6 +278,15 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
         ),
       ),
     );
+  }
+
+  /// Whether to show optional energy/time organize fields.
+  ///
+  /// Shown for actionable destinations (Next Action, Project) where
+  /// the user is organizing the task for execution.
+  bool get _showOrganizeFields {
+    return _selectedDestination == _RoutingDestination.nextAction ||
+        _selectedDestination == _RoutingDestination.project;
   }
 
   /// Whether the current destination requires a context picker.
@@ -533,6 +590,176 @@ class _WaitingForField extends StatelessWidget {
           ),
           child: const Text('Delegate'),
         ),
+      ],
+    );
+  }
+}
+
+/// Compact energy level chips for the routing bar organize step.
+class _CompactEnergyChips extends StatelessWidget {
+  const _CompactEnergyChips({
+    required this.selectedLevel,
+    required this.onChanged,
+  });
+
+  final String? selectedLevel;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    return Row(
+      children: [
+        Icon(Icons.bolt_rounded,
+            size: 14,
+            color:
+                isDark ? AppColors.darkTextSecondary : AppColors.textSecondary),
+        const SizedBox(width: Spacing.xs),
+        Text('Energy',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
+            )),
+        const SizedBox(width: Spacing.sm),
+        ...EnergyLevel.values.map((level) {
+          final isSelected = selectedLevel == level.dbValue;
+          final color = isDark ? level.darkColor : level.color;
+          return Padding(
+            padding: const EdgeInsets.only(right: Spacing.xs),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => onChanged(isSelected ? null : level.dbValue),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: Spacing.sm, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? color.withValues(alpha: 0.18)
+                      : Colors.transparent,
+                  border: Border.all(
+                    color: isSelected
+                        ? color.withValues(alpha: 0.5)
+                        : (isDark
+                            ? AppColors.darkDivider
+                            : AppColors.divider),
+                  ),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(level.shortLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isSelected
+                          ? color
+                          : (isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.textSecondary),
+                      fontWeight:
+                          isSelected ? FontWeight.w600 : FontWeight.w400,
+                    )),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+}
+
+/// Compact time estimate chips for the routing bar organize step.
+class _CompactTimeChips extends StatelessWidget {
+  const _CompactTimeChips({
+    required this.selectedMinutes,
+    required this.onChanged,
+  });
+
+  final int? selectedMinutes;
+  final ValueChanged<int?> onChanged;
+
+  /// Wraps a time chip in a [Tooltip] only for the 2h preset.
+  static Widget _wrapTimeChipTooltip({
+    required int minutes,
+    required Widget child,
+  }) {
+    if (minutes == 120) {
+      return Tooltip(
+        message: 'Tasks over 2 hours should be broken down further',
+        child: child,
+      );
+    }
+    return child;
+  }
+
+  static const _presets = [
+    (5, '5m'),
+    (15, '15m'),
+    (30, '30m'),
+    (60, '1h'),
+    (120, '2h'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    return Row(
+      children: [
+        Icon(Icons.timer_outlined,
+            size: 14,
+            color:
+                isDark ? AppColors.darkTextSecondary : AppColors.textSecondary),
+        const SizedBox(width: Spacing.xs),
+        Text('Time',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.textSecondary,
+            )),
+        const SizedBox(width: Spacing.sm),
+        ..._presets.map((preset) {
+          final isSelected = selectedMinutes == preset.$1;
+          return Padding(
+            padding: const EdgeInsets.only(right: Spacing.xs),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => onChanged(isSelected ? null : preset.$1),
+              child: _wrapTimeChipTooltip(
+                minutes: preset.$1,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: Spacing.sm, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primary.withValues(alpha: 0.15)
+                        : Colors.transparent,
+                    border: Border.all(
+                      color: isSelected
+                          ? AppColors.primary.withValues(alpha: 0.5)
+                          : (isDark
+                              ? AppColors.darkDivider
+                              : AppColors.divider),
+                    ),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(preset.$2,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isSelected
+                            ? AppColors.primary
+                            : (isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.textSecondary),
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.w400,
+                      )),
+                ),
+              ),
+            ),
+          );
+        }),
       ],
     );
   }

@@ -6,6 +6,7 @@ import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/core/theme/warmth_theme_extension.dart';
 import 'package:task_gtd/features/engage/domain/eisenhower.dart';
+import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
@@ -265,6 +266,24 @@ class _TaskDetailPanelState extends ConsumerState<TaskDetailPanel> {
                       quadrant: Eisenhower.fromString(
                         task.eisenhowerQuadrant,
                       ),
+                    ),
+
+                    const SizedBox(height: Spacing.sm),
+
+                    // ── Energy Level ─────────────────────────
+                    _EnergyField(
+                      taskId: widget.taskId,
+                      energyLevel: EnergyLevel.fromString(
+                        task.energyLevel,
+                      ),
+                    ),
+
+                    const SizedBox(height: Spacing.sm),
+
+                    // ── Time Estimate ────────────────────────
+                    _TimeEstimateField(
+                      taskId: widget.taskId,
+                      estimatedMinutes: task.estimatedMinutes,
                     ),
 
                     const SizedBox(height: Spacing.lg + Spacing.xs),
@@ -533,6 +552,306 @@ class _EisenhowerField extends ConsumerWidget {
             ),
           ),
     );
+  }
+}
+
+/// Energy level picker in the task detail panel.
+///
+/// Shows icon + text label chips for each energy level.
+/// Per CONTEXT.md: "In the detail panel, energy picker shows
+/// icon + text label ('High Energy' / 'Medium' / 'Low')."
+class _EnergyField extends ConsumerWidget {
+  const _EnergyField({
+    required this.taskId,
+    required this.energyLevel,
+  });
+
+  final String taskId;
+  final EnergyLevel? energyLevel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final isDark = AppColors.isDark(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Section label
+          Row(
+            children: [
+              Icon(
+                Icons.bolt_rounded,
+                size: 16,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
+              ),
+              const SizedBox(width: Spacing.xs),
+              Text(
+                'Energy',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Spacing.xs),
+          // Energy level chips
+          Wrap(
+            spacing: Spacing.sm,
+            children: [
+              for (final level in EnergyLevel.values)
+                _EnergyChip(
+                  level: level,
+                  isSelected: energyLevel == level,
+                  isDark: isDark,
+                  onTap: () {
+                    // Tap selected to deselect (set null), tap unselected to select
+                    final newValue = energyLevel == level
+                        ? null
+                        : level.dbValue;
+                    ref
+                        .read(
+                          taskDetailMutationsProvider(taskId)
+                              .notifier,
+                        )
+                        .updateEnergyLevel(newValue);
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Individual energy level chip showing icon + label.
+class _EnergyChip extends StatelessWidget {
+  const _EnergyChip({
+    required this.level,
+    required this.isSelected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final EnergyLevel level;
+  final bool isSelected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isDark ? level.darkColor : level.color;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(Spacing.sm),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.sm + 2,
+          vertical: Spacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? color.withValues(alpha: 0.18)
+              : Colors.transparent,
+          border: Border.all(
+            color: isSelected
+                ? color.withValues(alpha: 0.5)
+                : (isDark
+                    ? AppColors.darkDivider
+                    : AppColors.divider),
+          ),
+          borderRadius: BorderRadius.circular(Spacing.sm),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              level.icon,
+              size: 14,
+              color: isSelected
+                  ? color
+                  : (isDark
+                      ? AppColors.darkTextHint
+                      : AppColors.textHint),
+            ),
+            const SizedBox(width: Spacing.xs),
+            Text(
+              level.label,
+              style: TextStyle(
+                fontSize: 12,
+                color: isSelected
+                    ? color
+                    : (isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.textSecondary),
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Time estimate preset chips in the task detail panel.
+///
+/// Shows preset buttons: 5m, 15m, 30m, 1h, 2h.
+/// Per CONTEXT.md: "Preset chips only — no custom input field."
+/// The 2h chip has a tooltip: "Tasks over 2 hours should be broken down further."
+class _TimeEstimateField extends ConsumerWidget {
+  const _TimeEstimateField({
+    required this.taskId,
+    required this.estimatedMinutes,
+  });
+
+  final String taskId;
+  final int? estimatedMinutes;
+
+  static const _presets = [
+    (minutes: 5, label: '5m'),
+    (minutes: 15, label: '15m'),
+    (minutes: 30, label: '30m'),
+    (minutes: 60, label: '1h'),
+    (minutes: 120, label: '2h'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final isDark = AppColors.isDark(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Section label
+          Row(
+            children: [
+              Icon(
+                Icons.timer_outlined,
+                size: 16,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
+              ),
+              const SizedBox(width: Spacing.xs),
+              Text(
+                'Time Estimate',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: isDark
+                      ? AppColors.darkTextSecondary
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Spacing.xs),
+          // Time preset chips
+          Wrap(
+            spacing: Spacing.sm,
+            children: [
+              for (final preset in _presets)
+                _TimeChip(
+                  label: preset.label,
+                  isSelected: estimatedMinutes == preset.minutes,
+                  isDark: isDark,
+                  tooltip: preset.minutes == 120
+                      ? 'Tasks over 2 hours should be broken down further'
+                      : null,
+                  onTap: () {
+                    // Tap selected to clear, tap unselected to set
+                    final newValue = estimatedMinutes == preset.minutes
+                        ? null
+                        : preset.minutes;
+                    ref
+                        .read(
+                          taskDetailMutationsProvider(taskId)
+                              .notifier,
+                        )
+                        .updateEstimatedMinutes(newValue);
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Individual time estimate chip.
+class _TimeChip extends StatelessWidget {
+  const _TimeChip({
+    required this.label,
+    required this.isSelected,
+    required this.isDark,
+    required this.onTap,
+    this.tooltip,
+  });
+
+  final String label;
+  final bool isSelected;
+  final bool isDark;
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final accentColor = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.textSecondary;
+
+    Widget chip = InkWell(
+      borderRadius: BorderRadius.circular(Spacing.sm),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Spacing.sm + 2,
+          vertical: Spacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? accentColor.withValues(alpha: 0.15)
+              : Colors.transparent,
+          border: Border.all(
+            color: isSelected
+                ? accentColor.withValues(alpha: 0.4)
+                : (isDark
+                    ? AppColors.darkDivider
+                    : AppColors.divider),
+          ),
+          borderRadius: BorderRadius.circular(Spacing.sm),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: isSelected
+                ? (isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.textPrimary)
+                : accentColor,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+      ),
+    );
+
+    if (tooltip != null) {
+      chip = Tooltip(message: tooltip!, child: chip);
+    }
+
+    return chip;
   }
 }
 

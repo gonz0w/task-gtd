@@ -71,6 +71,15 @@ class Tasks extends Table with CrdtColumns {
   TextColumn get eisenhowerQuadrant =>
       text().withDefault(const Constant('q2')).nullable()();
 
+  /// Energy level required: 'high', 'medium', 'low'.
+  /// Nullable — tasks without energy assignment pass through all
+  /// energy filters in Phase 11.
+  TextColumn get energyLevel => text().nullable()();
+
+  /// Estimated time in minutes: 5, 15, 30, 60, 120.
+  /// Nullable — tasks without estimates pass through all time filters.
+  IntColumn get estimatedMinutes => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

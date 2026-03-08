@@ -89,9 +89,9 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 - [x] **REV-02**: User can navigate the review wizard entirely via keyboard (PgUp/PgDown between steps, Enter to mark complete, Escape to exit)
 - [x] **REV-03**: User can quick-capture new tasks during any review step without leaving the review flow
 - [x] **REV-04**: User can configure which day of the week to be reminded for review, and sees a badge/notification when review is due
-- [ ] **REV-05**: User can view a dashboard overview showing system health at a glance (inbox count, stale projects, overdue items, waiting-for age)
-- [ ] **REV-06**: User can see a review streak counter showing consecutive completed weekly reviews
-- [ ] **REV-07**: User sees a summary after completing a review showing actions taken (items processed, projects marked, tasks promoted/deferred)
+- [x] **REV-05**: User can view a dashboard overview showing system health at a glance (inbox count, stale projects, overdue items, waiting-for age)
+- [x] **REV-06**: User can see a review streak counter showing consecutive completed weekly reviews
+- [x] **REV-07**: User sees a summary after completing a review showing actions taken (items processed, projects marked, tasks promoted/deferred)
 - [x] **REV-08**: User can see project health indicators (has next action, stalled duration, recently active) in both the review wizard and project list
 
 ### Transitions & Motion
@@ -119,6 +119,55 @@ Requirements for milestone v1.1: Weekly Review + Visual Polish. Each maps to roa
 - [x] **CON-04**: Empty views display friendly illustrated/icon-based empty states with encouraging copy
 - [x] **CON-05**: All interactive elements show visible keyboard focus indicators that match the warm aesthetic
 
+## v1.2 Requirements
+
+Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
+
+### Energy & Time
+
+- [x] **ENR-01**: User can assign an energy level (High/Medium/Low) to any task via the detail panel, with a segmented picker
+- [x] **ENR-02**: User can see energy level indicators on task rows at a glance without opening the detail panel
+- [ ] **ENR-03**: User can filter context views and Next Actions by energy level (show only tasks matching current energy)
+- [x] **ENR-04**: User can set energy level during the clarify/organize flow as an optional field
+- [x] **TIM-01**: User can assign a time estimate (in minutes) to any task via preset chips (5m, 15m, 30m, 1h, 2h) or custom input
+- [x] **TIM-02**: User can see time estimate badges on task rows at a glance
+- [ ] **TIM-03**: User can filter tasks by available time ("show tasks ≤ 30 minutes") in context views and Next Actions
+- [x] **TIM-04**: User can set time estimate during task creation (inline add and creation form)
+- [ ] **ENR-05**: User can filter tasks by combined energy + time + context in a unified filter bar (the GTD triple filter)
+
+### Habits
+
+- [ ] **HAB-01**: User can mark a recurring task as a habit, giving it distinct tracking behavior (completion = done today, not done forever)
+- [ ] **HAB-02**: User can view all habits in a dedicated habit list showing today's completion status and current streak
+- [ ] **HAB-03**: User can see current and best streak counts per habit, with streaks computed from completion history
+- [ ] **HAB-04**: User can complete a habit for today with a single tap, without affecting the recurring schedule
+- [ ] **HAB-05**: Habit streaks support configurable grace periods (0-2 missed days) so one missed day doesn't reset the streak
+- [ ] **HAB-06**: User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months
+
+### Focus Mode
+
+- [ ] **FOC-01**: User can start a time-boxed focus session by selecting a duration (15m, 25m, 45m, 1h, 2h, or custom)
+- [ ] **FOC-02**: Focus mode suggests tasks that fit the remaining time and match the user's current energy level, sorted by Eisenhower priority
+- [ ] **FOC-03**: User sees a countdown timer during the focus session with pause/resume controls
+- [ ] **FOC-04**: User can work in a single-task focused view showing only the current task, subtask checklist, and timer
+- [ ] **FOC-05**: User sees a completion summary at the end of a focus session showing tasks completed and time spent
+
+### Settings & Config
+
+- [ ] **SET-01**: Settings page uses a categorized sidebar layout (Appearance, Workflow, Sync, About) with content area per category
+- [ ] **SET-02**: User can enable/disable file sync and select the sync directory from within the Settings UI
+- [ ] **SET-03**: User can configure default energy level and default time estimate for new tasks
+- [ ] **SET-04**: User can configure habit grace days (0, 1, or 2 missed days before streak resets)
+- [ ] **SET-05**: User can configure focus mode defaults (default duration, energy-aware filtering toggle)
+- [ ] **SET-06**: All existing settings (theme, density, review day) are organized into appropriate categories in the new layout
+
+### UX Polish
+
+- [ ] **UXP-01**: User can edit a task title inline by double-clicking or pressing Enter on a task row, without opening the detail panel
+- [ ] **UXP-02**: Right-click context menu on tasks includes: Complete, Set Priority, Set Energy, Set Due Date, Duplicate, Move to, Delete
+- [ ] **UXP-03**: User can select multiple tasks (Ctrl/Cmd+click individual, Shift+click range) and apply batch actions (complete, delete, move, set priority/energy)
+- [ ] **UXP-04**: User can view a keyboard shortcuts reference by pressing "?" showing all available shortcuts grouped by category
+
 ## v2 Requirements
 
 Deferred to future release. Tracked but not in current roadmap.
@@ -144,8 +193,8 @@ Deferred to future release. Tracked but not in current roadmap.
 
 ### Advanced Features
 
-- **ADV-02**: Energy level tags (High/Medium/Low) per task
-- **ADV-03**: Time estimates per task for "I have 15 minutes" filtering
+- ~~**ADV-02**: Energy level tags~~ — Moved to v1.2 (ENR-01 through ENR-05)
+- ~~**ADV-03**: Time estimates per task~~ — Moved to v1.2 (TIM-01 through TIM-04)
 - **ADV-04**: Conflict resolution UI for sync edge cases
 - **ADV-05**: Data export (JSON) for all user data
 - **ADV-06**: Customizable review checklist — user adds personal steps to standard GTD review
@@ -164,7 +213,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | Kanban / Board views | Lists only per user preference — boards dilute GTD workflow |
 | Collaboration / Team features | Personal GTD tool — multi-user adds massive complexity |
 | Time tracking / Pomodoro | Separate methodology — integrate externally if needed |
-| Habit tracking | Not GTD tasks — mixing them confuses inbox and action lists |
+| ~~Habit tracking~~ | ~~Not GTD tasks~~ — **Moved to v1.2 scope (HAB-01 through HAB-06)** |
 | Calendar view | GTD is context+action, not time-blocking — show due dates in upcoming view only |
 | Infinite task nesting | Max 2 levels (Project > Task > Subtask) — deeper nesting hides tasks |
 | Custom fields | Opinionated fields only — too much flexibility = no system |
@@ -237,9 +286,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REV-02 | Phase 8 | Complete | 08-03 (2826949) |
 | REV-03 | Phase 8 | Complete | 08-03 (2826949) |
 | REV-04 | Phase 8 | Complete | 08-01 (settings), 08-04 (a95a762) |
-| REV-05 | Phase 9 | Pending | TBD |
-| REV-06 | Phase 9 | Pending | TBD |
-| REV-07 | Phase 9 | Pending | TBD |
+| REV-05 | Phase 9 | Complete | 09-01 (data layer), 09-02 (a634fd6 dashboard UI) |
+| REV-06 | Phase 9 | Complete | 09-01 (019c44b streak), 09-02 (a634fd6 dashboard, aa740dd completion view) |
+| REV-07 | Phase 9 | Complete | 09-01 (1362842 lastCompletedReview), 09-02 (a634fd6 dashboard, aa740dd completion view) |
 | REV-08 | Phase 8 | Complete | 08-02 |
 | MOT-01 | Phase 7 | Complete | 07-01 |
 | MOT-02 | Phase 7 | Complete | 07-01 (pre-existing) |
@@ -264,6 +313,50 @@ Which phases cover which requirements. Updated during roadmap creation.
 - Mapped to phases: 45 (v1.0) + 24 (v1.1) = 69 total
 - Unmapped: 0
 
+### v1.2 Traceability
+
+| Requirement | Phase | Status | Test Command |
+|-------------|-------|--------|--------------|
+| ENR-01 | Phase 10 | Complete (10-03) | TBD |
+| ENR-02 | Phase 10 | Complete (10-03) | TBD |
+| ENR-03 | Phase 11 | Pending | TBD |
+| ENR-04 | Phase 10 | Data layer done (10-01) — UI pending (10-04) | TBD |
+| ENR-05 | Phase 11 | Pending | TBD |
+| TIM-01 | Phase 10 | Complete (10-03) | TBD |
+| TIM-02 | Phase 10 | Complete (10-03) | TBD |
+| TIM-03 | Phase 11 | Pending | TBD |
+| TIM-04 | Phase 10 | Complete | TBD |
+| HAB-01 | Phase 12 | Pending | TBD |
+| HAB-02 | Phase 12 | Pending | TBD |
+| HAB-03 | Phase 12 | Pending | TBD |
+| HAB-04 | Phase 12 | Pending | TBD |
+| HAB-05 | Phase 12 | Pending | TBD |
+| HAB-06 | Phase 12 | Pending | TBD |
+| FOC-01 | Phase 13 | Pending | TBD |
+| FOC-02 | Phase 13 | Pending | TBD |
+| FOC-03 | Phase 13 | Pending | TBD |
+| FOC-04 | Phase 13 | Pending | TBD |
+| FOC-05 | Phase 13 | Pending | TBD |
+| SET-01 | Phase 14 | Pending | TBD |
+| SET-02 | Phase 14 | Pending | TBD |
+| SET-03 | Phase 14 | Pending | TBD |
+| SET-04 | Phase 14 | Pending | TBD |
+| SET-05 | Phase 14 | Pending | TBD |
+| SET-06 | Phase 14 | Pending | TBD |
+| UXP-01 | Phase 15 | Pending | TBD |
+| UXP-02 | Phase 15 | Pending | TBD |
+| UXP-03 | Phase 15 | Pending | TBD |
+| UXP-04 | Phase 15 | Pending | TBD |
+
+**Coverage (all milestones):**
+- v1.0 requirements: 45 total (42 complete, 3 pending from Phase 5)
+- v1.1 requirements: 24 total (24 complete, mapped to phases 6–9)
+- v1.2 requirements: 30 total (0 complete, mapped to phases 10–15)
+- Mapped to phases: 45 (v1.0) + 24 (v1.1) + 30 (v1.2) = 99 total
+- Unmapped: 0
+
 ---
 *Requirements defined: 2026-03-06 (v1.0)*
 *Updated: 2026-03-07 — added v1.1 requirements (REV, MOT, WRM, CON categories)*
+*Updated: 2026-03-08 — added v1.2 requirements (ENR, TIM, HAB, FOC, SET, UXP categories)*
+*Updated: 2026-03-08 — added v1.2 traceability (30 requirements → phases 10–15)*

@@ -8,16 +8,18 @@ A cross-platform desktop task and project manager built on GTD (Getting Things D
 
 Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Engage — so nothing falls through the cracks and you always know what to do next in your current context.
 
-## Current Milestone: v1.1 Weekly Review + Visual Polish
+## Current Milestone: v1.2 Daily Driver
 
-**Goal:** Add GTD's missing Reflect stage with guided weekly review and elevate the entire app's visual quality with warm transitions, component polish, and consistent spacing.
+**Goal:** Make the app viable for daily use — add GTD workflow features (energy, time, habits, focus), consolidate all settings, and polish rough UX edges so it feels complete enough to use as a primary task manager.
 
 **Target features:**
-- GTD Weekly Review with guided wizard mode and dashboard overview
-- Standard 5-step Reflect: empty inboxes, review Next Actions, review Projects, review Someday/Maybe, review Waiting For
-- Visual polish: page transitions, list animations, completion effects
-- Component warmth: buttons, cards, inputs less Material/sterile, more Wunderlist
-- Layout & spacing consistency across all views
+- Energy levels (high/medium/low) and time estimates on tasks, with context-aware filtering
+- Habit tracking with streaks and recurring task improvements
+- Time-boxed focus mode: pick duration, see fitting tasks, countdown timer
+- Comprehensive settings page: sync config, review day, theme, density — all in one place
+- Sync enable/disable UI (deferred from v1.0 Phase 4)
+- UX polish: inline task editing, navigation improvements, right-click menus, batch operations
+- Visual consistency pass across remaining rough views
 
 ## Requirements
 
@@ -33,15 +35,22 @@ Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Eng
 - [x] File-level sync: iCloud on macOS, Syncthing cross-platform, self-hosted storage option
 - [x] Flutter desktop app targeting Linux and macOS (no web version)
 - [x] Search, theming (dark/light), keyboard shortcuts, multi-level undo
+- [x] GTD Weekly Review: guided wizard + dashboard mode for the Reflect stage
+- [x] Visual polish: transitions, motion, page animations, completion effects
+- [x] Component warmth: warm amber theme, WarmthTheme extension, Wunderlist aesthetic
+- [x] Layout & spacing consistency with density tokens
 
 ### Active
 
 <!-- Current scope. Building toward these. -->
 
-- [ ] GTD Weekly Review: guided wizard + dashboard mode for the Reflect stage
-- [ ] Visual polish: transitions, motion, page animations, completion effects
-- [ ] Component warmth: less Material/sterile, more Wunderlist-friendly aesthetic
-- [ ] Layout & spacing consistency across all views
+- [ ] Energy levels and time estimates on tasks with context-aware filtering
+- [ ] Habit tracking with streaks and recurring task improvements
+- [ ] Time-boxed focus mode with duration selection and countdown
+- [ ] Comprehensive settings page with all configuration in one place
+- [ ] Sync enable/disable UI
+- [ ] UX polish: inline editing, navigation, right-click menus, batch operations
+- [ ] Visual consistency pass across remaining views
 
 ### Out of Scope
 
@@ -88,4 +97,4 @@ Every task flows through a real GTD pipeline — Capture, Clarify, Organize, Eng
 | Graph DB — deferred to research | Potentially useful for dependencies/relationships but may be overkill — let research evaluate | — Pending |
 
 ---
-*Last updated: 2026-03-07 after milestone v1.1 definition*
+*Last updated: 2026-03-08 after milestone v1.2 definition*

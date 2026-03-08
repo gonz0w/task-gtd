@@ -20,15 +20,17 @@ import 'package:task_gtd/features/tasks/presentation/providers/task_list_provide
 /// Full GTD sidebar with grouped sections and collapse toggle.
 ///
 /// Three groups per CONTEXT.md locked decision:
-/// 1. Top group (no header): Inbox, Today, Upcoming, Next Actions, Someday,
-///    Waiting For, Logbook, Contexts, Tags, Clarify
+/// 1. Top group (no header): Inbox, Review, Today, Upcoming, Next Actions,
+///    Someday, Waiting For, Logbook, Clarify, Dashboard
+///    (Contexts and Tags are hidden from sidebar but retain branch indices)
 /// 2. "Projects" group: dynamic project list from database
 /// 3. "Areas" group: collapsible area groups with their projects
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
-///   4: Someday, 5: WaitingFor, 6: Logbook, 7: Contexts, 8: Tags,
-///   9: Clarify, 10: Review, 11+: dynamic projects (unassigned first, then area-grouped)
+///   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+///   5: Someday, 6: Waiting For, 7: Logbook,
+///   8: Contexts (hidden), 9: Tags (hidden), 10: Clarify, 11: Dashboard,
+///   12: Projects, 13: Areas, 14: Settings
 ///
 /// Supports drag-and-drop: tasks can be dragged from the list to
 /// sidebar project items (moves task to that project) or to
@@ -119,18 +121,24 @@ class Sidebar extends ConsumerWidget {
                       label: 'Inbox',
                       count: inboxCount,
                     ),
-                    _buildItem(
+                    _ReviewSidebarItem(
                       index: 1,
+                      isSelected: selectedIndex == 1,
+                      isCollapsed: isCollapsed,
+                      onTap: () => onItemSelected(1),
+                    ),
+                    _buildItem(
+                      index: 2,
                       icon: Icons.star_rounded,
                       label: 'Today',
                     ),
                     _buildItem(
-                      index: 2,
+                      index: 3,
                       icon: Icons.calendar_month_rounded,
                       label: 'Upcoming',
                     ),
                     _buildItem(
-                      index: 3,
+                      index: 4,
                       icon: Icons.playlist_play_rounded,
                       label: 'Next Actions',
                     ),
@@ -143,7 +151,7 @@ class Sidebar extends ConsumerWidget {
                       },
                       tooltipLabel: 'Move to Someday',
                       child: _buildItem(
-                        index: 4,
+                        index: 5,
                         icon: Icons.lightbulb_outline_rounded,
                         label: 'Someday',
                         count: somedayCount,
@@ -158,38 +166,27 @@ class Sidebar extends ConsumerWidget {
                       },
                       tooltipLabel: 'Move to Waiting For',
                       child: _buildItem(
-                        index: 5,
+                        index: 6,
                         icon: Icons.hourglass_empty_rounded,
                         label: 'Waiting For',
                         count: waitingForCount,
                       ),
                     ),
                     _buildItem(
-                      index: 6,
+                      index: 7,
                       icon: Icons.menu_book_rounded,
                       label: 'Logbook',
                     ),
                     _buildItem(
-                      index: 7,
-                      icon: Icons.place_rounded,
-                      label: 'Contexts',
-                    ),
-                    _buildItem(
-                      index: 8,
-                      icon: Icons.label_outline_rounded,
-                      label: 'Tags',
-                    ),
-                    _buildItem(
-                      index: 9,
+                      index: 10,
                       icon: Icons.bolt_rounded,
                       label: 'Clarify',
                       count: inboxCount,
                     ),
-                    _ReviewSidebarItem(
-                      index: 10,
-                      isSelected: selectedIndex == 10,
-                      isCollapsed: isCollapsed,
-                      onTap: () => onItemSelected(10),
+                    _buildItem(
+                      index: 11,
+                      icon: Icons.dashboard_rounded,
+                      label: 'Dashboard',
                     ),
                   ],
                 ),
@@ -214,7 +211,7 @@ class Sidebar extends ConsumerWidget {
           // ── Settings & Sync ────────────────────────────
           const SizedBox(height: Spacing.xs),
           _buildItem(
-            index: 13,
+            index: 14,
             icon: Icons.settings_rounded,
             label: 'Settings',
           ),

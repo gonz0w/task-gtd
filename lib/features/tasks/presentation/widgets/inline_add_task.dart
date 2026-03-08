@@ -39,13 +39,32 @@ class _InlineAddTaskState extends ConsumerState<InlineAddTask> {
   }
 
   Future<void> _submit() async {
+    final text = _controller.text.trim();
     final tokenState = _tokenKey.currentState;
     final tokens = tokenState?.parseTokens() ??
-        TokenParseResult(title: _controller.text.trim());
-    final title = tokens.title;
-    if (title.isEmpty) return;
+        TokenParseResult(title: text);
 
-    await widget.onAdd(title, tokens);
+    // Parse energy and time tokens from input
+    final energyLevel = InlineTokenDetector.parseEnergyToken(text);
+    final estimatedMinutes = InlineTokenDetector.parseTimeToken(text);
+
+    // Strip energy and time tokens from the title
+    final cleanedTitle =
+        InlineTokenDetector.stripEnergyTimeTokens(tokens.title);
+    if (cleanedTitle.isEmpty) return;
+
+    // Build enriched token result with energy/time
+    final enrichedTokens = TokenParseResult(
+      title: cleanedTitle,
+      tagIds: tokens.tagIds,
+      newTagNames: tokens.newTagNames,
+      contextId: tokens.contextId,
+      newContextName: tokens.newContextName,
+      energyLevel: energyLevel,
+      estimatedMinutes: estimatedMinutes,
+    );
+
+    await widget.onAdd(cleanedTitle, enrichedTokens);
     _controller.clear();
     tokenState?.resetTokens();
 

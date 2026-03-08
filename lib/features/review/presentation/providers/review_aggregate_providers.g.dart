@@ -48,7 +48,7 @@ final class ReviewAggregatesProvider
   ReviewAggregates create() => ReviewAggregates();
 }
 
-String _$reviewAggregatesHash() => r'bbba46193bc9f41ce67ed124ff7be8457e7dddaa';
+String _$reviewAggregatesHash() => r'0c8bc0d777d47cde3ba0bcfd69c723ea2972c91b';
 
 /// Provides system-wide review health metrics.
 ///

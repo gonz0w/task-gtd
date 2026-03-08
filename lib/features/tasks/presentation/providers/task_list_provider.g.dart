@@ -77,7 +77,7 @@ final class TaskListProvider
   }
 }
 
-String _$taskListHash() => r'e1f8ea074458d81aefea4fef1e41b51baed191f9';
+String _$taskListHash() => r'eb4beb2269f5e23597e6419ae6b85e6ff7089485';
 
 /// Provides a reactive stream of tasks for a given [section].
 ///
@@ -232,7 +232,7 @@ final class TaskMutationsProvider
   TaskMutations create() => TaskMutations();
 }
 
-String _$taskMutationsHash() => r'07a99f7fb13c63ede698136f0e18b4db3d193791';
+String _$taskMutationsHash() => r'3b26ec08048586485553708ffbad5aa2aae8a87b';
 
 /// Notifier for task mutations (add, complete, delete).
 ///

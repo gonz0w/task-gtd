@@ -109,6 +109,16 @@ class ReviewDao extends DatabaseAccessor<TasksDatabase>
     );
   }
 
+  /// Gets all completed sessions ordered by completion date (newest first).
+  Future<List<ReviewSessionModel>> getAllCompletedSessions() {
+    final query = select(reviewSessions)
+      ..where((r) => r.completedAt.isNotNull())
+      ..orderBy([(r) => OrderingTerm.desc(r.completedAt)]);
+    return query.get().then(
+      (rows) => rows.map(_toModel).toList(),
+    );
+  }
+
   /// Gets a single session by ID (one-shot).
   Future<ReviewSessionModel?> getSession(String id) {
     final query = select(reviewSessions)

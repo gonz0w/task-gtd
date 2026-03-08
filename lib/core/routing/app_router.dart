@@ -9,6 +9,7 @@ import 'package:task_gtd/features/contexts/presentation/pages/context_management
 import 'package:task_gtd/features/engage/presentation/pages/context_view_page.dart';
 import 'package:task_gtd/features/engage/presentation/pages/next_actions_page.dart';
 import 'package:task_gtd/features/projects/presentation/pages/project_detail_page.dart';
+import 'package:task_gtd/features/review/presentation/pages/review_dashboard_page.dart';
 import 'package:task_gtd/features/review/presentation/pages/review_wizard_page.dart';
 import 'package:task_gtd/features/settings/presentation/pages/settings_page.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
@@ -57,10 +58,11 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 /// preserves its own navigation state independently.
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
-///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags, 9: Clarify, 10: Review,
-///   11: Projects, 12: Areas, 13: Settings
+///   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+///   5: Someday, 6: Waiting For, 7: Logbook,
+///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
+///   10: Clarify, 11: Dashboard,
+///   12: Projects, 13: Areas, 14: Settings
 @riverpod
 GoRouter appRouter(Ref ref) {
   return GoRouter(
@@ -86,7 +88,20 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 1: Today
+          // 1: Review Wizard
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/review',
+                pageBuilder: (context, state) => _fadeThroughOrNone(
+                  context: context,
+                  state: state,
+                  child: const ReviewWizardPage(),
+                ),
+              ),
+            ],
+          ),
+          // 2: Today
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -99,7 +114,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 2: Upcoming
+          // 3: Upcoming
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -112,7 +127,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 3: Next Actions (was Anytime)
+          // 4: Next Actions
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -125,7 +140,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 4: Someday
+          // 5: Someday
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -138,7 +153,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 5: Waiting For
+          // 6: Waiting For
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -151,7 +166,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 6: Logbook
+          // 7: Logbook
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -165,8 +180,8 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
 
-          // ── Management Pages ──────────────────────────────
-          // 7: Contexts
+          // ── Management Pages (hidden from sidebar) ────────
+          // 8: Contexts
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -193,7 +208,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 8: Tags
+          // 9: Tags
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -208,7 +223,7 @@ GoRouter appRouter(Ref ref) {
           ),
 
           // ── Clarify Page ────────────────────────────────────
-          // 9: Clarify/Triage (inbox processing)
+          // 10: Clarify/Triage (inbox processing)
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -222,24 +237,24 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
 
-          // ── Review Page ──────────────────────────────────────
-          // 10: Review Wizard
+          // ── Dashboard Page ──────────────────────────────────
+          // 11: Dashboard
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/review',
+                path: '/dashboard',
                 pageBuilder: (context, state) => _fadeThroughOrNone(
                   context: context,
                   state: state,
-                  child: const ReviewWizardPage(),
+                  child: const ReviewDashboardPage(),
                 ),
               ),
             ],
           ),
 
           // ── Dynamic Project Routes ────────────────────────
-          // 11+: Individual projects (dynamic, one branch per project)
-          // Sidebar navigates via goBranch for static items (0-10),
+          // 12: Projects
+          // Sidebar navigates via goBranch for static items (0-11),
           // and context.go('/projects/:id') for dynamic projects.
           StatefulShellBranch(
             routes: [
@@ -267,7 +282,7 @@ GoRouter appRouter(Ref ref) {
               ),
             ],
           ),
-          // 12: Areas overview
+          // 13: Areas
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -295,7 +310,7 @@ GoRouter appRouter(Ref ref) {
             ],
           ),
 
-          // 13: Settings
+          // 14: Settings
           StatefulShellBranch(
             routes: [
               GoRoute(

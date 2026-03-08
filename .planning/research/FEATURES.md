@@ -1,242 +1,348 @@
-# Feature Research
+# Feature Landscape: v1.2 Daily Driver
 
-**Domain:** GTD Weekly Review + Visual Polish
-**Researched:** 2026-03-07
-**Confidence:** HIGH (weekly review patterns well-documented), MEDIUM (visual polish — subjective/design-dependent)
+**Domain:** GTD desktop task manager — energy levels, time estimates, habit tracking, focus mode, comprehensive settings, UX polish
+**Researched:** 2026-03-08
+**Existing codebase context:** Flutter desktop app with Drift/CRDT database, Riverpod state, freezed models, warm amber theme
 
-<features_compact>
-**Table stakes (must have):**
-- Guided weekly review wizard — step-by-step flow through GTD's Reflect stage (inbox zero → review next actions → review projects → review waiting for → review someday/maybe)
-- Review progress indicator — shows which steps completed, how many remain
-- Dashboard/overview mode — non-wizard view showing system health at a glance (stale projects count, inbox count, orphaned tasks)
-- Page transitions — smooth animated navigation between views (fade/slide, not jarring cuts)
-- Task completion animation — satisfying visual feedback when checking off tasks (the "most important micro-interaction")
-- Consistent spacing/typography — unified padding, margins, font scale across all views
+---
 
-**Differentiators:**
-- Review streak tracking — "12 consecutive reviews" gamification that encourages the habit
-- Customizable review checklist — user adds personal steps to standard GTD review flow (FacileThings-inspired)
-- Warm component styling — rounded corners, subtle shadows, organic colors, Wunderlist-inspired approachability vs Material sterility
-- Staggered list animations — items animate in sequentially when switching views (Things 3-inspired delight)
-- Completion celebration effects — confetti/particle burst for clearing inbox to zero or finishing review (Not Boring-inspired)
+## Table Stakes
 
-**Defer (v2+):** AI review assistant, calendar integration in review, energy-level tagging, review analytics/trends, sound design, haptic feedback (desktop-irrelevant), natural project planning wizard
+Features users expect when an app claims to have these capabilities. Missing = feature feels half-baked.
 
-**Key dependencies:** Weekly review depends on existing Inbox, Projects, Next Actions, Waiting For, Someday/Maybe views (all built). Visual polish is cross-cutting — touches every existing view.
-</features_compact>
+### Energy Levels
 
-## Feature Landscape
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Three-level energy model (High/Medium/Low) | David Allen's GTD explicitly recommends matching tasks to energy. Industry standard is 3 levels (Todoist labels, OmniFocus tags, Amazing Marvin). More than 3 creates decision fatigue. | Low | Tasks table (new column) | Store as enum string: `high`, `medium`, `low`, `null`. Null = unset (don't force classification). |
+| Energy filter in context views | Core GTD principle: "When you're tired, filter to low-energy tasks." Filtering is the whole point of tracking energy. Without it, the metadata is dead weight. | Medium | Energy column + ContextViewPage + engage providers | Add energy chip filter row at top of context views (alongside existing Eisenhower sort). |
+| Energy indicator on task row | Users need to see energy level at a glance without opening detail panel. Todoist and Things 3 show label/tag badges inline. | Low | TaskRow widget | Small icon or colored dot in trailing section. Keep subtle — don't compete with Eisenhower icon. |
+| Energy picker in task detail panel | Must be editable from the detail panel alongside due date, priority, etc. | Low | TaskDetailPanel | Segmented button or chip selector: High ⚡ / Medium 🔸 / Low 🔹 / None |
+| Energy field in clarify/organize flow | When organizing a task, energy level should be settable. Not required (can be null), but available. | Low | Clarify flow | Optional field in the organize step, not blocking. |
 
-### Table Stakes — Weekly Review
+### Time Estimates
 
-Features users expect from a GTD Reflect implementation. OmniFocus is the gold standard; FacileThings is the most guided.
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Duration estimate on tasks | Every major GTD app supports this (OmniFocus, Things 3, Todoist, Amazing Marvin). Essential for focus mode and planning. | Low | Tasks table (new column) | Store as integer minutes. Null = unestimated. Display as human-readable ("15m", "1h", "2h 30m"). |
+| Time estimate display on task row | Users scan lists to find tasks that fit available time. Must be visible without opening detail. | Low | TaskRow widget | Small text badge in trailing area: "15m", "1h". |
+| Time estimate picker in detail panel | Standard duration input. Quick presets + custom entry. | Low | TaskDetailPanel | Preset chips (5m, 15m, 30m, 1h, 2h) + custom input. Not a full time picker — just minutes. |
+| Filter by available time | "I have 30 minutes, show me tasks ≤ 30 min." GTD explicitly recommends this filter. | Medium | Engage providers, context view | Dropdown or slider: "Show tasks up to: 15m / 30m / 1h / 2h / Any". Filters on `estimatedMinutes <= threshold`. |
+| Time estimate in task creation | Should be settable during inline add and task creation form. | Low | InlineAddTask, TaskCreationForm | Optional field, not required. |
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| **Guided review wizard** | David Allen calls weekly review "the critical success factor." GTD users who stop reviewing stop using GTD. A step-by-step wizard lowers the activation energy. FacileThings has a 10-step guided flow. OmniFocus has a dedicated Review perspective. | High | 5-8 sequential steps. Each step surfaces the relevant list (inbox, next actions, projects, waiting for, someday/maybe) with review-specific actions. FacileThings is the most guided (10 steps with keyboard shortcuts). Our 5-step matches Allen's canonical structure. |
-| **Inbox zero check** | Step 1 of every GTD review. If inbox isn't empty, system isn't trusted. All GTD apps surface this. | Low | Show inbox count, link to clarify view. Gate: "Inbox must be at zero to mark this step complete" or allow skip with warning. |
-| **Next Actions review** | Step 2. Mark completed items, remove stale ones, ensure actions are concrete. | Medium | Surface Next Actions list with batch-action capabilities (complete, defer, reassign to waiting-for). Highlight items not touched in >2 weeks. |
-| **Projects review** | Step 3. OmniFocus's signature feature — per-project review with "Mark Reviewed" button. Every active project must have at least one next action. | High | OmniFocus shows one project at a time with Previous/Next navigation. Each project has "Review every" interval (default: weekly). "Mark Reviewed" advances to next project and stamps review date. Our version should show project health: has next action? stalled? recently active? |
-| **Waiting For review** | Step 4. Check delegated items, send follow-ups. Without this, delegated work falls through cracks. | Low | Surface Waiting For list. Highlight items older than 1 week. Allow quick-capture of follow-up actions. |
-| **Someday/Maybe review** | Step 5. Promote items whose time has come, delete dead dreams. Without review, this list becomes a guilt graveyard. | Low | Surface Someday/Maybe list. Allow quick promote-to-project or delete. Consider filtering out "cold storage" items (books to read, etc.) per FacileThings pattern. |
-| **Review progress indicator** | Users need to know where they are in the flow. Wizard without progress feels endless. | Low | Step indicator bar (1/5, 2/5, etc.) or progress dots. Show estimated time remaining. |
-| **Mark step complete** | Each review step needs explicit completion. OmniFocus has "Mark Reviewed" per project. FacileThings uses page-down navigation. | Low | Button or keyboard shortcut to advance to next step. Allow skipping with visual indicator of skipped steps. |
-| **Review scheduling** | Users need reminders. OmniFocus auto-schedules project reviews. Todoist offers a recurring "Weekly Review" task template. | Low | Create a recurring task or show badge when review is due. Configurable day/time (default: Friday afternoon per Allen's recommendation). |
-| **Dashboard overview mode** | Not everyone wants a wizard every time. Power users want a single-screen health check. OmniFocus Review perspective doubles as a dashboard showing all projects due for review. | Medium | Single view showing: inbox count, stale projects (no next action), overdue items, waiting-for items older than threshold, review streak. Like a "system health" dashboard. |
+### Habit Tracking
 
-### Table Stakes — Visual Polish
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Habits as a distinct concept (not just recurring tasks) | Users need to differentiate "take medication daily" (habit) from "submit report weekly" (recurring task). Habits have completion-based semantics (did you do it today?), not due-date semantics. | Medium | New domain model or flag on tasks | Habit = recurring task with `isHabit: true`. Gets special tracking/display. Uses existing RRULE engine for scheduling. |
+| Streak tracking (current + best) | Duolingo, Streaks app, Habitica — streaks are the core motivation mechanic. Not having them makes habit tracking feel like a checkbox list. | Medium | New habits table or habit_completions table | Track completions per day. Calculate current streak (consecutive days completed) and best streak (longest ever). |
+| Streak display per habit | Visual indicator of current streak count. | Low | Habit list UI | "🔥 14 days" next to habit name. Simple counter. |
+| Habit completion for today | One-tap "done for today" that doesn't delete or reschedule — just marks today as complete. | Medium | Habit completion logic | Different from task completion. Task completion = done forever. Habit completion = done today, resets tomorrow. |
+| Habit list view | Dedicated view or section showing all habits with today's status. | Medium | New page or section in engage | Grid or list: habit name, today's status (done/not done), current streak. |
+| Grace periods / streak forgiveness | Research is clear: brittle streaks (1 miss = reset) cause abandonment. Users expect some forgiveness. Smashing Magazine (2026), Mind the Product, and behavioral science research all recommend this. | Medium | Streak calculation logic | Allow 1 missed day without breaking streak. Show "streak saved" indicator. Can be a setting (0, 1, or 2 grace days). |
 
-Features that make a desktop task app feel finished and professional. Things 3 is the benchmark for polish.
+### Focus Mode (Time-boxed)
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| **Page transitions** | Jarring cuts between views feel unfinished. Every polished app (Things 3, Superlist) has smooth view-to-view transitions. Users expect this in 2026. | Medium | Flutter's `Hero` widgets for shared elements, `PageRouteBuilder` for custom transitions. Shared Z-axis for drill-down, fade-through for lateral navigation. 200-350ms duration, `Curves.easeOutCubic`. |
-| **Task completion animation** | The single most important micro-interaction in a task app. Not Boring won Apple Design Award for their checkbox alone. Wunderlist had a satisfying "ding" + strikethrough. Things 3 has a subtle check-and-fade. | Medium | Checkbox fill animation (scale from center, 150ms), strikethrough text sweep (left-to-right, 200ms), row fade-and-collapse (300ms with delay). Sound optional but impactful. Desktop doesn't have haptics, so visual weight carries all the "feel." |
-| **List item animations** | Items appearing/disappearing without animation feels like a database dump. AnimatedList/AnimatedSwitcher are expected. | Medium | Use Flutter's `AnimatedList` for insert/remove. Stagger timing for batch operations. Slide + fade for insertions, scale + fade for deletions. |
-| **Consistent spacing** | Inconsistent margins/padding is the #1 tell of an unpolished app. Material's 8px grid is standard but must be applied rigorously. | Low | Define spacing scale (4, 8, 12, 16, 24, 32, 48). Apply consistently across all views. Audit every view for spacing consistency. |
-| **Consistent typography** | Font size jumps, weight inconsistencies, and poor hierarchy make apps feel amateur. | Low | Define type scale (caption, body, subtitle, title, headline). Maximum 3-4 weights. Consistent line heights. |
-| **Smooth scrolling** | Scroll physics should feel native. Flutter desktop scroll can feel "off" without tuning. | Low | Use `BouncingScrollPhysics` on macOS, `ClampingScrollPhysics` on Linux. Consider `ScrollController` for scroll position persistence between view switches. |
-| **Loading states** | Empty views without explanation feel broken. Skeleton screens or empty states with illustration are expected. | Low | Empty state illustrations per view ("No tasks in inbox — you're all caught up!"). Skeleton screens for initial data load. |
-| **Focus indicators** | Desktop apps need keyboard-navigable focus rings. Accessibility and power-user requirement. | Low | Visible focus rings on all interactive elements. Custom focus styling that matches warm aesthetic. |
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Duration picker to start a focus session | User says "I have 45 minutes." App shows matching tasks. Pomodoro (25min), Flowmodoro (custom), and timeboxing apps all start with duration selection. | Low | New focus mode feature | Preset buttons (15m, 25m, 45m, 1h, 2h) + custom. |
+| Task suggestions based on time + energy | "You have 45 minutes and medium energy" → show tasks that fit. This is the core value proposition. Without filtering, focus mode is just a timer. | High | Energy levels + time estimates + engage providers | Query: `estimatedMinutes <= remainingMinutes AND (energyLevel == null OR energyLevel <= currentEnergy)`. Sort by Eisenhower priority. |
+| Countdown timer | Visual countdown of remaining time in the session. Every focus/pomodoro app has this. | Medium | Timer logic + UI | Large countdown display. Pause/resume. Optional tick sound or visual pulse. Notification when time expires. |
+| Session completion summary | "You completed 3 tasks in 45 minutes." Provides closure and accomplishment feedback. | Low | Session tracking | Simple dialog/card at timer end. No persistent history needed for table stakes. |
+| Single-task focus view | Once a task is selected, show it prominently with the timer. Remove distracting list UI. | Medium | Focus mode UI | Focused view: task title, notes preview, subtask checklist, timer. "Done" and "Skip" buttons. |
 
-### Table Stakes — Component Warmth
+### Comprehensive Settings
 
-Features that make a task app feel warm and approachable rather than sterile. Wunderlist and Things 3 are the benchmarks.
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Categorized settings with sidebar navigation | Current settings page is a flat list with 3 sections. As settings grow (sync, defaults, habits, focus), need category sidebar like Zed, Firefox, VS Code. | Medium | Settings page rewrite | Left sidebar: Appearance, Workflow, Sync, About. Right content area per category. |
+| Sync enable/disable toggle | Deferred from v1.0 Phase 4. Users need to turn sync on/off without editing config files. | Medium | Sync orchestrator, settings repository | Toggle + directory picker. Show sync status (last sync time, path). |
+| Default energy level setting | "My default for new tasks is Low" — avoids having to set energy on every task. | Low | Settings model | Dropdown: None / Low / Medium / High. |
+| Default time estimate setting | "My default estimate is 30 minutes." | Low | Settings model | Dropdown or input: None / 15m / 30m / 1h / custom. |
+| Habit grace days setting | How many missed days before streak resets. | Low | Settings model | Dropdown: 0, 1, 2 days. Default: 1. |
+| Focus mode defaults | Default duration, whether to auto-filter by energy. | Low | Settings model | Duration preset + toggle for energy-aware filtering. |
+| Review day preference | Already exists. Keep in new settings layout. | Low | Already built | Move to "Workflow" category. |
+| Theme and density | Already exists. Keep in new settings layout. | Low | Already built | Move to "Appearance" category. |
+| Notification/reminder settings | Already exists. Keep in new settings layout. | Low | Already built | Move to "Workflow" or "Notifications" category. |
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| **Rounded corners (generous)** | Material default 4px feels sharp and clinical. Wunderlist used 8-12px. Things 3 uses generous rounding on cards and inputs. Apple's "Liquid Glass" in OS 26 pushed this even further. | Low | Cards: 12-16px radius. Buttons: 8-12px. Input fields: 8px. Dialogs: 16-20px. Consistent radius scale across all components. |
-| **Subtle shadows / elevation** | Flat Material feels like a spreadsheet. Wunderlist had soft, warm shadows that gave depth without heaviness. | Low | Use low-opacity, large-blur shadows (`BoxShadow(color: Colors.black12, blurRadius: 16, offset: Offset(0, 4))`). Layer 2-3 shadows for more realistic depth. Avoid Material's harsh elevation system. |
-| **Warm color palette** | Pure whites (#FFFFFF) and pure blacks (#000000) feel cold. Wunderlist used warm grays and soft backgrounds. Things 3 uses off-white. | Low | Background: warm off-white (e.g., #FAFAF8 or #F5F5F0). Surface: slightly warmer. Avoid pure grays — tint toward warm (slight yellow/orange bias). Dark mode: warm dark grays, not pure black. |
-| **Custom button styling** | Default Material buttons (ElevatedButton, TextButton) feel generic. Wunderlist had distinctive, friendly buttons. | Low | Rounded, slightly larger than Material default. Subtle gradient or soft shadow on primary buttons. Hover states with color shift rather than Material ripple. |
-| **Input field styling** | Material outlined inputs look like forms, not like a creative tool. Things 3's inline editing feels natural. | Low | Borderless or subtly bordered. Background-fill style rather than outlined. Smooth transition on focus (expand, darken background slightly). |
-| **Card / list item styling** | Default ListTile is functional but cold. Wunderlist's task rows had generous padding, warm backgrounds, and clear hierarchy. | Low | More vertical padding than Material default (12-16px vs 8px). Subtle hover background. Clear visual hierarchy: title > due date > tags. |
+### UX Polish
 
-### Differentiators
+| Feature | Why Expected | Complexity | Dependencies | Notes |
+|---------|-------------|------------|--------------|-------|
+| Inline task title editing | Double-click or Enter on a task row to edit title in-place without opening detail panel. Standard in Todoist, Things 3, TickTick. | Medium | TaskRow widget modification | Replace Text widget with TextField on activation. Save on blur/Enter. Escape to cancel. |
+| Expanded right-click context menu | Current menu has: Edit, Move to, Delete. Users expect: Complete, Set Priority, Set Energy, Set Due Date, Duplicate, and Move to. | Medium | TaskRow context menu | Add missing actions. Group logically with dividers. |
+| Batch/multi-select operations | Select multiple tasks (Shift+click range, Cmd/Ctrl+click individual). Apply actions to all. Standard in Akiflow, Amazing Marvin, OmniFocus. | High | Task list widget, new selection state | Selection bar appears at top with action buttons: Complete, Set Priority, Set Energy, Move to, Delete. Keyboard: Cmd/Ctrl+A for select all. |
+| Keyboard shortcut discoverability | Shortcuts exist but users can't discover them. Need a shortcuts reference. | Low | New overlay/dialog | "?" key opens shortcuts cheat sheet overlay. Standard pattern. |
 
-Features that would set TaskGTD apart. Not expected, but valued by GTD practitioners.
+---
 
-| Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| **Review streak tracking** | "Don't break the chain" motivation. GTD's #1 failure mode is stopping reviews. Showing "12 consecutive weekly reviews" creates positive pressure. No competitor does this well. | Low | Track last_reviewed timestamps. Calculate streak. Display prominently on dashboard. Show streak break risk ("Review due in 2 days"). Super Productivity blog explicitly recommends this. |
-| **Customizable review checklist** | FacileThings lets users add personal notes/steps to each review stage ("check company Slack," "review OKRs"). Makes the review personal and comprehensive. No other GTD app does this. | Medium | Per-step customizable checklist items. User adds their own items to standard GTD steps. Persisted per-user. Shown before each standard step. |
-| **Review-time quick capture** | During review, thoughts arise. FacileThings has Ctrl+1 to capture during any review step. OmniFocus lets you edit during review. Capture without leaving the review flow is essential. | Low | Quick capture overlay/modal during review. Items go to inbox for later clarification (don't interrupt review flow with full clarify). Keyboard shortcut (Ctrl+N or similar). |
-| **Project health indicators** | OmniFocus shows individual project review status but not aggregate health. A dashboard showing "3 projects have no next action, 2 projects stalled >2 weeks" surfaces problems before they become crises. | Medium | Compute per-project health: has next action? Last action completed? Age of oldest action? Show traffic-light indicators (green/yellow/red) on dashboard and in project list. |
-| **Staggered list animations** | Things 3's lists feel alive — items don't just appear, they cascade in with slight delays. This "stagger" effect creates a sense of craft and intentionality. | Medium | Flutter `AnimationController` with `Interval` offsets per item. 50ms stagger between items. Slide-in from right + fade. Only on view transitions, not on every rebuild. Performance-critical: use `RepaintBoundary` and `AnimatedBuilder`. |
-| **Completion celebration** | Not Boring's checkbox won an Apple Design Award. A small burst/confetti when clearing inbox to zero or completing a review creates positive reinforcement. | Medium | Lightweight particle effect or Lottie animation. Triggered on specific milestones: inbox zero, review complete, all projects have next actions. Subtle — not Candy Crush, more like Things 3's gentle satisfaction. |
-| **Weekly review summary** | After completing review, show what changed: "You processed 12 inbox items, marked 3 projects complete, promoted 2 someday items." Creates a sense of accomplishment. | Low | Track actions taken during review session. Display summary screen at end. Optional: persist summaries for trend viewing (defer detailed trends to v2+). |
-| **Keyboard-driven review flow** | FacileThings uses PgDown/PgUp to navigate review steps. Power users want to fly through review without touching mouse. Desktop advantage over mobile apps. | Low | Arrow keys or PgUp/PgDown between steps. Enter to mark step complete. Tab to cycle through items within a step. Keyboard shortcut reference card in review view. |
+## Differentiators
 
-### Anti-Features
+Features that set the app apart from competitors. Not universally expected, but valued.
 
-Features that seem logical but should be avoided. Either out of scope, counterproductive, or better deferred.
+| Feature | Value Proposition | Complexity | Dependencies | Notes |
+|---------|------------------|------------|--------------|-------|
+| **GTD-native energy × time × context filtering** | No major GTD app combines all three GTD filters (context, energy, time available) in a single view. OmniFocus has contexts, Todoist has labels, but none provide a unified "What can I do right now?" filter bar. This is the app's existing context+Eisenhower innovation extended. | Medium | Energy levels, time estimates, context views | Combined filter bar: Context (sidebar) → Energy (chips) → Time (dropdown) → Sorted by Eisenhower. This is GTD done right. |
+| **Focus mode with GTD-aware task surfacing** | Most focus apps are standalone timers. Most task apps don't have focus mode. Combining them with GTD context/energy/time filtering means the app picks the right task for right now. Unique value: "Start focus, tell me your energy — here's what to work on." | High | Focus mode + energy + time + context integration | Key differentiator vs Pomodoro apps (which don't know your tasks) and task apps (which don't have timers). |
+| **Habit streaks with compassionate design** | Most habit trackers use punitive streak mechanics (1 miss = reset). Grace periods + "streak saved" feedback is behavioral-science-backed (BJ Fogg's Tiny Habits, Smashing Magazine 2026 research). Aligns with GTD's stress-free philosophy. | Low | Grace period logic | "You missed yesterday but your streak is safe" message. Warm, forgiving, aligned with app's friendly aesthetic. |
+| **Inline Eisenhower cycling** | Already built — one-tap quadrant cycling on task row is uncommon. Most apps require opening a detail view to change priority. Keep and extend. | — | Already built | Already a differentiator. |
+| **Focus session history with energy correlation** | Track which energy levels correlate with task completion speed. "You're most productive on high-energy mornings." | High | Session tracking, analytics | v1.3 candidate. Too complex for v1.2 MVP but worth noting. |
+| **Smart task suggestions in focus mode** | Beyond filtering, actively recommend: "Based on your energy and time, try this task next." Sort by Eisenhower priority within matching tasks. | Medium | Focus mode filtering | Natural extension of the filter — just present the top result prominently. |
+| **Visual streak heatmap** | GitHub-style contribution grid for habits. Shows patterns over weeks/months. | Medium | Habit completion history | Grid of colored squares. More motivating than a number. Could be in habit detail or review dashboard. |
 
-| Feature | Why Requested | Why Problematic | Alternative |
-|---------|---------------|-----------------|-------------|
-| **AI review assistant** | "AI could suggest what to defer/promote/delete." Sounds powerful. | Out of scope (v2.0 per PROJECT.md). AI features are load-bearing and deserve their own milestone. Bolting AI onto review before the base review UX is solid will create confusion about what's AI-suggested vs user-controlled. | Build manual review first. AI assistant in v2.0 can layer on top of the same wizard steps. |
-| **Calendar integration in review** | David Allen's full 11-step review includes "review past calendar" and "review upcoming calendar." FacileThings includes this. | No calendar integration in v1.x. Adding calendar just for review creates a partial feature that's hard to maintain. Desktop calendar integration (iCal, Google) is a significant scope expansion. | Include a manual step "Review your calendar" with a prompt to check their external calendar app. Don't try to embed calendar data. |
-| **Review analytics / trends** | "Show me how my system health changed over time." Interesting for power users. | Significant UI/data work for a feature used monthly at best. Trends need several months of data to be meaningful — users won't see value immediately. | Track review completion data from v1.1 (timestamps, actions taken). Build analytics UI in a future milestone when data has accumulated. |
-| **Gamification beyond streaks** | Points, badges, levels, leaderboards. | GTD is serious methodology. Over-gamification undermines trust. Wunderlist avoided gamification entirely. Things 3 avoids it. The streak is enough. | Streak tracking only. Subtle celebration on milestones (10 reviews, 25 reviews). No points/badges/levels. |
-| **Sound effects on desktop** | Not Boring's checkbox sound is iconic. Wunderlist had a completion "ding." | Desktop sound is culturally fraught — most desktop users work in shared spaces or wear headphones. Sound on desktop apps is controversial and often immediately disabled. Linux audio stack is also unreliable across distros. | Skip sound for v1.1. Focus on visual feedback which is universally reliable. Sound could be an opt-in setting in a future polish pass. |
-| **Per-project review intervals** | OmniFocus lets you set "review every 2 weeks" per project. Powerful but complex. | Adds complexity to project inspector, review scheduling logic, and review queue management. Most GTD users review everything weekly anyway. | All projects reviewed on the same weekly cadence. Single configurable "review day." Per-project intervals can be added later if users request it. |
-| **Horizontal timeline / Gantt view** | Some project review approaches show project timelines. | Out of scope (list-only UI per PROJECT.md). Gantt/timeline is a fundamentally different view paradigm. | Project health indicators (has next action, stalled duration) give similar at-a-glance status without a new view type. |
-| **Habit tracking** | TickTick has habit tracking. Weekly review could track "habits." | Out of scope. Habit tracking is a separate product category. GTD reviews are about system maintenance, not behavior tracking. | Recurring tasks already serve the "regular activity" use case. |
+---
+
+## Anti-Features
+
+Features to explicitly NOT build. Adding these would harm the product.
+
+| Anti-Feature | Why Avoid | What to Do Instead |
+|--------------|-----------|-------------------|
+| **Gamification beyond streaks** | Points, levels, badges, XP — these create anxiety and external motivation that conflicts with GTD's intrinsic "stress-free productivity" philosophy. Habitica is the poster child for gamification overload. | Keep streaks as the sole gamification element. Streaks are behavioral reinforcement, not a game. No leaderboards, no points. |
+| **Pomodoro-locked intervals** | Forcing 25-minute intervals is restrictive. Many tasks don't fit 25 minutes. Pomodoro is one technique, not the only one. | Offer flexible duration (any length). Users can self-impose 25-min if they want, but the app shouldn't enforce it. |
+| **Ambient sounds / white noise** | Feature creep. Desktop users have Spotify, system audio, etc. Building an audio player is wasted effort. | Out of scope. Users manage their own audio environment. |
+| **App/website blocking** | Requires OS-level permissions, platform-specific native code, maintenance burden. Separate apps (Cold Turkey, Freedom) do this better. | Out of scope. Focus mode is about task surfacing, not distraction blocking. |
+| **Social features / shared habits** | This is a personal productivity tool. Social accountability adds complexity, privacy concerns, and server requirements (violates local-first constraint). | Keep everything local. No sharing, no accounts, no social pressure. |
+| **Overly granular time estimates** | Allowing minute-level precision (37 minutes) creates false precision. Tasks take as long as they take. | Use rounded presets: 5m, 15m, 30m, 45m, 1h, 1.5h, 2h, 3h, 4h+. Custom input rounds to nearest 5 minutes. |
+| **Energy as 5+ levels or custom labels** | More granularity = more decisions per task = slower organizing. Three levels (High/Medium/Low) map to GTD's natural rhythms. | Stick with 3 levels. If users want finer grain, they can use tags (already exists). |
+| **Habit categories / habit groups** | Over-structuring habits. Users typically track 3-7 habits. Categories add management overhead without value. | Flat habit list. Sort by name or custom order. No categories needed at this scale. |
+| **AI-powered focus recommendations** | Tempting but deferred to v2.0 per PROJECT.md. Don't build AI features in v1.2 even if the focus mode architecture could support it. | Simple algorithmic sorting (Eisenhower priority within energy/time filters). AI layer adds on top later. |
+| **Detailed time tracking / timesheets** | Focus mode tracks session duration, not per-task time. Detailed time tracking is a different product category (Toggl, Clockify). | Track session starts/completions for basic analytics. Don't build timesheet features. |
+
+---
 
 ## Feature Dependencies
 
 ```
-Weekly Review Wizard
-├── Step 1: Empty Inbox → depends on: Inbox view, Clarify flow (BUILT)
-├── Step 2: Review Next Actions → depends on: Next Actions view (BUILT)
-├── Step 3: Review Projects → depends on: Projects view (BUILT)
-│   └── Project health indicators → depends on: task-project relationships (BUILT)
-├── Step 4: Review Waiting For → depends on: Waiting For view (BUILT)
-├── Step 5: Review Someday/Maybe → depends on: Someday/Maybe view (BUILT)
-├── Review quick capture → depends on: Quick capture (BUILT)
-├── Review streak tracking → depends on: review completion data (NEW)
-├── Review summary → depends on: review session tracking (NEW)
-└── Dashboard overview → depends on: all list views + computed health data
+Energy Levels (column) ─────────┐
+                                ├──→ Energy Filter in Context Views
+                                ├──→ Focus Mode Task Suggestions
+                                └──→ Energy Indicator on Task Row
 
-Visual Polish (cross-cutting)
-├── Page transitions → depends on: navigation system (BUILT, needs wrapper)
-├── Task completion animation → depends on: task completion handler (BUILT)
-├── List animations → depends on: list views (BUILT, needs AnimatedList migration)
-├── Staggered animations → depends on: list animations
-├── Completion celebrations → depends on: task completion + inbox zero detection
-├── Component warmth → depends on: theme system (BUILT, needs customization)
-│   ├── Rounded corners → theme modification
-│   ├── Shadow system → theme modification
-│   ├── Color palette warmth → theme modification
-│   ├── Button restyling → theme modification
-│   └── Input restyling → theme modification
-└── Spacing consistency → depends on: spacing constants (needs audit + enforcement)
+Time Estimates (column) ────────┐
+                                ├──→ Time Filter in Context Views
+                                ├──→ Focus Mode Task Suggestions
+                                └──→ Time Estimate Display on Task Row
+
+Tasks Table Migration ──────────┤
+  (adds energy_level,           │
+   estimated_minutes columns)   │
+                                ├──→ All energy/time features above
+                                └──→ Task Model + DAO updates
+
+Existing Recurring Tasks ───────┐
+  (RRULE engine)                │
+                                └──→ Habits (isHabit flag + completion tracking)
+
+Habit Completions Table ────────┐
+  (new table)                   │
+                                ├──→ Streak Calculation
+                                ├──→ Habit List View
+                                └──→ Grace Period Logic
+
+Streak Calculation ─────────────┤
+                                ├──→ Streak Display
+                                └──→ Review Dashboard Integration
+
+Energy Filter + Time Filter ────┤
+                                └──→ Focus Mode (requires both for smart suggestions)
+
+Focus Mode Timer ───────────────┤
+                                ├──→ Session Summary
+                                └──→ Focus Session History (v1.3 candidate)
+
+Settings Page Rewrite ──────────┤
+  (categorized layout)          │
+                                ├──→ Sync Toggle UI
+                                ├──→ Default Energy/Time Settings
+                                ├──→ Habit Grace Days Setting
+                                └──→ Focus Mode Defaults
+
+Inline Editing ─────────────────┤ (independent)
+Batch Operations ───────────────┤ (independent, but pairs well with inline editing)
+Right-Click Menu Expansion ─────┤ (independent)
+Keyboard Shortcuts Overlay ─────┤ (independent)
 ```
 
-## Competitor Feature Analysis
-
-### Weekly Review Implementations
-
-| Feature | OmniFocus 4 | Things 3 | Todoist | FacileThings | Nirvana | Our Approach |
-|---------|-------------|----------|--------|-------------|---------|--------------|
-| **Built-in review** | Yes — dedicated Review perspective. The gold standard. | No built-in review. Users create a recurring task with a checklist. | No built-in review. Offers a "Weekly Review" project template with checklist tasks. | Yes — 10-step guided wizard. Most structured implementation. | Yes — "Focus" feature for review-like filtering. "Reviewing Your Lists" section in GTD guide. | Guided wizard (FacileThings-inspired) + dashboard (OmniFocus-inspired). Best of both worlds. |
-| **Per-project review** | Yes — each project has "Review every" interval and "Next review date." Shows one project at a time. "Mark Reviewed" button. Sidebar lists all projects due for review. | No — projects don't have review metadata. | No — no review metadata. | Yes — projects reviewed as a step in the wizard flow. | Partial — Focus feature can surface projects needing attention. | Yes — project review step shows one project at a time with health indicators. Weekly cadence (no per-project intervals in v1.1). |
-| **Review scheduling** | Automatic — projects accumulate review dates based on intervals. Review perspective shows what's due. | Manual — user creates recurring task. | Manual — recurring task in template. | Automatic — weekly review appears in Engage view when due. | Manual. | Automatic — configurable review day. Badge/notification when due. |
-| **Progress tracking** | Shows "X projects to review" count. | N/A | N/A | Step indicator (Step 3 of 10). | N/A | Step progress bar (Step 2 of 5) with estimated time. |
-| **Review during review** | Full editing — can add/edit/delete actions during project review. | N/A | N/A | Quick capture (Ctrl+1) during any step. Can't do full editing in-flow. | N/A | Quick capture during review. Full editing available but "stay in flow" encouraged. |
-| **Post-review summary** | No explicit summary. | N/A | N/A | No summary. | N/A | **Differentiator** — show summary of actions taken during review. |
-
-### Visual Polish Implementations
-
-| Feature | Things 3 | Wunderlist | Superlist | Material Default | Our Approach |
-|---------|----------|-----------|-----------|-----------------|--------------|
-| **Page transitions** | Smooth slide transitions. Feels like native iOS/macOS. Very subtle — you barely notice them but you'd notice their absence. | Subtle cross-fade between views. | Path-based line animations between views (unique signature effect). | Harsh cuts or basic fade. | Shared Z-axis for drill-down (list → detail), fade-through for lateral (sidebar navigation). 250-300ms. |
-| **Completion animation** | Subtle — checkbox fills, slight delay, task fades. No fireworks. Elegant restraint. | Satisfying "ding" + check mark + strikethrough. The sound was iconic. | Quick checkmark with line-through. Clean. | Instant state change. No animation. | Checkbox scale-fill (150ms) + text strikethrough sweep (200ms) + row fade-collapse (300ms). No sound in v1.1. |
-| **List feel** | Generous spacing, clean typography, warm white background. Items feel like they have room to breathe. | Warm colors, generous padding, linen-texture backgrounds (early versions). Items felt crafted. | Modern, clean, generous whitespace. Playful micro-interactions on hover. | Dense, functional, clinical. | Generous padding (12-16px vertical per item). Warm off-white backgrounds. Subtle hover state. Clear hierarchy. |
-| **Visual warmth** | Off-white backgrounds. Blue accent color. Rounded elements. Everything feels considered. Won multiple Apple Design Awards. | Warm grays, soft shadows, nature-inspired backgrounds. Felt like a physical notebook. | Clean white with colorful accents. Playful but modern. | Pure white/black. Gray. Functional. | Warm off-white (#FAFAF8). Warm gray text (#333 not #000). Soft shadows. Rounded corners (12px cards). |
-| **Empty states** | Helpful messages with clean design. | Illustrated empty states — friendly and encouraging. | Illustrated empty states with character. | Generic "No items" text. | Illustrated or icon-based empty states with encouraging copy ("All clear! Time for focused work."). |
-| **Hover effects** | Subtle background change on macOS. | Background highlight. | Playful — elements respond dynamically. | Material ripple (can feel clinical on desktop). | Subtle background warmth shift on hover. No Material ripple — use color transition instead. |
-
-### What Made Wunderlist Feel Warm (Design Principles to Adopt)
-
-Based on research into Wunderlist's design philosophy (Vishnu Dileesh analysis, Christian Reber interviews, Superlist successor patterns):
-
-1. **Approachability over power** — Wunderlist never showed you everything at once. Progressive disclosure. Simple by default, powerful when needed.
-2. **Organic materials** — Early versions used textures (linen, paper). Later versions dropped textures but kept the warmth through color temperature and spacing.
-3. **Sound as reward** — The completion sound was a tiny moment of celebration. It made checking off a task feel meaningful.
-4. **Generous whitespace** — Tasks weren't crammed. Each item had room to breathe. This communicated "you have time, you're in control."
-5. **Personal backgrounds** — Users could customize backgrounds. Made the app feel like "theirs" rather than a corporate tool.
-6. **Human copy** — Error messages, empty states, and prompts were written in a conversational tone.
-
-### What Makes Things 3 Feel Premium (Design Principles to Adopt)
-
-Based on MacStories review, Wired review, Cultured Code blog:
-
-1. **Restraint** — Things 3 never uses animation for animation's sake. Every motion has a purpose.
-2. **Native feel** — Deep platform integration. Things 3 on macOS feels like an Apple app.
-3. **Typography as UI** — Large, clear type. Headers communicate hierarchy without heavy visual chrome.
-4. **Magic Plus button** — Their "plus" button for task creation is the hero interaction. It's positioned, animated, and designed to be the first thing you reach for.
-5. **Blue as accent** — A single, distinctive accent color used sparingly. Makes the app instantly recognizable.
-6. **Keyboard-first** — Extensive keyboard shortcuts. Things 3 can be used entirely without a mouse.
-
-### Not Boring's "World's Most Satisfying Checkbox" (Lessons for Task Completion)
-
-Based on detailed analysis of Not Boring's Apple Design Award-winning approach:
-
-1. **Game feel (juice)** — Borrow from video game design. The mundane, repeated interactions need the most attention, not the rare celebrations.
-2. **Redundancy is good** — In game feel, you layer animation + sound + haptics + particles for one action. Each alone is subtle; together they're powerful. On desktop (no haptics), we need to compensate with richer visual feedback.
-3. **Build-up and release** — Anticipation before the payoff. A slight delay or build animation before the completion burst creates satisfaction.
-4. **The everyday interaction matters most** — Checking a task off is the thing users do most. It deserves the most design attention, not onboarding or settings.
-5. **Desktop adaptation** — No haptics on desktop. No touch. Sound is risky (shared spaces). Visual weight must carry the entire "feel." This means our checkbox animation needs to be visually stronger than a mobile app's would be.
-
-## Implementation Complexity Summary
-
-| Category | Feature Count | Avg Complexity | Notes |
-|----------|--------------|----------------|-------|
-| Weekly Review — Core Wizard | 9 features | Medium | 5-step wizard is the main deliverable. Each step wraps an existing view. |
-| Weekly Review — Differentiators | 4 features | Low-Medium | Streak, checklist, summary are low-cost high-impact additions. |
-| Visual Polish — Transitions | 3 features | Medium | Page transitions, list animations, staggered effects. Flutter has good tooling. |
-| Visual Polish — Completion | 2 features | Medium | Checkbox animation + celebration effects. Most design-intensive work. |
-| Component Warmth | 6 features | Low | Theme modifications. Can be done systematically via ThemeData customization. |
-| Spacing/Typography | 2 features | Low | Audit + enforce. Define constants and apply across all views. |
+---
 
 ## MVP Recommendation
 
-**Build in this order:**
+### Phase 1: Data Foundation + Energy/Time (highest priority, unblocks everything)
 
-1. **Component warmth + spacing consistency** (2-3 days) — Biggest visual impact for least effort. Change ThemeData: border radius, colors, shadows, padding. Audit all views for spacing. Every subsequent feature benefits from the warmer foundation.
+1. **Tasks table migration** — Add `energy_level` and `estimated_minutes` columns
+2. **Task model + DAO updates** — Extend TaskModel, TaskDao, TaskRepository with new fields
+3. **Energy picker in detail panel** — Three-segment selector (High/Medium/Low)
+4. **Time estimate picker in detail panel** — Preset chips + custom input
+5. **Energy + time indicators on task row** — Subtle inline display
+6. **Energy + time in task creation/clarify** — Optional fields in existing flows
 
-2. **Task completion animation** (1-2 days) — The single most important micro-interaction. Users will notice and appreciate this immediately. Checkbox fill + strikethrough + fade.
+**Rationale:** Energy and time data must exist before filtering or focus mode can use them. Getting users to start annotating tasks immediately means data is available when focus mode ships.
 
-3. **Page transitions** (1-2 days) — Wrap route changes in consistent `PageRouteBuilder`. Shared Z-axis for drill-down, fade-through for lateral navigation.
+### Phase 2: Filtering + Context View Enhancement
 
-4. **Weekly review wizard (5 core steps)** (3-5 days) — The milestone's flagship feature. Wizard with progress indicator. Each step surfaces the relevant existing view. "Mark complete" per step. Quick capture overlay.
+1. **Energy filter in context views** — Chip filter bar
+2. **Time filter in context views** — "Available time" dropdown
+3. **Combined GTD filter bar** — Context (sidebar) × Energy (chips) × Time (dropdown) × Eisenhower (sort)
 
-5. **Dashboard overview** (1-2 days) — Single-screen system health view. Inbox count, stale projects, overdue items. Alternative to wizard for experienced reviewers.
+**Rationale:** This is the core GTD value proposition extension. Once tasks have energy/time data, filtering is the feature that makes that data useful.
 
-6. **List animations + stagger** (2-3 days) — Migrate to AnimatedList where not already used. Add staggered entry animations on view transitions.
+### Phase 3: Habits
 
-7. **Review streak + summary** (1 day) — Track review completion. Show streak. Display summary at end of review.
+1. **Habit model** — `isHabit` flag on tasks, or separate habits domain
+2. **Habit completions table** — Track daily completions
+3. **Streak calculation** — Current + best streak with grace period logic
+4. **Habit list view** — Dedicated section showing today's habits
+5. **Habit settings** — Grace days configuration
 
-8. **Completion celebration** (1 day) — Lightweight particle/Lottie effect for inbox zero and review completion.
+**Rationale:** Habits are self-contained. Don't depend on energy/time (though habits can have them). Can be built in parallel with focus mode if team capacity allows.
 
-**Defer:** Customizable review checklist (nice but not essential for v1.1 launch), per-project review intervals, sound effects, review analytics.
+### Phase 4: Focus Mode
+
+1. **Focus mode entry** — Duration picker + energy level selector
+2. **Task suggestion engine** — Query tasks matching time + energy + context
+3. **Focus timer** — Countdown with pause/resume
+4. **Single-task focus view** — Prominent task display with timer
+5. **Session summary** — Completion feedback
+
+**Rationale:** Depends on energy + time data (Phase 1) and ideally filtering logic (Phase 2). The killer feature, but needs foundation first.
+
+### Phase 5: Settings Consolidation
+
+1. **Settings page rewrite** — Categorized layout with sidebar navigation
+2. **Sync toggle** — Enable/disable with directory picker
+3. **Default values** — Default energy, time estimate, habit grace days
+4. **Focus mode defaults** — Duration, energy-aware filtering toggle
+5. **Migrate existing settings** — Theme, density, review day, notifications → new layout
+
+**Rationale:** Settings consolidation can happen anytime but is cleanest after all features exist, so all settings categories are known.
+
+### Phase 6: UX Polish
+
+1. **Inline task editing** — Double-click to edit title in-place
+2. **Expanded right-click menu** — Complete, Priority, Energy, Due Date, Duplicate
+3. **Batch operations** — Multi-select with action bar
+4. **Keyboard shortcuts overlay** — "?" key reference sheet
+5. **Visual consistency pass** — Align remaining rough views with warm amber theme
+
+**Rationale:** Polish is highest-impact when applied to a feature-complete app. Batch operations and inline editing are independent — can be pulled earlier if desired.
+
+### Defer to v1.3+
+
+- Focus session history / analytics
+- Energy correlation insights ("you're most productive at high energy")
+- Visual streak heatmap (GitHub-style contribution grid)
+- AI-powered focus recommendations (v2.0 per PROJECT.md)
+
+---
+
+## Implementation Notes for Existing Codebase
+
+### Task Model Extension
+
+Current `TaskModel` (freezed) needs two new fields:
+```dart
+/// Energy level: 'high', 'medium', 'low', or null (unset)
+String? energyLevel,
+
+/// Estimated duration in minutes, null = unestimated
+int? estimatedMinutes,
+```
+
+Current `Tasks` table (Drift with CrdtColumns) needs:
+```dart
+/// Energy level: high, medium, low. Nullable = unset.
+TextColumn get energyLevel => text().nullable()();
+
+/// Estimated duration in minutes. Nullable = unestimated.
+IntColumn get estimatedMinutes => integer().nullable()();
+```
+
+### Habit Data Model Options
+
+**Option A: Flag on tasks (recommended)**
+- Add `isHabit` boolean to Tasks table
+- Add `HabitCompletions` table: `id`, `taskId`, `completedDate`, CRDT columns
+- Habits are recurring tasks with special completion semantics
+- Reuses existing RRULE engine, TaskRow widget, context assignment
+- Simplest migration, least code duplication
+
+**Option B: Separate habits table**
+- New `Habits` table with its own fields
+- More separation but duplicates scheduling logic
+- Harder to share UI components with tasks
+- Only choose if habit behavior diverges significantly from tasks
+
+**Recommendation:** Option A. Habits are tasks with `isHabit: true` and a daily recurrence rule. Completion logic differs (marks today complete, doesn't archive) but everything else reuses task infrastructure.
+
+### Settings Architecture
+
+Current settings use a key-value store (`SettingsKeys` class + `settings_table`). This pattern scales well — just add new keys for:
+- `default_energy_level` → `'low'` | `'medium'` | `'high'` | `null`
+- `default_estimated_minutes` → `30` | `null`
+- `habit_grace_days` → `1`
+- `focus_default_minutes` → `25`
+- `focus_energy_aware` → `true`
+- `sync_enabled` → `false`
+- `sync_directory` → path string
+
+The settings UI needs restructuring (flat ListView → categorized sidebar layout) but the data layer is fine.
+
+### Task Row Density Concern
+
+The task row trailing section already shows: Eisenhower icon, recurrence badge, subtask count, due date. Adding energy + time estimate risks visual overload.
+
+**Recommendation:** Use a compact visual language:
+- Energy: Tiny colored dot (green = high, amber = medium, blue = low) — 8px, no text
+- Time estimate: Small text "15m" in muted color — same style as subtask count
+- Position: Energy dot → Time estimate → [existing badges] → Due date
+- Only show when set (null = no indicator = no clutter)
+
+### Focus Mode Architecture
+
+Focus mode is a new feature area (`lib/features/focus/`). Key components:
+- `FocusSession` model: duration, energyLevel, contextId, startedAt, tasks
+- `FocusProvider` (Riverpod): manages timer state, task suggestions
+- `FocusEntryPage`: duration/energy picker, shows matching task count
+- `FocusSessionPage`: countdown timer + current task + task list
+- `FocusSummaryDialog`: completion stats
+
+Timer should use `dart:async` `Timer.periodic` with 1-second ticks. Store start time + duration, calculate remaining. Handles app backgrounding gracefully (recalculate on resume from `DateTime.now() - startTime`).
+
+---
+
+## Confidence Assessment
+
+| Feature Area | Confidence | Reasoning |
+|-------------|------------|-----------|
+| Energy Levels | HIGH | GTD explicitly defines this filter dimension. Implementation is straightforward (enum column + filter query). Industry consensus on 3 levels. |
+| Time Estimates | HIGH | Standard feature across all major task apps. Simple integer column + filter. Well-understood UX patterns. |
+| Habit Tracking | HIGH | Streak mechanics well-researched (Smashing Magazine 2026, Mind the Product, behavioral science). Grace periods are industry best practice. isHabit flag reuses existing infrastructure cleanly. |
+| Focus Mode | MEDIUM | Timer implementation is straightforward but the task suggestion UX needs iteration. No major GTD app does this well — it's differentiating because it's novel, which means less prior art for UX patterns. |
+| Settings | HIGH | Settings patterns are well-established (Zed blog 2025, Firefox Acorn design system, GitLab Pajamas). Categorized sidebar is standard. |
+| UX Polish | HIGH | Inline editing, context menus, batch operations are standard patterns with extensive prior art (Todoist, Akiflow, Amazing Marvin, OmniFocus). |
+| Batch Operations | MEDIUM | Implementation complexity is high (selection state management, multi-action application, undo for batch). UX pattern is clear but Flutter desktop implementation needs care. |
+
+---
 
 ## Sources
 
-- OmniFocus 4 Review Perspective — Official documentation (support.omnigroup.com/documentation/omnifocus/universal/4.8.5/) [HIGH confidence]
-- FacileThings Weekly Review Tutorial — facilethings.com/learning/en/tutorial/the-weekly-review [HIGH confidence]
-- David Allen's 11 Steps of the Weekly Review — gettingthingsdone.com/2025/01/11-steps-of-the-weekly-review/ [HIGH confidence]
-- Super Productivity GTD Weekly Review Guide — super-productivity.com/blog/gtd-weekly-review-guide/ (Jan 2026) [HIGH confidence]
-- Asian Efficiency GTD Weekly Review Guide — asianefficiency.com/productivity/gtd-weekly-review/ (Feb 2026) [HIGH confidence]
-- Todoist GTD Weekly Review Template — todoist.com/templates/gtd-weekly-review [HIGH confidence]
-- Nirvana GTD Setup Guide — gettingthingsdone.com (official David Allen Company guide for Nirvana) [HIGH confidence]
-- Things 3 MacStories Review — macstories.net/reviews/things-3/ [HIGH confidence]
-- Things 3 Wired Review — wired.com/2017/05/things-might-prettiest-list-app-ever/ [HIGH confidence]
-- Things for OS 26 Blog — culturedcode.com/things/blog/2025/09/ (Sep 2025) [HIGH confidence]
-- Not Boring "World's Most Satisfying Checkbox" — notboring.software/words/the-most-satisfying-checkbox [HIGH confidence]
-- Wunderlist Design Analysis — Vishnu Dileesh, Medium (Sep 2025) [MEDIUM confidence]
-- Superlist Launch — The Verge (Feb 2024) — Wunderlist successor design philosophy [MEDIUM confidence]
-- Flutter Animation Documentation — flutter.dev official docs, Context7-verified [HIGH confidence]
-- Micro-Interactions UX Patterns 2025 — Multiple sources (Medium, bricxlabs.com, eleken.co) [MEDIUM confidence]
-- OmniFocus Community Forums — reddit.com/r/omnifocus, forum.gettingthingsdone.com [MEDIUM confidence]
-- TickTick GTD Setup Patterns — Multiple community sources [MEDIUM confidence]
+- Todoist labels/filters documentation — https://www.todoist.com/inspiration/todoist-labels-filters
+- Things 3 tags documentation — https://culturedcode.com/things/support/articles/2803581/
+- OmniFocus 4 feature overview — https://omnigroup.com/omnifocus
+- Smashing Magazine: "Designing A Streak System: The UX And Psychology Of Streaks" (Feb 2026) — https://www.smashingmagazine.com/2026/02/designing-streak-system-ux-psychology/
+- Mind the Product: "Designing streaks for long-term user growth" (Aug 2024) — https://www.mindtheproduct.com/designing-streaks-for-long-term-user-growth
+- Trophy: "Designing Streaks for Long-Term User Growth" (Oct 2025) — https://trophy.so/blog/designing-streaks-for-long-term-user-growth
+- Zed: "How We Rebuilt Settings in Zed" (Dec 2025) — https://zed.dev/blog/settings-ui
+- Firefox Acorn Design System: Desktop Browser Settings — https://acorn.firefox.com/latest/patterns/desktop-browser-settings-txAMsYCR
+- GitLab Pajamas: Settings Management — https://design.gitlab.com/patterns/settings-management/
+- Salt Design System: Preferences Dialog — https://saltdesignsystem.com/salt/patterns/preferences-dialog
+- Akiflow bulk edit docs — https://product.akiflow.com/en/help/articles/0923357-how-to-bulk-edit-tasks
+- Amazing Marvin bulk editing docs — https://help.amazingmarvin.com/en/articles/1953653-bulk-editing-tasks
+- Super Productivity (open source GTD) — https://super-productivity.com/
+- Focus To-Do (Pomodoro + tasks) — https://spark.mwm.ai/us/apps/focus-to-do-focus-timer-tasks/966057213
+- Context Menu UX Design (Hagan Rivers) — https://medium.com/@hagan.rivers/context-menu-ux-design-75e3093eb127
+- Asian Efficiency: Best GTD Apps 2026 — https://www.asianefficiency.com/technology/best-gtd-apps/
+- malife: "How to Recharge Energy with GTD Principles" — https://malife.app/blog/recharge-energy-gtd-principles
+- BJ Fogg's Behavior Model: Motivation × Ability × Prompt (referenced in multiple streak design articles)
+- David Allen's "Getting Things Done" — canonical source for energy/time/context filtering framework

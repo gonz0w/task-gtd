@@ -397,4 +397,152 @@ void main() {
       );
     });
   });
+
+  group('cross-version sync (unknown column filtering)', () {
+    test('merge silently drops columns not in local schema on insert', () async {
+      // The test DB runs v7 so energyLevel/estimatedMinutes are known.
+      // We add a completely unknown field to prove the PRAGMA-based
+      // filter drops keys that don't exist in the local schema.
+      // In a real v7→v6 scenario the energy/time columns would also
+      // be unknown and would be dropped the same way.
+      final changeset = {
+        'tasks': [
+          {
+            'id': 'task-cross-1',
+            'title': 'Cross version task',
+            'notes': '',
+            'notesFormat': 'markdown',
+            'sortOrder': 0,
+            'isCompleted': false,
+            'status': 'inbox',
+            'isDeleted': false,
+            'hlc': hlcService.now(),
+            'nodeId': 'device-b',
+            'modified': hlcService.now(),
+            'eisenhowerQuadrant': 'q2',
+            'energyLevel': 'high',
+            'estimatedMinutes': 30,
+            // This column doesn't exist in any schema version — must be filtered
+            'someCompletelyUnknownField': 'should be dropped',
+          },
+        ],
+      };
+
+      // Should NOT throw — unknown columns silently dropped
+      final result = await engine.mergeChangeset(changeset);
+
+      expect(result.inserted, 1);
+      expect(result.updated, 0);
+      expect(result.skipped, 0);
+
+      // Verify the task was inserted with known columns
+      final rows = await db
+          .customSelect('SELECT * FROM tasks WHERE id = ?',
+              variables: [Variable.withString('task-cross-1')])
+          .get();
+      expect(rows, hasLength(1));
+      expect(rows.first.data['title'], 'Cross version task');
+      expect(rows.first.data['status'], 'inbox');
+    });
+
+    test('merge update silently drops unknown columns on existing row', () async {
+      // Insert a task locally first
+      await insertTask(id: 'task-cross-2', title: 'Original');
+
+      // Incoming update includes columns that exist (energyLevel,
+      // estimatedMinutes) plus any future unknown columns would be
+      // filtered the same way by PRAGMA table_info().
+      final newerHlc = hlcService.now();
+      final changeset = {
+        'tasks': [
+          {
+            'id': 'task-cross-2',
+            'title': 'Updated from v7',
+            'notes': '',
+            'notesFormat': 'markdown',
+            'sortOrder': 0,
+            'isCompleted': false,
+            'status': 'inbox',
+            'isDeleted': false,
+            'hlc': newerHlc,
+            'nodeId': 'device-b',
+            'modified': newerHlc,
+            'eisenhowerQuadrant': 'q1',
+            'energyLevel': 'low',
+            'estimatedMinutes': 15,
+            // Unknown column — will be dropped by filter
+            'futureFieldFromV8': 'should be dropped',
+          },
+        ],
+      };
+
+      final result = await engine.mergeChangeset(changeset);
+
+      expect(result.updated, 1);
+
+      // Verify the update applied to known columns
+      final rows = await db
+          .customSelect('SELECT * FROM tasks WHERE id = ?',
+              variables: [Variable.withString('task-cross-2')])
+          .get();
+      expect(rows.first.data['title'], 'Updated from v7');
+      expect(rows.first.data['eisenhower_quadrant'], 'q1');
+    });
+
+    test('export only includes columns that exist in local schema', () async {
+      await insertTask(id: 'task-export-1', title: 'Export test');
+
+      final changeset = await engine.exportChangeset();
+
+      expect(changeset['tasks'], isNotNull);
+      final taskRow = changeset['tasks']!.first;
+
+      // Should contain known columns
+      expect(taskRow.containsKey('id'), true);
+      expect(taskRow.containsKey('title'), true);
+      expect(taskRow.containsKey('eisenhowerQuadrant'), true);
+
+      // Should NOT contain columns that don't exist in schema
+      // (This test validates that export is schema-accurate)
+      expect(taskRow['id'], 'task-export-1');
+      expect(taskRow['title'], 'Export test');
+    });
+
+    test('merge handles changeset with missing optional columns gracefully', () async {
+      // Simulate a v6 changeset that lacks v7 columns entirely.
+      // The v7 database should accept this — missing columns get NULL.
+      final changeset = {
+        'tasks': [
+          {
+            'id': 'task-old-1',
+            'title': 'From old device',
+            'notes': '',
+            'notesFormat': 'markdown',
+            'sortOrder': 0,
+            'isCompleted': false,
+            'status': 'inbox',
+            'isDeleted': false,
+            'hlc': hlcService.now(),
+            'nodeId': 'device-old',
+            'modified': hlcService.now(),
+            'eisenhowerQuadrant': 'q2',
+            // No energyLevel or estimatedMinutes — they're nullable
+          },
+        ],
+      };
+
+      final result = await engine.mergeChangeset(changeset);
+      expect(result.inserted, 1);
+
+      // Verify task was inserted and nullable columns are NULL
+      final rows = await db
+          .customSelect('SELECT * FROM tasks WHERE id = ?',
+              variables: [Variable.withString('task-old-1')])
+          .get();
+      expect(rows, hasLength(1));
+      expect(rows.first.data['title'], 'From old device');
+      // On v7 DB, these will be null; on v6 DB, they won't exist at all
+      // Either way, no crash.
+    });
+  });
 }

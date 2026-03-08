@@ -142,6 +142,29 @@ abstract final class AppColors {
   /// Q4 dark variant — slightly brighter warm muted gray.
   static const Color darkEisenhowerQ4 = Color(0xFFADA8A4);
 
+  // ── Energy Level Colors ──────────────────────────────────────
+  // Warm gradient: hot coral → warm amber → muted tan
+  // Designed to NOT clash with Eisenhower colors (which use
+  // a different coral tone, blue, amber, and gray).
+
+  /// High energy — hot coral (more saturated/red than Eisenhower Q1).
+  static const Color energyHigh = Color(0xFFE06050);
+
+  /// Medium energy — warm amber (warmer/more orange than Eisenhower Q3).
+  static const Color energyMedium = Color(0xFFD49A5B);
+
+  /// Low energy — muted tan/sage.
+  static const Color energyLow = Color(0xFFB0A590);
+
+  /// High energy dark mode variant.
+  static const Color darkEnergyHigh = Color(0xFFE87060);
+
+  /// Medium energy dark mode variant.
+  static const Color darkEnergyMedium = Color(0xFFDEA96B);
+
+  /// Low energy dark mode variant.
+  static const Color darkEnergyLow = Color(0xFFC0B5A0);
+
   // ── Dividers & Borders ───────────────────────────────────────
   /// Subtle warm divider color.
   static const Color divider = Color(0xFFE0DAD3);
