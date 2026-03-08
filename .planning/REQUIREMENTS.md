@@ -317,13 +317,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status | Test Command |
 |-------------|-------|--------|--------------|
-| ENR-01 | Phase 10 | Pending | TBD |
-| ENR-02 | Phase 10 | Pending | TBD |
+| ENR-01 | Phase 10 | Data layer done (10-01) — UI pending (10-03) | TBD |
+| ENR-02 | Phase 10 | Data layer done (10-01) — UI pending (10-03) | TBD |
 | ENR-03 | Phase 11 | Pending | TBD |
-| ENR-04 | Phase 10 | Pending | TBD |
+| ENR-04 | Phase 10 | Data layer done (10-01) — UI pending (10-04) | TBD |
 | ENR-05 | Phase 11 | Pending | TBD |
-| TIM-01 | Phase 10 | Pending | TBD |
-| TIM-02 | Phase 10 | Pending | TBD |
+| TIM-01 | Phase 10 | Data layer done (10-01) — UI pending (10-03) | TBD |
+| TIM-02 | Phase 10 | Data layer done (10-01) — UI pending (10-03) | TBD |
 | TIM-03 | Phase 11 | Pending | TBD |
 | TIM-04 | Phase 10 | Pending | TBD |
 | HAB-01 | Phase 12 | Pending | TBD |
