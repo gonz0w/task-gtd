@@ -215,3 +215,117 @@ final class ReviewDayProvider
 }
 
 String _$reviewDayHash() => r'a11ba4950185e3631b6749c97bb54b6de5b1b700';
+
+/// Provides the current and best review streak.
+///
+/// Watches the review repository for completed session changes.
+/// Returns a record with `current` and `best` streak counts.
+
+@ProviderFor(reviewStreak)
+final reviewStreakProvider = ReviewStreakProvider._();
+
+/// Provides the current and best review streak.
+///
+/// Watches the review repository for completed session changes.
+/// Returns a record with `current` and `best` streak counts.
+
+final class ReviewStreakProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<({int best, int current})>,
+          ({int best, int current}),
+          FutureOr<({int best, int current})>
+        >
+    with
+        $FutureModifier<({int best, int current})>,
+        $FutureProvider<({int best, int current})> {
+  /// Provides the current and best review streak.
+  ///
+  /// Watches the review repository for completed session changes.
+  /// Returns a record with `current` and `best` streak counts.
+  ReviewStreakProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'reviewStreakProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$reviewStreakHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<({int best, int current})> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<({int best, int current})> create(Ref ref) {
+    return reviewStreak(ref);
+  }
+}
+
+String _$reviewStreakHash() => r'418e063356c75fbcb66c05dffe81084c5e3a969d';
+
+/// Provides the most recently completed review session.
+///
+/// Used by the dashboard to display the post-review summary card
+/// with items processed, tasks created, projects reviewed, tasks moved,
+/// and duration.
+
+@ProviderFor(lastCompletedReview)
+final lastCompletedReviewProvider = LastCompletedReviewProvider._();
+
+/// Provides the most recently completed review session.
+///
+/// Used by the dashboard to display the post-review summary card
+/// with items processed, tasks created, projects reviewed, tasks moved,
+/// and duration.
+
+final class LastCompletedReviewProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ReviewSessionModel?>,
+          ReviewSessionModel?,
+          FutureOr<ReviewSessionModel?>
+        >
+    with
+        $FutureModifier<ReviewSessionModel?>,
+        $FutureProvider<ReviewSessionModel?> {
+  /// Provides the most recently completed review session.
+  ///
+  /// Used by the dashboard to display the post-review summary card
+  /// with items processed, tasks created, projects reviewed, tasks moved,
+  /// and duration.
+  LastCompletedReviewProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lastCompletedReviewProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lastCompletedReviewHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<ReviewSessionModel?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ReviewSessionModel?> create(Ref ref) {
+    return lastCompletedReview(ref);
+  }
+}
+
+String _$lastCompletedReviewHash() =>
+    r'1283500083c5ed66f3b788fb2ffd4dc76f8c38af';
