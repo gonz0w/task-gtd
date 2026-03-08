@@ -1,5 +1,21 @@
 [
   {
+    "phase": "12-habit-tracking",
+    "plan": "04",
+    "task": 2,
+    "total_tasks": 2,
+    "git_head": "17a4b42",
+    "timestamp": "2026-03-08T20:15:41.424Z"
+  },
+  {
+    "phase": "12-habit-tracking",
+    "plan": "04",
+    "task": 1,
+    "total_tasks": 2,
+    "git_head": "41d89ad",
+    "timestamp": "2026-03-08T20:12:49.196Z"
+  },
+  {
     "phase": "05",
     "plan": "04",
     "task": 2,
@@ -142,13 +158,5 @@
     "total_tasks": 2,
     "git_head": "4feb8ce",
     "timestamp": "2026-03-07T03:39:48.657Z"
-  },
-  {
-    "phase": "01",
-    "plan": "01",
-    "task": 3,
-    "total_tasks": 3,
-    "git_head": "4b34bbf",
-    "timestamp": "2026-03-07T03:27:17.014Z"
   }
 ]
