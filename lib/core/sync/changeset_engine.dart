@@ -206,6 +206,7 @@ class ChangesetEngine {
   ) async {
     final filteredRow = await _filterKnownColumns(tableName, row);
     final columns = filteredRow.keys.toList();
+    if (columns.isEmpty) return; // All columns unknown — nothing to insert
     final placeholders = columns.map((_) => '?').join(', ');
     final columnNames = columns.map(_dartToSqlColumn).join(', ');
     final values = columns
@@ -229,6 +230,7 @@ class ChangesetEngine {
   ) async {
     final filteredRow = await _filterKnownColumns(tableName, row);
     final columns = filteredRow.keys.where((k) => k != 'id').toList();
+    if (columns.isEmpty) return; // No updatable columns after filtering
     final setClause =
         columns.map((col) => '${_dartToSqlColumn(col)} = ?').join(', ');
     final values = columns

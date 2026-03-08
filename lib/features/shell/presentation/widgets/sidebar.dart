@@ -20,15 +20,17 @@ import 'package:task_gtd/features/tasks/presentation/providers/task_list_provide
 /// Full GTD sidebar with grouped sections and collapse toggle.
 ///
 /// Three groups per CONTEXT.md locked decision:
-/// 1. Top group (no header): Inbox, Today, Upcoming, Next Actions, Someday,
-///    Waiting For, Logbook, Contexts, Tags, Clarify
+/// 1. Top group (no header): Inbox, Review, Today, Upcoming, Next Actions,
+///    Someday, Waiting For, Logbook, Clarify, Dashboard
+///    (Contexts and Tags are hidden from sidebar but retain branch indices)
 /// 2. "Projects" group: dynamic project list from database
 /// 3. "Areas" group: collapsible area groups with their projects
 ///
 /// Branch index mapping:
-///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
-///   4: Someday, 5: WaitingFor, 6: Logbook, 7: Contexts, 8: Tags,
-///   9: Clarify, 10: Dashboard, 11: Review, 12+: dynamic projects (unassigned first, then area-grouped)
+///   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
+///   5: Someday, 6: Waiting For, 7: Logbook,
+///   8: Contexts (hidden), 9: Tags (hidden), 10: Clarify, 11: Dashboard,
+///   12: Projects, 13: Areas, 14: Settings
 ///
 /// Supports drag-and-drop: tasks can be dragged from the list to
 /// sidebar project items (moves task to that project) or to

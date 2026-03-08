@@ -428,9 +428,8 @@ class _TimeChipRow extends StatelessWidget {
             return InkWell(
               borderRadius: BorderRadius.circular(Spacing.sm),
               onTap: () => onChanged(isSelected ? null : preset.$1),
-              child: Tooltip(
-                message:
-                    preset.$1 == 120 ? 'Tasks over 2 hours should be broken down further' : '',
+              child: _wrapTimeChipTooltip(
+                minutes: preset.$1,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: Spacing.sm + 2, vertical: Spacing.xs),
@@ -479,6 +478,17 @@ class _TimeChipRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Wraps a time chip in a [Tooltip] only for the 2h preset.
+Widget _wrapTimeChipTooltip({required int minutes, required Widget child}) {
+  if (minutes == 120) {
+    return Tooltip(
+      message: 'Tasks over 2 hours should be broken down further',
+      child: child,
+    );
+  }
+  return child;
 }
 
 /// Shows the [TaskCreationForm] as a modal dialog.

@@ -125,12 +125,25 @@ class ReviewRepository {
   Future<({int current, int best})> computeStreak() async {
     final sessions = await _dao.getAllCompletedSessions();
     if (sessions.isEmpty) return (current: 0, best: 0);
-    if (sessions.length == 1) return (current: 1, best: 1);
 
-    var currentStreak = 1;
+    // Check if the most recent review is within 7 days of now.
+    // If not, the current streak is broken (reset to 0).
+    final now = DateTime.now();
+    final daysSinceLastReview =
+        now.difference(sessions.first.completedAt!).inDays;
+    final isCurrentStreakActive = daysSinceLastReview <= 7;
+
+    if (sessions.length == 1) {
+      return (
+        current: isCurrentStreakActive ? 1 : 0,
+        best: 1,
+      );
+    }
+
+    var currentStreak = isCurrentStreakActive ? 1 : 0;
     var bestStreak = 1;
     var runningStreak = 1;
-    var streakBroken = false;
+    var streakBroken = !isCurrentStreakActive;
 
     for (var i = 0; i < sessions.length - 1; i++) {
       final current = sessions[i].completedAt!;

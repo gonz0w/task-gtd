@@ -399,10 +399,12 @@ void main() {
   });
 
   group('cross-version sync (unknown column filtering)', () {
-    test('merge ignores unknown columns in incoming changeset (v7→v6 scenario)', () async {
-      // Simulate a changeset from a v7 device that includes
-      // energyLevel and estimatedMinutes columns. On a v6 database,
-      // these columns don't exist — they should be silently dropped.
+    test('merge silently drops columns not in local schema on insert', () async {
+      // The test DB runs v7 so energyLevel/estimatedMinutes are known.
+      // We add a completely unknown field to prove the PRAGMA-based
+      // filter drops keys that don't exist in the local schema.
+      // In a real v7→v6 scenario the energy/time columns would also
+      // be unknown and would be dropped the same way.
       final changeset = {
         'tasks': [
           {
@@ -418,9 +420,9 @@ void main() {
             'nodeId': 'device-b',
             'modified': hlcService.now(),
             'eisenhowerQuadrant': 'q2',
-            // These columns exist on v7 but not v6 — must be filtered
             'energyLevel': 'high',
             'estimatedMinutes': 30,
+            // This column doesn't exist in any schema version — must be filtered
             'someCompletelyUnknownField': 'should be dropped',
           },
         ],
@@ -443,11 +445,13 @@ void main() {
       expect(rows.first.data['status'], 'inbox');
     });
 
-    test('merge update ignores unknown columns on existing row', () async {
+    test('merge update silently drops unknown columns on existing row', () async {
       // Insert a task locally first
       await insertTask(id: 'task-cross-2', title: 'Original');
 
-      // Incoming update from newer schema with unknown columns
+      // Incoming update includes columns that exist (energyLevel,
+      // estimatedMinutes) plus any future unknown columns would be
+      // filtered the same way by PRAGMA table_info().
       final newerHlc = hlcService.now();
       final changeset = {
         'tasks': [
@@ -464,9 +468,10 @@ void main() {
             'nodeId': 'device-b',
             'modified': newerHlc,
             'eisenhowerQuadrant': 'q1',
-            // Unknown columns
             'energyLevel': 'low',
             'estimatedMinutes': 15,
+            // Unknown column — will be dropped by filter
+            'futureFieldFromV8': 'should be dropped',
           },
         ],
       };

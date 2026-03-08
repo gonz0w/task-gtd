@@ -82,8 +82,8 @@ class _RoutingBarState extends ConsumerState<RoutingBar> {
       case _RoutingDestination.project:
       case _RoutingDestination.waitingFor:
         break; // Show context picker / additional fields
-    }
   }
+}
 
   Future<void> _routeSomeday() async {
     final notifier = ref.read(clarifyMutationsProvider.notifier);
@@ -678,6 +678,20 @@ class _CompactTimeChips extends StatelessWidget {
   final int? selectedMinutes;
   final ValueChanged<int?> onChanged;
 
+  /// Wraps a time chip in a [Tooltip] only for the 2h preset.
+  static Widget _wrapTimeChipTooltip({
+    required int minutes,
+    required Widget child,
+  }) {
+    if (minutes == 120) {
+      return Tooltip(
+        message: 'Tasks over 2 hours should be broken down further',
+        child: child,
+      );
+    }
+    return child;
+  }
+
   static const _presets = [
     (5, '5m'),
     (15, '15m'),
@@ -712,10 +726,8 @@ class _CompactTimeChips extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
               onTap: () => onChanged(isSelected ? null : preset.$1),
-              child: Tooltip(
-                message: preset.$1 == 120
-                    ? 'Tasks over 2 hours should be broken down further'
-                    : '',
+              child: _wrapTimeChipTooltip(
+                minutes: preset.$1,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: Spacing.sm, vertical: 2),
