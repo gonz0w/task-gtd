@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 6: Visual Foundation + Component Warmth** - Warm color palette, rounded corners, soft shadows, spacing grid, and typography consistency across all views (completed 2026-03-07)
 - [ ] **Phase 7: Transitions + Motion** - Page transitions, task completion animations, list stagger effects, celebration effects, and remaining visual consistency
-- [ ] **Phase 8: Weekly Review Core** - Guided 5-step review wizard with keyboard navigation, quick capture, scheduling, and project health indicators
+- [~] **Phase 8: Weekly Review Core** - Guided 5-step review wizard with keyboard navigation, quick capture, scheduling, and project health indicators (human-verify pending)
 - [ ] **Phase 9: Review Dashboard + Enhancements** - Dashboard overview with system health metrics, review streak tracking, and post-review summary
 
 ## Phase Details
@@ -243,8 +243,8 @@ Plans:
 Plans:
 - [x] 08-01-PLAN.md — Review data layer: ReviewSessions table, DAO, repository, state machine providers, review day setting
 - [x] 08-02-PLAN.md — Project health indicators + review aggregate providers, health badges on project detail page
-- [ ] 08-03-PLAN.md — Review wizard UI: 5-step PageView with step indicator, keyboard navigation, quick capture, live data
-- [ ] 08-04-PLAN.md — Route registration, sidebar integration with due badge, review day setting in Settings, human verification
+- [x] 08-03-PLAN.md — Review wizard UI: 5-step PageView with step indicator, keyboard navigation, quick capture, live data
+- [~] 08-04-PLAN.md — Route registration, sidebar integration with due badge, review day setting in Settings (Task 1 done, Task 2 human-verify pending)
 
 #### Notes
 - Flagship feature of v1.1 — all underlying GTD views are already built, the review wraps them

@@ -19,9 +19,9 @@ Progress: [███████████████████████
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 32
+- Total plans completed: 33
 - Average duration: 10 min
-- Total execution time: 4.83 hours
+- Total execution time: 4.95 hours
 
 **By Phase:**
 
@@ -34,10 +34,10 @@ Progress: [███████████████████████
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
 | 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
 | 07-transitions-motion | 4/4 | 26 min | 7 min |
-| 08-weekly-review-core | 3/4 | 18 min | 6 min |
+| 08-weekly-review-core | 4/4 | 25 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 08-03 (7 min), 08-02 (5 min), 08-01 (6 min), 07-04 (8 min), 07-03 (7 min)
+- Last 5 plans: 08-04 (7 min), 08-03 (7 min), 08-02 (5 min), 08-01 (6 min), 07-04 (8 min)
 - Trend: steady at ~7 min/plan
 
 *Updated after each plan completion*
@@ -200,6 +200,10 @@ Recent decisions affecting current work:
 - [08-03]: Focus+onKeyEvent over KeyboardListener for keyboard handling with Riverpod ref
 - [08-03]: somedayTasksProvider (section_providers) for someday step — matches WaitingForPage pattern
 - [08-03]: Go to Clarify button navigates to /clarify route rather than embedding ClarifyPage inline
+- [08-04]: Review at sidebar branch index 10 — shifts Projects→11, Areas→12, Settings→13
+- [08-04]: Warm amber 8px dot badge (not count) for review due indicator
+- [08-04]: settingsReviewDay provider separate from reviewDay in review_providers — avoids cross-feature coupling
+- [08-04]: DropdownButtonFormField with initialValue (not deprecated value) per Flutter 3.41
 
 ### Pending Todos
 
@@ -222,5 +226,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Completed 08-03-PLAN.md (review wizard UI)
-Resume file: .planning/phases/08-weekly-review-core/08-04-PLAN.md
+Stopped at: 08-04-PLAN.md Task 1 complete — Task 2 (human-verify checkpoint) awaiting verification
+Resume file: .planning/phases/08-weekly-review-core/08-04-PLAN.md (Task 2)
