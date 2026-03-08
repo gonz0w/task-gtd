@@ -14,6 +14,7 @@ import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dia
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
+import 'package:task_gtd/features/focus/presentation/providers/focus_session_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/search/presentation/providers/search_providers.dart';
@@ -23,6 +24,8 @@ import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_detail_panel.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:window_manager/window_manager.dart';
 
 part 'shell_page.g.dart';
 
@@ -156,10 +159,55 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     // for dynamic project items (index >= branch count).
     final branchCount = widget.navigationShell.route.branches.length;
     if (index < branchCount) {
+      // Navigation guard: if leaving focus mode during active session, confirm
+      final isOnFocusBranch = widget.navigationShell.currentIndex == 16;
+      final isSessionActive = ref.read(isSessionActiveProvider);
+      if (isOnFocusBranch && isSessionActive && index != 16) {
+        _showFocusNavigationGuard(index);
+        return;
+      }
       widget.navigationShell.goBranch(
         index,
         initialLocation: index == widget.navigationShell.currentIndex,
       );
+    }
+  }
+
+  /// Shows confirmation dialog when navigating away from an active focus session.
+  ///
+  /// Per CONTEXT.md: "If confirmed navigation away: session ends silently
+  /// (no summary shown)."
+  Future<void> _showFocusNavigationGuard(int targetIndex) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Active Focus Session'),
+          content: const Text(
+            'You have an active focus session. End it?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('End Session'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && mounted) {
+      // End session silently (discard return — no summary for nav-away)
+      ref.read(focusSessionProvider.notifier).end();
+      // Disable wakelock and restore window title
+      await WakelockPlus.disable();
+      await windowManager.setTitle('TaskGTD');
+      // Proceed with navigation
+      widget.navigationShell.goBranch(targetIndex);
     }
   }
 
@@ -232,7 +280,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     //   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
     //   5: Someday, 6: Waiting For, 7: Logbook,
     //   8: Contexts (hidden), 9: Tags (hidden),
-    //   10: Clarify, 11: Dashboard, 12: Projects, 13: Areas, 14: Settings
+    //   10: Clarify, 11: Dashboard, 12: Projects, 13: Areas,
+    //   14: Settings, 15: Habits, 16: Focus
   }
 
   /// Shows a dialog to create a new project.
@@ -496,6 +545,14 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     // Watch selected task ID for detail panel
     final selectedTaskId = ref.watch(selectedTaskIdProvider);
 
+    // Auto-collapse sidebar when focus session becomes active.
+    // ref.listen fires the callback on state changes (not on build).
+    ref.listen<bool>(isSessionActiveProvider, (previous, next) {
+      if (next && !_isCollapsed) {
+        setState(() => _isCollapsed = true);
+      }
+    });
+
     return CallbackShortcuts(
       bindings: {
         // ── Quick Capture (in-app backup) ──────────────────────
@@ -622,11 +679,26 @@ class _ShellPageState extends ConsumerState<ShellPage> {
               // No explicit divider — sidebar background color
               // creates the visual zone per CONTEXT.md
 
-              // ── Content Area (Search bar + navigation shell) ──
+              // ── Content Area (Search bar + toolbar + navigation shell) ──
               Expanded(
                 child: Column(
                   children: [
-                    const SearchBarWidget(),
+                    Row(
+                      children: [
+                        const Expanded(child: SearchBarWidget()),
+                        // Focus mode toolbar button — visible on all pages
+                        Padding(
+                          padding: const EdgeInsets.only(right: Spacing.md),
+                          child: IconButton(
+                            icon: const Icon(Icons.center_focus_strong, size: 20),
+                            tooltip: 'Start Focus Session',
+                            onPressed: () {
+                              widget.navigationShell.goBranch(16);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                     Expanded(child: widget.navigationShell),
                   ],
                 ),

@@ -11,7 +11,7 @@ part of 'focus_session_providers.dart';
 /// Manages the complete focus session lifecycle.
 ///
 /// State is `FocusSessionState?` — null means no active session.
-/// Uses [keepAlive] to prevent auto-dispose during navigation so the
+/// Uses `keepAlive: true` to prevent auto-dispose during navigation so the
 /// session survives sidebar switching.
 
 @ProviderFor(FocusSession)
@@ -20,14 +20,14 @@ final focusSessionProvider = FocusSessionProvider._();
 /// Manages the complete focus session lifecycle.
 ///
 /// State is `FocusSessionState?` — null means no active session.
-/// Uses [keepAlive] to prevent auto-dispose during navigation so the
+/// Uses `keepAlive: true` to prevent auto-dispose during navigation so the
 /// session survives sidebar switching.
 final class FocusSessionProvider
     extends $NotifierProvider<FocusSession, FocusSessionState?> {
   /// Manages the complete focus session lifecycle.
   ///
   /// State is `FocusSessionState?` — null means no active session.
-  /// Uses [keepAlive] to prevent auto-dispose during navigation so the
+  /// Uses `keepAlive: true` to prevent auto-dispose during navigation so the
   /// session survives sidebar switching.
   FocusSessionProvider._()
     : super(
@@ -61,7 +61,7 @@ String _$focusSessionHash() => r'bc8dad988c347537c9b109ee901972a1ffbd26b8';
 /// Manages the complete focus session lifecycle.
 ///
 /// State is `FocusSessionState?` — null means no active session.
-/// Uses [keepAlive] to prevent auto-dispose during navigation so the
+/// Uses `keepAlive: true` to prevent auto-dispose during navigation so the
 /// session survives sidebar switching.
 
 abstract class _$FocusSession extends $Notifier<FocusSessionState?> {
