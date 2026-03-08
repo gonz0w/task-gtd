@@ -62,7 +62,7 @@ class ReviewStepIndicator extends StatelessWidget {
                   isDark: isDark,
                   onTap: onStepTapped != null &&
                           (completedSteps.contains(stepIndex) ||
-                              stepIndex == currentStep)
+                              stepIndex <= currentStep + 1)
                       ? () => onStepTapped!(stepIndex)
                       : null,
                 );

@@ -2,12 +2,14 @@ import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/core/widgets/celebration_overlay.dart';
 import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dialog.dart';
 import 'package:task_gtd/features/review/domain/review_session_model.dart';
 import 'package:task_gtd/features/review/domain/review_step.dart';
+import 'package:task_gtd/features/review/presentation/providers/project_health_providers.dart';
 import 'package:task_gtd/features/review/presentation/providers/review_providers.dart';
 import 'package:task_gtd/features/review/presentation/widgets/review_inbox_step.dart';
 import 'package:task_gtd/features/review/presentation/widgets/review_next_actions_step.dart';
@@ -16,6 +18,8 @@ import 'package:task_gtd/features/review/presentation/widgets/review_someday_ste
 import 'package:task_gtd/features/review/presentation/widgets/review_step_content.dart';
 import 'package:task_gtd/features/review/presentation/widgets/review_step_indicator.dart';
 import 'package:task_gtd/features/review/presentation/widgets/review_waiting_for_step.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 
 /// Full-page 5-step guided weekly review wizard.
 ///
@@ -43,6 +47,10 @@ class _ReviewWizardPageState extends ConsumerState<ReviewWizardPage> {
 
   /// Whether a celebration is currently playing.
   bool _showCelebration = false;
+
+  /// Snapshot of the session at completion time (for stats display).
+  /// Stored before finishReview() clears the active session.
+  ReviewSessionModel? _completedSession;
 
   /// Whether we've already initialized the session.
   bool _initialized = false;
@@ -114,11 +122,15 @@ class _ReviewWizardPageState extends ConsumerState<ReviewWizardPage> {
     // Check if all steps are complete after this one
     final updatedCompleted = {...session.completedSteps, step.index};
     if (updatedCompleted.length == ReviewStep.values.length) {
-      // All steps done — finish review and celebrate
+      // All steps done — snapshot session stats BEFORE finishing
+      // (finishReview sets completedAt which makes activeReview emit null)
+      _completedSession = session;
+      setState(() => _showCelebration = true);
+      // Now finish the review in the DB (provider will emit null, but
+      // _showCelebration is already true so we show the celebration view)
       await ref
           .read(reviewSessionProvider.notifier)
           .finishReview(sessionId);
-      setState(() => _showCelebration = true);
     } else {
       // Advance to next incomplete step
       _advanceToNextIncomplete(updatedCompleted);
@@ -143,7 +155,8 @@ class _ReviewWizardPageState extends ConsumerState<ReviewWizardPage> {
   }
 
   void _exitReview() {
-    Navigator.of(context).pop();
+    // Review is a shell branch, not a pushed route — navigate to inbox
+    context.go('/inbox');
   }
 
   Future<void> _openQuickCapture() async {
@@ -212,8 +225,8 @@ class _ReviewWizardPageState extends ConsumerState<ReviewWizardPage> {
           // Celebration view after all steps complete
           if (_showCelebration) {
             return _ReviewCompletionView(
-              session: session,
-              onDone: () => Navigator.of(context).pop(),
+              session: _completedSession ?? session,
+              onDone: () => context.go('/inbox'),
             );
           }
 
@@ -285,8 +298,53 @@ class _ReviewWizardPageState extends ConsumerState<ReviewWizardPage> {
       step: step,
       isComplete: isComplete,
       onMarkComplete: () => _completeCurrentStep(session),
+      headerBadge: _buildHeaderBadge(stepIndex),
       child: _buildStepWidget(stepIndex, sessionId),
     );
+  }
+
+  /// Builds a count pill badge for the given step's header row.
+  Widget? _buildHeaderBadge(int stepIndex) {
+    switch (stepIndex) {
+      case 0: // Inbox
+        final inboxAsync = ref.watch(taskListProvider());
+        return inboxAsync.whenOrNull(
+          data: (tasks) => tasks.isNotEmpty ? _CountPill(count: tasks.length) : null,
+        );
+      case 1: // Next Actions
+        final nextAsync = ref.watch(taskListProvider(section: 'next_action'));
+        return nextAsync.whenOrNull(
+          data: (tasks) => tasks.isNotEmpty ? _CountPill(count: tasks.length) : null,
+        );
+      case 2: // Projects
+        final healthAsync = ref.watch(allProjectsHealthProvider);
+        return healthAsync.whenOrNull(
+          data: (projects) {
+            if (projects.isEmpty) return null;
+            final attentionCount = projects
+                .where((p) =>
+                    p.healthStatus == 'needs_action' ||
+                    p.healthStatus == 'stalled')
+                .length;
+            return _CountPill(
+              count: projects.length,
+              attentionCount: attentionCount,
+            );
+          },
+        );
+      case 3: // Waiting For
+        final waitAsync = ref.watch(waitingForTasksProvider);
+        return waitAsync.whenOrNull(
+          data: (tasks) => tasks.isNotEmpty ? _CountPill(count: tasks.length) : null,
+        );
+      case 4: // Someday
+        final somedayAsync = ref.watch(somedayTasksProvider);
+        return somedayAsync.whenOrNull(
+          data: (tasks) => tasks.isNotEmpty ? _CountPill(count: tasks.length) : null,
+        );
+      default:
+        return null;
+    }
   }
 
   /// Returns the step-specific content widget for the given index.
@@ -507,6 +565,69 @@ class _StatRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A compact count pill badge for the ReviewStepContent header row.
+///
+/// Shows total count with warm amber styling. If [attentionCount] is
+/// provided and > 0, shows it in coral with a slash separator.
+class _CountPill extends StatelessWidget {
+  const _CountPill({
+    required this.count,
+    this.attentionCount,
+  });
+
+  final int count;
+  final int? attentionCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasAttention = attentionCount != null && attentionCount! > 0;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Spacing.md,
+        vertical: Spacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: hasAttention
+            ? AppColors.warmCoral.withValues(alpha: 0.1)
+            : AppColors.warmAmber.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: hasAttention
+          ? Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$attentionCount',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.warmCoral,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' / $count',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.warmCoral.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : Text(
+              '$count',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: AppColors.warmAmber,
+              ),
+            ),
     );
   }
 }

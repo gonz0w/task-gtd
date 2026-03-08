@@ -53,30 +53,6 @@ class ReviewSomedayStep extends ConsumerWidget {
             key: ValueKey('someday-${tasks.length}'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // -- Count badge
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md,
-                  vertical: Spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.warmAmber.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${tasks.length} someday/maybe item${tasks.length == 1 ? '' : 's'}',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: Spacing.md),
-
               Text(
                 'Promote items that are now relevant. '
                 'Remove items that no longer interest you.',

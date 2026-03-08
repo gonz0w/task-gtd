@@ -61,40 +61,10 @@ class ReviewProjectsStep extends ConsumerWidget {
               .where((p) => p.healthStatus == 'healthy')
               .toList();
 
-          final attentionCount = needsAction.length + stalled.length;
-
           return Column(
             key: ValueKey('projects-${projects.length}'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // -- Summary badge
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md,
-                  vertical: Spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: attentionCount > 0
-                      ? AppColors.warmCoral.withValues(alpha: 0.1)
-                      : AppColors.warmAmber.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  attentionCount > 0
-                      ? '$attentionCount project${attentionCount == 1 ? '' : 's'} need${attentionCount == 1 ? 's' : ''} attention'
-                      : '${projects.length} project${projects.length == 1 ? '' : 's'} — all healthy',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: Spacing.md),
-
               Text(
                 'Ensure every project has a clear next action. '
                 'Tap a project to add one.',

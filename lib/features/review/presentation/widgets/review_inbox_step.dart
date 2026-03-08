@@ -54,30 +54,6 @@ class ReviewInboxStep extends ConsumerWidget {
             key: ValueKey('inbox-${tasks.length}'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // -- Count badge
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md,
-                  vertical: Spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.warmAmber.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${tasks.length} item${tasks.length == 1 ? '' : 's'} in inbox',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: Spacing.md),
-
               // -- Instruction text
               Text(
                 'Process each inbox item through the Clarify flow. '

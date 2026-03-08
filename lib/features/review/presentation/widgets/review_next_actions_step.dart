@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/core/widgets/empty_state.dart';
+import 'package:task_gtd/features/engage/domain/eisenhower.dart';
 import 'package:task_gtd/features/review/presentation/providers/review_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
+import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 
 /// Step 2: Review Next Actions — shows next action tasks for review.
@@ -51,34 +53,22 @@ class ReviewNextActionsStep extends ConsumerWidget {
             );
           }
 
+          // Group tasks by Eisenhower quadrant
+          final grouped = <Eisenhower, List<TaskModel>>{};
+          for (final task in tasks) {
+            final q = Eisenhower.fromString(task.eisenhowerQuadrant);
+            (grouped[q] ??= []).add(task);
+          }
+
+          // Display order: Q1 (Do First) → Q2 (Schedule) → Q3 (Delegate) → Q4 (Drop)
+          final orderedQuadrants = Eisenhower.values
+              .where((q) => grouped.containsKey(q))
+              .toList();
+
           return Column(
             key: ValueKey('next-${tasks.length}'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // -- Count + instruction
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md,
-                  vertical: Spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.warmAmber.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${tasks.length} next action${tasks.length == 1 ? '' : 's'}',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: Spacing.md),
-
               Text(
                 'Review each next action. Is it still relevant? '
                 'Still the right next step?',
@@ -92,43 +82,116 @@ class ReviewNextActionsStep extends ConsumerWidget {
 
               const SizedBox(height: Spacing.lg),
 
-              // -- Task list with actions
+              // -- Task list grouped by Eisenhower quadrant
               Expanded(
-                child: ListView.builder(
-                  itemCount: tasks.length,
-                  itemBuilder: (context, index) {
-                    final task = tasks[index];
-                    return _NextActionRow(
-                      title: task.title,
-                      isDark: isDark,
-                      onComplete: () {
-                        ref
-                            .read(taskMutationsProvider.notifier)
-                            .completeTask(task.id);
-                        ref
-                            .read(reviewSessionProvider.notifier)
-                            .recordItemProcessed(sessionId);
-                      },
-                      onDefer: () {
-                        ref
-                            .read(taskMutationsProvider.notifier)
-                            .updateTaskStatus(task.id, 'someday');
-                        ref
-                            .read(reviewSessionProvider.notifier)
-                            .recordTaskMoved(sessionId);
-                      },
-                      onTap: () {
-                        ref
-                            .read(selectedTaskIdProvider.notifier)
-                            .select(task.id);
-                      },
-                    );
-                  },
+                child: ListView(
+                  children: [
+                    for (final quadrant in orderedQuadrants) ...[
+                      _EisenhowerGroupHeader(
+                        quadrant: quadrant,
+                        count: grouped[quadrant]!.length,
+                        isDark: isDark,
+                      ),
+                      for (final task in grouped[quadrant]!)
+                        _NextActionRow(
+                          title: task.title,
+                          isDark: isDark,
+                          onComplete: () {
+                            ref
+                                .read(taskMutationsProvider.notifier)
+                                .completeTask(task.id);
+                            ref
+                                .read(reviewSessionProvider.notifier)
+                                .recordItemProcessed(sessionId);
+                          },
+                          onDefer: () {
+                            ref
+                                .read(taskMutationsProvider.notifier)
+                                .updateTaskStatus(task.id, 'someday');
+                            ref
+                                .read(reviewSessionProvider.notifier)
+                                .recordTaskMoved(sessionId);
+                          },
+                          onTap: () {
+                            ref
+                                .read(selectedTaskIdProvider.notifier)
+                                .select(task.id);
+                          },
+                        ),
+                    ],
+                  ],
                 ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Section header for Eisenhower quadrant grouping.
+class _EisenhowerGroupHeader extends StatelessWidget {
+  const _EisenhowerGroupHeader({
+    required this.quadrant,
+    required this.count,
+    required this.isDark,
+  });
+
+  final Eisenhower quadrant;
+  final int count;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: Spacing.md,
+        bottom: Spacing.xs,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: quadrant.color,
+            ),
+          ),
+          const SizedBox(width: Spacing.sm),
+          Expanded(
+            child: Text(
+              quadrant.label.toUpperCase(),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Spacing.sm,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: quadrant.color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: quadrant.color,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

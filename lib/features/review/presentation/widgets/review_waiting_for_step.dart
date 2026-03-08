@@ -51,34 +51,24 @@ class ReviewWaitingForStep extends ConsumerWidget {
             );
           }
 
+          // Group tasks by person name
+          final grouped = <String, List<TaskModel>>{};
+          for (final task in tasks) {
+            final person = task.waitingForPerson ?? 'Unknown';
+            (grouped[person] ??= []).add(task);
+          }
+          // Sort groups: named people first alphabetically, "Unknown" last
+          final sortedPeople = grouped.keys.toList()
+            ..sort((a, b) {
+              if (a == 'Unknown') return 1;
+              if (b == 'Unknown') return -1;
+              return a.compareTo(b);
+            });
+
           return Column(
             key: ValueKey('waiting-${tasks.length}'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // -- Count badge
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md,
-                  vertical: Spacing.sm,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.warmAmber.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${tasks.length} item${tasks.length == 1 ? '' : 's'} waiting',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: Spacing.md),
-
               Text(
                 'Follow up on delegated items. Has anyone gotten back to you?',
                 style: TextStyle(
@@ -91,31 +81,37 @@ class ReviewWaitingForStep extends ConsumerWidget {
 
               const SizedBox(height: Spacing.lg),
 
-              // -- Waiting-for list with age highlights
+              // -- Waiting-for list grouped by person
               Expanded(
-                child: ListView.builder(
-                  itemCount: tasks.length,
-                  itemBuilder: (context, index) {
-                    final task = tasks[index];
-                    return _WaitingForRow(
-                      task: task,
-                      isDark: isDark,
-                      onFollowUp: () {
-                        _createFollowUpTask(ref, task);
-                        ref
-                            .read(reviewSessionProvider.notifier)
-                            .recordItemProcessed(sessionId);
-                      },
-                      onResolve: () {
-                        ref
-                            .read(taskMutationsProvider.notifier)
-                            .completeTask(task.id);
-                        ref
-                            .read(reviewSessionProvider.notifier)
-                            .recordItemProcessed(sessionId);
-                      },
-                    );
-                  },
+                child: ListView(
+                  children: [
+                    for (final person in sortedPeople) ...[
+                      _PersonGroupHeader(
+                        person: person,
+                        count: grouped[person]!.length,
+                        isDark: isDark,
+                      ),
+                      for (final task in grouped[person]!)
+                        _WaitingForRow(
+                          task: task,
+                          isDark: isDark,
+                          onFollowUp: () {
+                            _createFollowUpTask(ref, task);
+                            ref
+                                .read(reviewSessionProvider.notifier)
+                                .recordItemProcessed(sessionId);
+                          },
+                          onResolve: () {
+                            ref
+                                .read(taskMutationsProvider.notifier)
+                                .completeTask(task.id);
+                            ref
+                                .read(reviewSessionProvider.notifier)
+                                .recordItemProcessed(sessionId);
+                          },
+                        ),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -130,6 +126,72 @@ class ReviewWaitingForStep extends ConsumerWidget {
     final person = task.waitingForPerson ?? 'someone';
     final title = 'Follow up with $person about ${task.title}';
     ref.read(taskRepositoryProvider).createTask(title: title);
+  }
+}
+
+/// Section header for person grouping in waiting-for list.
+class _PersonGroupHeader extends StatelessWidget {
+  const _PersonGroupHeader({
+    required this.person,
+    required this.count,
+    required this.isDark,
+  });
+
+  final String person;
+  final int count;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: Spacing.md,
+        bottom: Spacing.xs,
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.person_outline_rounded,
+            size: 14,
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.textSecondary,
+          ),
+          const SizedBox(width: Spacing.sm),
+          Expanded(
+            child: Text(
+              person.toUpperCase(),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.textSecondary,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Spacing.sm,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.warmAmber.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '$count',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.warmAmber,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -180,33 +242,16 @@ class _WaitingForRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Title + person
+          // Title
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  task.title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (task.waitingForPerson != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      'Delegated to ${task.waitingForPerson}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: textSecondary,
-                      ),
-                    ),
-                  ),
-              ],
+            child: Text(
+              task.title,
+              style: TextStyle(
+                fontSize: 14,
+                color: textPrimary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
 

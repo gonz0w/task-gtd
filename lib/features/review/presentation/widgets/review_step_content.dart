@@ -15,6 +15,7 @@ class ReviewStepContent extends StatelessWidget {
     required this.isComplete,
     required this.onMarkComplete,
     required this.child,
+    this.headerBadge,
     super.key,
   });
 
@@ -30,6 +31,9 @@ class ReviewStepContent extends StatelessWidget {
   /// The step's actual content widget.
   final Widget child;
 
+  /// Optional badge widget shown right-aligned in the header row (e.g. count pill).
+  final Widget? headerBadge;
+
   @override
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark(context);
@@ -43,7 +47,9 @@ class ReviewStepContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // -- Step title
+          const SizedBox(height: Spacing.lg),
+
+          // -- Step title + optional badge
           Row(
             children: [
               Icon(
@@ -52,13 +58,16 @@ class ReviewStepContent extends StatelessWidget {
                 color: AppColors.warmAmber,
               ),
               const SizedBox(width: Spacing.sm),
-              Text(
-                step.title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+              Expanded(
+                child: Text(
+                  step.title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
               ),
+              if (headerBadge != null) headerBadge!,
             ],
           ),
 
