@@ -263,7 +263,11 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
               onAdd: (title, tokens) async {
                 final taskId = await ref
                     .read(taskMutationsProvider.notifier)
-                    .addTask(title);
+                    .addTask(
+                      title,
+                      energyLevel: tokens.energyLevel,
+                      estimatedMinutes: tokens.estimatedMinutes,
+                    );
                 await applyTokensToTask(
                   ref,
                   taskId: taskId,

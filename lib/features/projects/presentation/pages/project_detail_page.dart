@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/colors.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
+import 'package:task_gtd/core/theme/warmth_theme_extension.dart';
 import 'package:task_gtd/core/widgets/celebration_overlay.dart';
 import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
@@ -311,6 +312,10 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                               project.pinnedNextActionId ==
                                   nextAction.id;
 
+                      final isDark = AppColors.isDark(context);
+                      final warmth = Theme.of(context).extension<WarmthTheme>()!;
+                      final cardBg = isDark ? AppColors.darkSurface : AppColors.surface;
+
                       return Container(
                         margin: const EdgeInsets.only(bottom: Spacing.lg),
                         padding: const EdgeInsets.symmetric(
@@ -318,22 +323,15 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                           vertical: Spacing.md,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.surface,
+                          color: cardBg,
                           border: const Border(
                             left: BorderSide(
-                              color: AppColors.primary,
-                              width: 3,
+                              color: AppColors.warmAmber,
+                              width: 4,
                             ),
                           ),
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.divider
-                                  .withValues(alpha: 0.3),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(warmth.cardRadius),
+                          boxShadow: warmth.cardShadow,
                         ),
                         child: Row(
                           children: [
@@ -352,8 +350,9 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                                     style: theme
                                         .textTheme.labelSmall
                                         ?.copyWith(
-                                      color:
-                                          AppColors.textSecondary,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.textSecondary,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -363,8 +362,9 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                                     style: theme
                                         .textTheme.bodyMedium
                                         ?.copyWith(
-                                      color:
-                                          AppColors.textPrimary,
+                                      color: isDark
+                                          ? AppColors.darkTextPrimary
+                                          : AppColors.textPrimary,
                                       fontWeight: FontWeight.w500,
                                     ),
                                     maxLines: 1,
@@ -383,8 +383,10 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                                         .push_pin_outlined,
                                 size: 18,
                                 color: isPinned
-                                    ? AppColors.primary
-                                    : AppColors.textHint,
+                                    ? AppColors.warmAmber
+                                    : isDark
+                                        ? AppColors.darkTextHint
+                                        : AppColors.textHint,
                               ),
                               tooltip: isPinned
                                   ? 'Unpin (auto-detect)'
@@ -521,7 +523,11 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
               onAdd: (title, tokens) async {
                 final taskId = await ref
                     .read(taskMutationsProvider.notifier)
-                    .addTask(title);
+                    .addTask(
+                      title,
+                      energyLevel: tokens.energyLevel,
+                      estimatedMinutes: tokens.estimatedMinutes,
+                    );
                 await applyTokensToTask(
                   ref,
                   taskId: taskId,

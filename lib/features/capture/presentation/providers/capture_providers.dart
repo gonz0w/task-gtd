@@ -21,11 +21,15 @@ class CaptureMutations extends _$CaptureMutations {
   /// [dueDate] is the NLP-parsed due date, if detected.
   /// [deferDate] is an optional defer/start date.
   /// [notes] is optional notes content.
+  /// [energyLevel] is the parsed energy level ('high', 'medium', 'low').
+  /// [estimatedMinutes] is the parsed time estimate in minutes.
   Future<String> captureTask(
     String title, {
     DateTime? dueDate,
     DateTime? deferDate,
     String? notes,
+    String? energyLevel,
+    int? estimatedMinutes,
   }) async {
     final repo = ref.read(taskRepositoryProvider);
     return repo.createTask(
@@ -33,6 +37,8 @@ class CaptureMutations extends _$CaptureMutations {
       dueDate: dueDate,
       deferDate: deferDate,
       notes: notes,
+      energyLevel: energyLevel,
+      estimatedMinutes: estimatedMinutes,
     );
   }
 }

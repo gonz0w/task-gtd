@@ -56,10 +56,21 @@ class TaskMutations extends _$TaskMutations {
 
   /// Creates a new task with just a title (quick-add).
   ///
+  /// Optionally accepts [energyLevel] and [estimatedMinutes] parsed
+  /// from NL tokens (e.g., !high, ~30m).
+  ///
   /// Returns the created task ID.
-  Future<String> addTask(String title) async {
+  Future<String> addTask(
+    String title, {
+    String? energyLevel,
+    int? estimatedMinutes,
+  }) async {
     final repo = ref.read(taskRepositoryProvider);
-    return repo.createTask(title: title);
+    return repo.createTask(
+      title: title,
+      energyLevel: energyLevel,
+      estimatedMinutes: estimatedMinutes,
+    );
   }
 
   /// Creates a new task with all fields (detailed creation form).
@@ -68,6 +79,8 @@ class TaskMutations extends _$TaskMutations {
     String? notes,
     DateTime? dueDate,
     DateTime? deferDate,
+    String? energyLevel,
+    int? estimatedMinutes,
   }) async {
     final repo = ref.read(taskRepositoryProvider);
     await repo.createTask(
@@ -75,6 +88,8 @@ class TaskMutations extends _$TaskMutations {
       notes: notes,
       dueDate: dueDate,
       deferDate: deferDate,
+      energyLevel: energyLevel,
+      estimatedMinutes: estimatedMinutes,
     );
   }
 

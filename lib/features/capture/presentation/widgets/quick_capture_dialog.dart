@@ -84,11 +84,20 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
     final tokenState = _tokenKey.currentState;
     final tokens = tokenState?.parseTokens();
 
-    // Keep the full title with tokens intact.
+    // Parse energy and time tokens from input
+    final energyLevel = InlineTokenDetector.parseEnergyToken(text);
+    final estimatedMinutes = InlineTokenDetector.parseTimeToken(text);
+
+    // Strip energy and time tokens from title first
+    var title = InlineTokenDetector.stripEnergyTimeTokens(
+        tokens?.title ?? text);
+
     // Date cleaning still applies if a date was detected.
-    var title = tokens?.title ?? text;
     if (_parsedDate != null && _dateAccepted) {
-      title = _parsedDate!.cleanedTitle;
+      // Re-strip energy/time tokens from the date-cleaned title
+      // in case the date parser preserved them
+      title = InlineTokenDetector.stripEnergyTimeTokens(
+          _parsedDate!.cleanedTitle);
     }
 
     // Determine due date: manual override > NLP parsed.
@@ -106,6 +115,8 @@ class _QuickCaptureDialogState extends ConsumerState<QuickCaptureDialog> {
             dueDate: dueDate,
             deferDate: deferDate,
             notes: notes,
+            energyLevel: energyLevel,
+            estimatedMinutes: estimatedMinutes,
           );
 
       // Apply inline tokens (tags, context) to the created task
