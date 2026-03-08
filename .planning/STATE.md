@@ -98,6 +98,9 @@ Recent decisions affecting current work:
 - [13-02]: CelebrationOverlay with subtle tier and 1.5s auto-dismiss for mid-session task completion
 - [13-03]: wakelock_plus ^1.4.0 (plan's ^4.2.0 doesn't exist — version corrected to latest published)
 - [13-03]: Stub FocusSessionPage for router compilation — 13-02 will replace with full implementation
+- [14-01]: SegmentedButton for discrete small-set values, SettingsSlider for continuous range with snaps
+- [14-01]: Tab persistence via SettingsKeys.lastSettingsTab — read once on page open, no stream needed
+- [14-01]: Reset-to-defaults stores previous values for undo snackbar (no confirmation dialog)
 - [14-02]: SyncDirectory uses override path pattern (setOverridePath) — preserves singleton cache semantics
 - [14-02]: syncEnabled provider checks settings FIRST then directory existence — settings are single source of truth
 - [14-02]: Sync history stored as JSON string in KV store, capped at 5 entries — no new DB tables
@@ -124,5 +127,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-08
-Stopped at: Completed 14-02-PLAN.md — Sync tab & About tab
-Resume file: .planning/phases/14-settings-consolidation/14-02-SUMMARY.md
+Stopped at: Completed 14-01-PLAN.md — Settings data layer + tabbed layout
+Resume file: .planning/phases/14-settings-consolidation/14-01-SUMMARY.md
