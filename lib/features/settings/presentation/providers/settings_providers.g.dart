@@ -772,7 +772,7 @@ final class IncludeNoEnergyMutationsProvider
 }
 
 String _$includeNoEnergyMutationsHash() =>
-    r'c3e47de42e927a11846e2ee349b360e8e979976e';
+    r'6048d0d7ae7a5c544f69e7e5ae999fa5d4820d7d';
 
 /// Notifier for include-no-energy toggle mutations.
 
@@ -869,7 +869,7 @@ final class IncludeUnestimatedMutationsProvider
 }
 
 String _$includeUnestimatedMutationsHash() =>
-    r'55dd580b1fd25bc1b6225f99c8e40cd016a1a585';
+    r'7725b8b79aafdfb09a3f208459bdd917d06be8de';
 
 /// Notifier for include-unestimated toggle mutations.
 

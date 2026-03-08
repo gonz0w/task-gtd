@@ -45,7 +45,7 @@ final class CaptureMutationsProvider
   CaptureMutations create() => CaptureMutations();
 }
 
-String _$captureMutationsHash() => r'52fdd44124c2b9ba504afca04692121dfe532876';
+String _$captureMutationsHash() => r'4e9d09cfbed3074258709d722fc2eddde56151cf';
 
 /// Notifier for quick-capture task mutations.
 ///

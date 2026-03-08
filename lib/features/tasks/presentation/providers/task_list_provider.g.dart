@@ -232,7 +232,7 @@ final class TaskMutationsProvider
   TaskMutations create() => TaskMutations();
 }
 
-String _$taskMutationsHash() => r'3b26ec08048586485553708ffbad5aa2aae8a87b';
+String _$taskMutationsHash() => r'241f3e304817e2cf5fbcbed6de5e34dbdce10ca8';
 
 /// Notifier for task mutations (add, complete, delete).
 ///

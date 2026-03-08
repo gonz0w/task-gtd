@@ -258,22 +258,24 @@ final class NextActionTasksProvider
 
 String _$nextActionTasksHash() => r'620bdd6f9bb38187f198bdb01f2a6654d2a6f095';
 
-/// Provides a filtered stream of next-action tasks by context IDs.
+/// Provides a filtered stream of next-action tasks by context, energy, and time.
 ///
-/// Watches the repository's next-action stream and filters to only tasks
-/// whose contextId is in the provided [contextIds] set. If contextIds is
-/// empty, returns all tasks (no filtering). Powers the multi-context
-/// filter with OR logic.
+/// Watches the repository's next-action stream and applies three filter layers:
+/// 1. Context: if [contextIds] is non-empty, filter to matching contexts (OR logic)
+/// 2. Energy: if energy filter is active, filter by energy level
+/// 3. Time: if time filter is active, filter by estimated minutes
+/// Filters 2 + 3 use AND logic. Null task values pass through when include-unset is ON.
 
 @ProviderFor(filteredNextActionTasks)
 final filteredNextActionTasksProvider = FilteredNextActionTasksFamily._();
 
-/// Provides a filtered stream of next-action tasks by context IDs.
+/// Provides a filtered stream of next-action tasks by context, energy, and time.
 ///
-/// Watches the repository's next-action stream and filters to only tasks
-/// whose contextId is in the provided [contextIds] set. If contextIds is
-/// empty, returns all tasks (no filtering). Powers the multi-context
-/// filter with OR logic.
+/// Watches the repository's next-action stream and applies three filter layers:
+/// 1. Context: if [contextIds] is non-empty, filter to matching contexts (OR logic)
+/// 2. Energy: if energy filter is active, filter by energy level
+/// 3. Time: if time filter is active, filter by estimated minutes
+/// Filters 2 + 3 use AND logic. Null task values pass through when include-unset is ON.
 
 final class FilteredNextActionTasksProvider
     extends
@@ -283,12 +285,13 @@ final class FilteredNextActionTasksProvider
           Stream<List<TaskModel>>
         >
     with $FutureModifier<List<TaskModel>>, $StreamProvider<List<TaskModel>> {
-  /// Provides a filtered stream of next-action tasks by context IDs.
+  /// Provides a filtered stream of next-action tasks by context, energy, and time.
   ///
-  /// Watches the repository's next-action stream and filters to only tasks
-  /// whose contextId is in the provided [contextIds] set. If contextIds is
-  /// empty, returns all tasks (no filtering). Powers the multi-context
-  /// filter with OR logic.
+  /// Watches the repository's next-action stream and applies three filter layers:
+  /// 1. Context: if [contextIds] is non-empty, filter to matching contexts (OR logic)
+  /// 2. Energy: if energy filter is active, filter by energy level
+  /// 3. Time: if time filter is active, filter by estimated minutes
+  /// Filters 2 + 3 use AND logic. Null task values pass through when include-unset is ON.
   FilteredNextActionTasksProvider._({
     required FilteredNextActionTasksFamily super.from,
     required Set<String> super.argument,
@@ -335,14 +338,15 @@ final class FilteredNextActionTasksProvider
 }
 
 String _$filteredNextActionTasksHash() =>
-    r'8860693839909702418029b3fe4cca3226fc13f4';
+    r'4e709a3dd776b6a6efcd2356433c948e850e6d58';
 
-/// Provides a filtered stream of next-action tasks by context IDs.
+/// Provides a filtered stream of next-action tasks by context, energy, and time.
 ///
-/// Watches the repository's next-action stream and filters to only tasks
-/// whose contextId is in the provided [contextIds] set. If contextIds is
-/// empty, returns all tasks (no filtering). Powers the multi-context
-/// filter with OR logic.
+/// Watches the repository's next-action stream and applies three filter layers:
+/// 1. Context: if [contextIds] is non-empty, filter to matching contexts (OR logic)
+/// 2. Energy: if energy filter is active, filter by energy level
+/// 3. Time: if time filter is active, filter by estimated minutes
+/// Filters 2 + 3 use AND logic. Null task values pass through when include-unset is ON.
 
 final class FilteredNextActionTasksFamily extends $Family
     with $FunctionalFamilyOverride<Stream<List<TaskModel>>, Set<String>> {
@@ -355,12 +359,13 @@ final class FilteredNextActionTasksFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Provides a filtered stream of next-action tasks by context IDs.
+  /// Provides a filtered stream of next-action tasks by context, energy, and time.
   ///
-  /// Watches the repository's next-action stream and filters to only tasks
-  /// whose contextId is in the provided [contextIds] set. If contextIds is
-  /// empty, returns all tasks (no filtering). Powers the multi-context
-  /// filter with OR logic.
+  /// Watches the repository's next-action stream and applies three filter layers:
+  /// 1. Context: if [contextIds] is non-empty, filter to matching contexts (OR logic)
+  /// 2. Energy: if energy filter is active, filter by energy level
+  /// 3. Time: if time filter is active, filter by estimated minutes
+  /// Filters 2 + 3 use AND logic. Null task values pass through when include-unset is ON.
 
   FilteredNextActionTasksProvider call(Set<String> contextIds) =>
       FilteredNextActionTasksProvider._(argument: contextIds, from: this);
@@ -497,3 +502,593 @@ abstract class _$SelectedContextFilter extends $Notifier<Set<String>> {
     element.handleCreate(ref, build);
   }
 }
+
+/// State notifier holding the selected energy level filter.
+///
+/// Default: `null` (no energy filter — show all energy levels).
+/// Values: 'high', 'medium', 'low', or null.
+/// Persists to device-local settings via EnergyFilterMutations.
+
+@ProviderFor(SelectedEnergyFilter)
+final selectedEnergyFilterProvider = SelectedEnergyFilterProvider._();
+
+/// State notifier holding the selected energy level filter.
+///
+/// Default: `null` (no energy filter — show all energy levels).
+/// Values: 'high', 'medium', 'low', or null.
+/// Persists to device-local settings via EnergyFilterMutations.
+final class SelectedEnergyFilterProvider
+    extends $NotifierProvider<SelectedEnergyFilter, String?> {
+  /// State notifier holding the selected energy level filter.
+  ///
+  /// Default: `null` (no energy filter — show all energy levels).
+  /// Values: 'high', 'medium', 'low', or null.
+  /// Persists to device-local settings via EnergyFilterMutations.
+  SelectedEnergyFilterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'selectedEnergyFilterProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$selectedEnergyFilterHash();
+
+  @$internal
+  @override
+  SelectedEnergyFilter create() => SelectedEnergyFilter();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+}
+
+String _$selectedEnergyFilterHash() =>
+    r'159fb2c15fbf9ffa1d33e69232c2bd4bf3faae1b';
+
+/// State notifier holding the selected energy level filter.
+///
+/// Default: `null` (no energy filter — show all energy levels).
+/// Values: 'high', 'medium', 'low', or null.
+/// Persists to device-local settings via EnergyFilterMutations.
+
+abstract class _$SelectedEnergyFilter extends $Notifier<String?> {
+  String? build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<String?, String?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String?, String?>,
+              String?,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
+/// State notifier holding the selected time filter threshold in minutes.
+///
+/// Default: `null` (no time filter — "Any", show all durations).
+/// Values: 5, 15, 30, 60, 120, or null.
+/// Persists to device-local settings via TimeFilterMutations.
+
+@ProviderFor(SelectedTimeFilter)
+final selectedTimeFilterProvider = SelectedTimeFilterProvider._();
+
+/// State notifier holding the selected time filter threshold in minutes.
+///
+/// Default: `null` (no time filter — "Any", show all durations).
+/// Values: 5, 15, 30, 60, 120, or null.
+/// Persists to device-local settings via TimeFilterMutations.
+final class SelectedTimeFilterProvider
+    extends $NotifierProvider<SelectedTimeFilter, int?> {
+  /// State notifier holding the selected time filter threshold in minutes.
+  ///
+  /// Default: `null` (no time filter — "Any", show all durations).
+  /// Values: 5, 15, 30, 60, 120, or null.
+  /// Persists to device-local settings via TimeFilterMutations.
+  SelectedTimeFilterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'selectedTimeFilterProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$selectedTimeFilterHash();
+
+  @$internal
+  @override
+  SelectedTimeFilter create() => SelectedTimeFilter();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$selectedTimeFilterHash() =>
+    r'49b6539e0213ba5d83070ce0c9b86e8922fd2171';
+
+/// State notifier holding the selected time filter threshold in minutes.
+///
+/// Default: `null` (no time filter — "Any", show all durations).
+/// Values: 5, 15, 30, 60, 120, or null.
+/// Persists to device-local settings via TimeFilterMutations.
+
+abstract class _$SelectedTimeFilter extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
+/// State notifier for the "include tasks with no energy level" toggle.
+///
+/// Default: `true` — null-energy tasks pass through the energy filter.
+/// Persists to device-local settings.
+
+@ProviderFor(IncludeNoEnergy)
+final includeNoEnergyProvider = IncludeNoEnergyProvider._();
+
+/// State notifier for the "include tasks with no energy level" toggle.
+///
+/// Default: `true` — null-energy tasks pass through the energy filter.
+/// Persists to device-local settings.
+final class IncludeNoEnergyProvider
+    extends $NotifierProvider<IncludeNoEnergy, bool> {
+  /// State notifier for the "include tasks with no energy level" toggle.
+  ///
+  /// Default: `true` — null-energy tasks pass through the energy filter.
+  /// Persists to device-local settings.
+  IncludeNoEnergyProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'includeNoEnergyProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$includeNoEnergyHash();
+
+  @$internal
+  @override
+  IncludeNoEnergy create() => IncludeNoEnergy();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$includeNoEnergyHash() => r'c5a718fe5b90d7e8ffd9ef569c8562e50faab59c';
+
+/// State notifier for the "include tasks with no energy level" toggle.
+///
+/// Default: `true` — null-energy tasks pass through the energy filter.
+/// Persists to device-local settings.
+
+abstract class _$IncludeNoEnergy extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
+/// State notifier for the "include tasks with no time estimate" toggle.
+///
+/// Default: `true` — unestimated tasks pass through the time filter.
+/// Persists to device-local settings.
+
+@ProviderFor(IncludeUnestimated)
+final includeUnestimatedProvider = IncludeUnestimatedProvider._();
+
+/// State notifier for the "include tasks with no time estimate" toggle.
+///
+/// Default: `true` — unestimated tasks pass through the time filter.
+/// Persists to device-local settings.
+final class IncludeUnestimatedProvider
+    extends $NotifierProvider<IncludeUnestimated, bool> {
+  /// State notifier for the "include tasks with no time estimate" toggle.
+  ///
+  /// Default: `true` — unestimated tasks pass through the time filter.
+  /// Persists to device-local settings.
+  IncludeUnestimatedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'includeUnestimatedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$includeUnestimatedHash();
+
+  @$internal
+  @override
+  IncludeUnestimated create() => IncludeUnestimated();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$includeUnestimatedHash() =>
+    r'73410f1524c582b1f6e4d361f419843f3ba12f84';
+
+/// State notifier for the "include tasks with no time estimate" toggle.
+///
+/// Default: `true` — unestimated tasks pass through the time filter.
+/// Persists to device-local settings.
+
+abstract class _$IncludeUnestimated extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
+
+/// Whether any energy/time engage filter is currently active.
+///
+/// Used by UI to show/hide "X of Y shown" counter and "Show all" button.
+
+@ProviderFor(hasActiveEngageFilters)
+final hasActiveEngageFiltersProvider = HasActiveEngageFiltersProvider._();
+
+/// Whether any energy/time engage filter is currently active.
+///
+/// Used by UI to show/hide "X of Y shown" counter and "Show all" button.
+
+final class HasActiveEngageFiltersProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether any energy/time engage filter is currently active.
+  ///
+  /// Used by UI to show/hide "X of Y shown" counter and "Show all" button.
+  HasActiveEngageFiltersProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'hasActiveEngageFiltersProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$hasActiveEngageFiltersHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return hasActiveEngageFilters(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$hasActiveEngageFiltersHash() =>
+    r'5bbbeb48ea494eeb942d0959f9837dfb9e21fd2e';
+
+/// Provides a filtered stream of tasks for a specific context,
+/// with energy + time filtering applied client-side.
+///
+/// Watches `contextTasks(contextId)` and applies the active engage filters.
+/// Context is already determined by [contextId] — only energy + time applied.
+
+@ProviderFor(filteredContextTasks)
+final filteredContextTasksProvider = FilteredContextTasksFamily._();
+
+/// Provides a filtered stream of tasks for a specific context,
+/// with energy + time filtering applied client-side.
+///
+/// Watches `contextTasks(contextId)` and applies the active engage filters.
+/// Context is already determined by [contextId] — only energy + time applied.
+
+final class FilteredContextTasksProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<TaskModel>>,
+          List<TaskModel>,
+          Stream<List<TaskModel>>
+        >
+    with $FutureModifier<List<TaskModel>>, $StreamProvider<List<TaskModel>> {
+  /// Provides a filtered stream of tasks for a specific context,
+  /// with energy + time filtering applied client-side.
+  ///
+  /// Watches `contextTasks(contextId)` and applies the active engage filters.
+  /// Context is already determined by [contextId] — only energy + time applied.
+  FilteredContextTasksProvider._({
+    required FilteredContextTasksFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'filteredContextTasksProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$filteredContextTasksHash();
+
+  @override
+  String toString() {
+    return r'filteredContextTasksProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<List<TaskModel>> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<TaskModel>> create(Ref ref) {
+    final argument = this.argument as String;
+    return filteredContextTasks(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is FilteredContextTasksProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$filteredContextTasksHash() =>
+    r'7409fb7b84ba04bb2b64e3664840773815611d1a';
+
+/// Provides a filtered stream of tasks for a specific context,
+/// with energy + time filtering applied client-side.
+///
+/// Watches `contextTasks(contextId)` and applies the active engage filters.
+/// Context is already determined by [contextId] — only energy + time applied.
+
+final class FilteredContextTasksFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<List<TaskModel>>, String> {
+  FilteredContextTasksFamily._()
+    : super(
+        retry: null,
+        name: r'filteredContextTasksProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Provides a filtered stream of tasks for a specific context,
+  /// with energy + time filtering applied client-side.
+  ///
+  /// Watches `contextTasks(contextId)` and applies the active engage filters.
+  /// Context is already determined by [contextId] — only energy + time applied.
+
+  FilteredContextTasksProvider call(String contextId) =>
+      FilteredContextTasksProvider._(argument: contextId, from: this);
+
+  @override
+  String toString() => r'filteredContextTasksProvider';
+}
+
+/// Provides the unfiltered count of tasks in a context.
+///
+/// Used alongside `filteredContextTasks` to display "X of Y shown".
+/// This watches the raw (unfiltered) context task stream.
+
+@ProviderFor(unfilteredContextTaskCount)
+final unfilteredContextTaskCountProvider = UnfilteredContextTaskCountFamily._();
+
+/// Provides the unfiltered count of tasks in a context.
+///
+/// Used alongside `filteredContextTasks` to display "X of Y shown".
+/// This watches the raw (unfiltered) context task stream.
+
+final class UnfilteredContextTaskCountProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  /// Provides the unfiltered count of tasks in a context.
+  ///
+  /// Used alongside `filteredContextTasks` to display "X of Y shown".
+  /// This watches the raw (unfiltered) context task stream.
+  UnfilteredContextTaskCountProvider._({
+    required UnfilteredContextTaskCountFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: null,
+         name: r'unfilteredContextTaskCountProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$unfilteredContextTaskCountHash();
+
+  @override
+  String toString() {
+    return r'unfilteredContextTaskCountProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    final argument = this.argument as String;
+    return unfilteredContextTaskCount(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is UnfilteredContextTaskCountProvider &&
+        other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$unfilteredContextTaskCountHash() =>
+    r'e1e4e9f9fad5a798d5822a0f4e52b1ed371cc978';
+
+/// Provides the unfiltered count of tasks in a context.
+///
+/// Used alongside `filteredContextTasks` to display "X of Y shown".
+/// This watches the raw (unfiltered) context task stream.
+
+final class UnfilteredContextTaskCountFamily extends $Family
+    with $FunctionalFamilyOverride<Stream<int>, String> {
+  UnfilteredContextTaskCountFamily._()
+    : super(
+        retry: null,
+        name: r'unfilteredContextTaskCountProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Provides the unfiltered count of tasks in a context.
+  ///
+  /// Used alongside `filteredContextTasks` to display "X of Y shown".
+  /// This watches the raw (unfiltered) context task stream.
+
+  UnfilteredContextTaskCountProvider call(String contextId) =>
+      UnfilteredContextTaskCountProvider._(argument: contextId, from: this);
+
+  @override
+  String toString() => r'unfilteredContextTaskCountProvider';
+}
+
+/// Provides the unfiltered count of all next-action tasks.
+///
+/// Used alongside `filteredNextActionTasks` to display "X of Y shown".
+
+@ProviderFor(unfilteredNextActionTaskCount)
+final unfilteredNextActionTaskCountProvider =
+    UnfilteredNextActionTaskCountProvider._();
+
+/// Provides the unfiltered count of all next-action tasks.
+///
+/// Used alongside `filteredNextActionTasks` to display "X of Y shown".
+
+final class UnfilteredNextActionTaskCountProvider
+    extends $FunctionalProvider<AsyncValue<int>, int, Stream<int>>
+    with $FutureModifier<int>, $StreamProvider<int> {
+  /// Provides the unfiltered count of all next-action tasks.
+  ///
+  /// Used alongside `filteredNextActionTasks` to display "X of Y shown".
+  UnfilteredNextActionTaskCountProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'unfilteredNextActionTaskCountProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$unfilteredNextActionTaskCountHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<int> create(Ref ref) {
+    return unfilteredNextActionTaskCount(ref);
+  }
+}
+
+String _$unfilteredNextActionTaskCountHash() =>
+    r'94031c368162bcd467e69c8d49940b47685240d9';
