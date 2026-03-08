@@ -6,6 +6,7 @@ import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
+import 'package:task_gtd/features/engage/presentation/widgets/engage_filter_bar.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
@@ -39,6 +40,8 @@ class ContextViewPage extends ConsumerStatefulWidget {
 
 class _ContextViewPageState extends ConsumerState<ContextViewPage> {
   bool _hasAnimated = false;
+  String? _previousEnergyFilter;
+  int? _previousTimeFilter;
 
   @override
   void didUpdateWidget(ContextViewPage oldWidget) {
@@ -50,7 +53,17 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tasksAsync = ref.watch(contextTasksProvider(widget.contextId));
+    // Watch energy/time filters and reset animation on change.
+    final currentEnergy = ref.watch(selectedEnergyFilterProvider);
+    final currentTime = ref.watch(selectedTimeFilterProvider);
+
+    if (currentEnergy != _previousEnergyFilter || currentTime != _previousTimeFilter) {
+      _hasAnimated = false;
+      _previousEnergyFilter = currentEnergy;
+      _previousTimeFilter = currentTime;
+    }
+
+    final tasksAsync = ref.watch(filteredContextTasksProvider(widget.contextId));
     final contextsAsync = ref.watch(contextListProvider);
     final projectsAsync = ref.watch(projectListProvider);
 
@@ -64,6 +77,11 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
       loading: () => '@...',
       error: (_, __) => '@context',
     );
+
+    // Compute total/filtered counts for "X of Y shown" counter.
+    final unfilteredCountAsync = ref.watch(unfilteredContextTaskCountProvider(widget.contextId));
+    final totalCount = unfilteredCountAsync.asData?.value ?? 0;
+    final filteredCount = tasksAsync.asData?.value.length ?? 0;
 
     // Build a project name lookup map
     final projectNames = projectsAsync.when(
@@ -93,6 +111,12 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
                   ),
             ),
           ),
+        ),
+
+        // -- Filter Bar -----------------------------------------------
+        EngageFilterBar(
+          totalTaskCount: totalCount,
+          filteredTaskCount: filteredCount,
         ),
 
         // -- Task List ------------------------------------------------
