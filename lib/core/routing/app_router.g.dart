@@ -16,8 +16,8 @@ part of 'app_router.dart';
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags, 9: Clarify,
-///   10: Projects, 11: Areas, 12: Settings
+///   7: Contexts, 8: Tags, 9: Clarify, 10: Review,
+///   11: Projects, 12: Areas, 13: Settings
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
@@ -30,8 +30,8 @@ final appRouterProvider = AppRouterProvider._();
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: Waiting For, 6: Logbook,
-///   7: Contexts, 8: Tags, 9: Clarify,
-///   10: Projects, 11: Areas, 12: Settings
+///   7: Contexts, 8: Tags, 9: Clarify, 10: Review,
+///   11: Projects, 12: Areas, 13: Settings
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
@@ -44,8 +44,8 @@ final class AppRouterProvider
   /// Branch index mapping:
   ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
   ///   4: Someday, 5: Waiting For, 6: Logbook,
-  ///   7: Contexts, 8: Tags, 9: Clarify,
-  ///   10: Projects, 11: Areas, 12: Settings
+  ///   7: Contexts, 8: Tags, 9: Clarify, 10: Review,
+  ///   11: Projects, 12: Areas, 13: Settings
   AppRouterProvider._()
     : super(
         from: null,
@@ -79,4 +79,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'7fdf2372d090c014f2b49d7406736d3349b0b006';
+String _$appRouterHash() => r'3fcbc0ac57d42f3cd3a2bda641958b0fc29b2f8d';

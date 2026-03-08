@@ -380,3 +380,109 @@ abstract class _$DensityModeMutations extends $AsyncNotifier<void> {
     element.handleCreate(ref, build);
   }
 }
+
+/// Watches the persisted review day preference.
+///
+/// Returns `'sunday'` as default until a preference is stored.
+/// Used by the Settings page to show/edit the review day.
+
+@ProviderFor(settingsReviewDay)
+final settingsReviewDayProvider = SettingsReviewDayProvider._();
+
+/// Watches the persisted review day preference.
+///
+/// Returns `'sunday'` as default until a preference is stored.
+/// Used by the Settings page to show/edit the review day.
+
+final class SettingsReviewDayProvider
+    extends $FunctionalProvider<AsyncValue<String>, String, Stream<String>>
+    with $FutureModifier<String>, $StreamProvider<String> {
+  /// Watches the persisted review day preference.
+  ///
+  /// Returns `'sunday'` as default until a preference is stored.
+  /// Used by the Settings page to show/edit the review day.
+  SettingsReviewDayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'settingsReviewDayProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$settingsReviewDayHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<String> create(Ref ref) {
+    return settingsReviewDay(ref);
+  }
+}
+
+String _$settingsReviewDayHash() => r'29809d119eb697a5bca425c695ca658d38e5e19d';
+
+/// Notifier for review day mutations.
+///
+/// Provides [setReviewDay] to persist the user's choice.
+
+@ProviderFor(ReviewDayMutations)
+final reviewDayMutationsProvider = ReviewDayMutationsProvider._();
+
+/// Notifier for review day mutations.
+///
+/// Provides [setReviewDay] to persist the user's choice.
+final class ReviewDayMutationsProvider
+    extends $AsyncNotifierProvider<ReviewDayMutations, void> {
+  /// Notifier for review day mutations.
+  ///
+  /// Provides [setReviewDay] to persist the user's choice.
+  ReviewDayMutationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'reviewDayMutationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$reviewDayMutationsHash();
+
+  @$internal
+  @override
+  ReviewDayMutations create() => ReviewDayMutations();
+}
+
+String _$reviewDayMutationsHash() =>
+    r'e5b8d47831d65f38868b521b16f0bb467d98c01a';
+
+/// Notifier for review day mutations.
+///
+/// Provides [setReviewDay] to persist the user's choice.
+
+abstract class _$ReviewDayMutations extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}

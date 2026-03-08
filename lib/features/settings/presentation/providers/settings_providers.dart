@@ -92,3 +92,30 @@ class DensityModeMutations extends _$DensityModeMutations {
     await repo.setDensityMode(mode);
   }
 }
+
+/// Watches the persisted review day preference.
+///
+/// Returns `'sunday'` as default until a preference is stored.
+/// Used by the Settings page to show/edit the review day.
+@riverpod
+Stream<String> settingsReviewDay(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchReviewDay();
+}
+
+/// Notifier for review day mutations.
+///
+/// Provides [setReviewDay] to persist the user's choice.
+@riverpod
+class ReviewDayMutations extends _$ReviewDayMutations {
+  @override
+  FutureOr<void> build() {
+    // No state — mutations are fire-and-forget.
+  }
+
+  /// Persists the user's review day selection.
+  Future<void> setReviewDay(String day) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setReviewDay(day);
+  }
+}

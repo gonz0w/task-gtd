@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 
-/// Settings page with theme switching and notification config.
+/// Settings page with theme switching, review day, and notification config.
 ///
 /// Sections:
 ///   - Appearance: theme mode toggle (Light / Dark / System),
 ///     density toggle (Comfortable / Compact)
+///   - Weekly Review: review day preference (Monday–Sunday)
 ///   - Notifications: reminder timing selector
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -16,6 +17,7 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeModeAsync = ref.watch(themeModeProvider);
     final densityModeAsync = ref.watch(densityModeProvider);
+    final reviewDayAsync = ref.watch(settingsReviewDayProvider);
     final reminderOffsetAsync = ref.watch(reminderOffsetProvider);
     final theme = Theme.of(context);
 
@@ -61,6 +63,32 @@ class SettingsPage extends ConsumerWidget {
           const SizedBox(height: Spacing.xs),
           Text(
             'Comfortable shows fewer items with more breathing room',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+            ),
+          ),
+          const SizedBox(height: Spacing.xxl),
+          Divider(color: theme.dividerColor),
+          const SizedBox(height: Spacing.lg),
+          // ── Weekly Review Section ──────────────────────────
+          Text(
+            'Weekly Review',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: Spacing.md),
+          _ReviewDaySelector(
+            currentDay: reviewDayAsync.asData?.value ?? 'sunday',
+            onChanged: (day) {
+              ref
+                  .read(reviewDayMutationsProvider.notifier)
+                  .setReviewDay(day);
+            },
+          ),
+          const SizedBox(height: Spacing.sm),
+          Text(
+            "You'll see a reminder badge on the review day each week",
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
             ),
@@ -165,6 +193,52 @@ class _DensityModeSelector extends StatelessWidget {
       selected: {currentMode},
       onSelectionChanged: (selected) => onChanged(selected.first),
       showSelectedIcon: false,
+    );
+  }
+}
+
+/// Dropdown selector for the preferred weekly review day.
+///
+/// Shows Monday through Sunday options, defaulting to Sunday.
+class _ReviewDaySelector extends StatelessWidget {
+  const _ReviewDaySelector({
+    required this.currentDay,
+    required this.onChanged,
+  });
+
+  final String currentDay;
+  final ValueChanged<String> onChanged;
+
+  static const _days = <String, String>{
+    'monday': 'Monday',
+    'tuesday': 'Tuesday',
+    'wednesday': 'Wednesday',
+    'thursday': 'Thursday',
+    'friday': 'Friday',
+    'saturday': 'Saturday',
+    'sunday': 'Sunday',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return DropdownButtonFormField<String>(
+      initialValue: _days.containsKey(currentDay) ? currentDay : 'sunday',
+      decoration: const InputDecoration(
+        labelText: 'Review Day',
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: Spacing.md,
+          vertical: Spacing.md,
+        ),
+      ),
+      items: _days.entries.map((entry) {
+        return DropdownMenuItem<String>(
+          value: entry.key,
+          child: Text(entry.value),
+        );
+      }).toList(),
+      onChanged: (value) {
+        if (value != null) onChanged(value);
+      },
     );
   }
 }

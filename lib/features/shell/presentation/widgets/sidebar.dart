@@ -11,6 +11,7 @@ import 'package:task_gtd/features/contexts/presentation/providers/context_provid
 import 'package:task_gtd/features/engage/presentation/providers/engage_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/review/presentation/providers/review_providers.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_group.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar_item.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sync_status_indicator.dart';
@@ -27,7 +28,7 @@ import 'package:task_gtd/features/tasks/presentation/providers/task_list_provide
 /// Branch index mapping:
 ///   0: Inbox, 1: Today, 2: Upcoming, 3: Next Actions,
 ///   4: Someday, 5: WaitingFor, 6: Logbook, 7: Contexts, 8: Tags,
-///   9: Clarify, 10+: dynamic projects (unassigned first, then area-grouped)
+///   9: Clarify, 10: Review, 11+: dynamic projects (unassigned first, then area-grouped)
 ///
 /// Supports drag-and-drop: tasks can be dragged from the list to
 /// sidebar project items (moves task to that project) or to
@@ -184,6 +185,12 @@ class Sidebar extends ConsumerWidget {
                       label: 'Clarify',
                       count: inboxCount,
                     ),
+                    _ReviewSidebarItem(
+                      index: 10,
+                      isSelected: selectedIndex == 10,
+                      isCollapsed: isCollapsed,
+                      onTap: () => onItemSelected(10),
+                    ),
                   ],
                 ),
 
@@ -207,7 +214,7 @@ class Sidebar extends ConsumerWidget {
           // ── Settings & Sync ────────────────────────────
           const SizedBox(height: Spacing.xs),
           _buildItem(
-            index: 12,
+            index: 13,
             icon: Icons.settings_rounded,
             label: 'Settings',
           ),
@@ -232,6 +239,159 @@ class Sidebar extends ConsumerWidget {
       isDisabled: isDisabled,
       count: count,
       onTap: () => onItemSelected(index),
+    );
+  }
+}
+
+/// Review sidebar item that shows a warm amber dot when review is due.
+///
+/// Watches [isReviewDueProvider] to determine badge visibility.
+/// The dot is a small 8px circle (not a count badge) positioned
+/// after the label text.
+class _ReviewSidebarItem extends ConsumerWidget {
+  const _ReviewSidebarItem({
+    required this.index,
+    required this.isSelected,
+    required this.isCollapsed,
+    required this.onTap,
+  });
+
+  final int index;
+  final bool isSelected;
+  final bool isCollapsed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDueAsync = ref.watch(isReviewDueProvider);
+    final isDue = isDueAsync.when(
+      data: (due) => due,
+      loading: () => false,
+      error: (_, __) => false,
+    );
+
+    return _ReviewSidebarItemLayout(
+      icon: Icons.rate_review_rounded,
+      label: 'Review',
+      isSelected: isSelected,
+      isCollapsed: isCollapsed,
+      showDueDot: isDue,
+      onTap: onTap,
+    );
+  }
+}
+
+/// Layout widget for the Review sidebar item with optional due dot.
+///
+/// Mirrors the standard [SidebarItem] layout but replaces the count
+/// badge with a warm amber dot indicator.
+class _ReviewSidebarItemLayout extends StatefulWidget {
+  const _ReviewSidebarItemLayout({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.isCollapsed,
+    required this.showDueDot,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final bool isCollapsed;
+  final bool showDueDot;
+  final VoidCallback onTap;
+
+  @override
+  State<_ReviewSidebarItemLayout> createState() =>
+      _ReviewSidebarItemLayoutState();
+}
+
+class _ReviewSidebarItemLayoutState
+    extends State<_ReviewSidebarItemLayout> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final tooNarrow = constraints.maxWidth < 80;
+            final showExpanded = !widget.isCollapsed && !tooNarrow;
+
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              curve: Curves.easeInOut,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Spacing.md,
+                vertical: Spacing.md,
+              ),
+              decoration: BoxDecoration(
+                color: widget.isSelected
+                    ? AppColors.sidebarSel(context)
+                    : _isHovered
+                        ? AppColors.sidebarHov(context)
+                        : Colors.transparent,
+                borderRadius: BorderRadius.circular(Spacing.sm),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    widget.icon,
+                    size: 20,
+                    color: widget.isSelected
+                        ? AppColors.primary
+                        : isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.textSecondary,
+                  ),
+                  if (showExpanded) ...[
+                    const SizedBox(width: Spacing.md),
+                    Expanded(
+                      child: Text(
+                        widget.label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: widget.isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: widget.isSelected
+                              ? AppColors.primary
+                              : isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.textPrimary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (widget.showDueDot)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.xs + 2,
+                          vertical: 2,
+                        ),
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: AppColors.warmAmber,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
