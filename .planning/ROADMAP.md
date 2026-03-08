@@ -291,7 +291,13 @@ Plans:
   2. User can filter tasks by available time to show only tasks that fit (e.g., "show tasks ≤ 30 minutes")
   3. User can combine energy + time + context filters in a unified filter bar — the GTD triple filter — with tasks sorted by Eisenhower priority within results
   4. Null energy/time values pass through all filters (tasks without metadata always show), and filtered views display "X of Y shown" with a one-click "Show all" reset
-**Plans**: TBD
+**Plans**: 4 plans in 4 waves
+
+Plans:
+- [ ] 11-01-PLAN.md — Filter state layer + settings persistence (SettingsKeys, SettingsRepository, providers, engage filter notifiers, filtered task providers)
+- [ ] 11-02-PLAN.md — EngageFilterBar widget (energy chips, time slider, include-unset toggles, counter, reset, responsive collapse)
+- [ ] 11-03-PLAN.md — View integration (Context View + Next Actions wiring, filtered providers, stagger animation reset)
+- [ ] 11-04-PLAN.md — Filter animations + filtered empty state (cross-fade transitions, smart suggestions, Show All button)
 
 #### Notes
 - This IS the v1.2 value proposition — context × energy × time × Eisenhower sort is GTD done right; no major competitor does this
@@ -393,8 +399,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Transitions + Motion | v1.1 | 4/4 | Complete | 2026-03-07 |
 | 8. Weekly Review Core | v1.1 | 4/4 | Complete | 2026-03-07 |
 | 9. Review Dashboard + Enhancements | v1.1 | 2/2 | Complete | 2026-03-08 |
-| 10. Data Foundation | 2/4 | In Progress|  | - |
-| 11. Energy & Time Filtering | v1.2 | 0/? | Not started | - |
+| 10. Data Foundation | v1.2 | 4/4 | Complete | 2026-03-08 |
+| 11. Energy & Time Filtering | v1.2 | 1/4 | In Progress | - |
 | 12. Habit Tracking | v1.2 | 0/? | Not started | - |
 | 13. Focus Mode | v1.2 | 0/? | Not started | - |
 | 14. Settings Consolidation | v1.2 | 0/? | Not started | - |

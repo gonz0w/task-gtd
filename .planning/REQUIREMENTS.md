@@ -319,12 +319,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|--------------|
 | ENR-01 | Phase 10 | Complete (10-03) | TBD |
 | ENR-02 | Phase 10 | Complete (10-03) | TBD |
-| ENR-03 | Phase 11 | Pending | TBD |
-| ENR-04 | Phase 10 | Data layer done (10-01) — UI pending (10-04) | TBD |
-| ENR-05 | Phase 11 | Pending | TBD |
+| ENR-03 | Phase 11 | In Progress (11-01: state layer) | TBD |
+| ENR-04 | Phase 10 | Complete (10-04) | TBD |
+| ENR-05 | Phase 11 | In Progress (11-01: state layer) | TBD |
 | TIM-01 | Phase 10 | Complete (10-03) | TBD |
 | TIM-02 | Phase 10 | Complete (10-03) | TBD |
-| TIM-03 | Phase 11 | Pending | TBD |
+| TIM-03 | Phase 11 | In Progress (11-01: state layer) | TBD |
 | TIM-04 | Phase 10 | Complete | TBD |
 | HAB-01 | Phase 12 | Pending | TBD |
 | HAB-02 | Phase 12 | Pending | TBD |
@@ -351,7 +351,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 **Coverage (all milestones):**
 - v1.0 requirements: 45 total (42 complete, 3 pending from Phase 5)
 - v1.1 requirements: 24 total (24 complete, mapped to phases 6–9)
-- v1.2 requirements: 30 total (0 complete, mapped to phases 10–15)
+- v1.2 requirements: 30 total (7 complete, 3 in progress, mapped to phases 10–15)
 - Mapped to phases: 45 (v1.0) + 24 (v1.1) + 30 (v1.2) = 99 total
 - Unmapped: 0
 
