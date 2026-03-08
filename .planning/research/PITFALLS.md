@@ -1,352 +1,374 @@
-# Pitfalls Research
+# Domain Pitfalls
 
-**Domain:** Adding Weekly Review + Visual Polish to Existing Flutter GTD App
-**Researched:** 2026-03-07
-**Confidence:** HIGH (based on deep codebase analysis of 34 files with hardcoded AppColors, 23 files with isDark branching, 28 animation call sites, existing CRDT sync across 7 tables, and extensive GTD methodology research)
-
-<pitfalls_compact>
-**Top pitfalls:**
-1. **Theme change cascade breaks existing widgets** — Use golden tests as baseline before ANY color/spacing changes; modify AppTheme, not individual widgets (Phase: Visual Polish)
-2. **Weekly Review reads stale provider data across 5 GTD lists** — Build review-specific aggregate providers, not reuse page-level ones; test with concurrent sync (Phase: Weekly Review)
-3. **Visual polish "one more tweak" syndrome** — Define done-criteria per widget BEFORE starting; time-box polish to prevent scope creep into rewrite (Phase: Visual Polish)
-4. **Animation performance diverges Linux vs macOS** — Linux uses Skia (not Impeller); test animations on BOTH platforms; avoid GPU-heavy effects (Phase: Visual Polish)
-5. **Weekly Review wizard state lost on navigation/sync** — Use dedicated Riverpod notifier with persistence, not ephemeral widget state; undo stack must not clear during review (Phase: Weekly Review)
-
-**Tech debt traps:**
-- 74 hardcoded AppColors references in task_detail_panel.dart alone — don't "fix" all of them at once
-- isDark() ternary pattern repeated 63+ times across 23 files — refactoring this mid-polish creates merge hell
-- TaskRow has SingleTickerProviderStateMixin already; adding more animations requires TickerProviderStateMixin upgrade
-
-**"Looks done but isn't" checks:**
-- Weekly Review: verify it works when inbox has 0 items AND when it has 200
-- Weekly Review: verify CRDT sync mid-review doesn't crash the wizard
-- Page transitions: verify keyboard shortcuts still work during/after transitions
-- Theme changes: verify dark mode AND light mode after every change
-- Animation polish: verify on Linux (Skia) not just macOS (Impeller)
-- Completion effects: verify existing task_row completion animation still works after polish
-</pitfalls_compact>
+**Domain:** Adding energy levels, time estimates, habit tracking, focus mode, settings consolidation, and UX polish to an existing Flutter desktop GTD app (TaskGTD v1.2)
+**Researched:** 2026-03-08
+**Confidence:** HIGH (based on codebase analysis of database schema, sync engine, task model, settings architecture, undo system, existing migration patterns, and prior milestone verification reports)
 
 ---
 
 ## Critical Pitfalls
 
-### Pitfall 1: Theme Change Cascade — Touching AppColors Breaks Everything
+Mistakes that cause data loss, sync corruption, or rewrites.
 
-**What goes wrong:** Modifying colors, spacing, or component themes in `AppTheme` or `AppColors` causes unintended visual regressions across 34 files and hundreds of widgets. A "simple" border radius change to cards ripples through task rows, detail panels, sidebar items, search results, capture dialogs, and the clarify workflow. The developer thinks they changed one thing; they actually changed 30.
+### Pitfall 1: drift_crdt Schema Migration Breaks Sync Between Devices on Different Versions
 
-**Why it happens:** The app has two parallel theming paths that fight each other:
-1. **FlexColorScheme** generates full `ThemeData` in `app_theme.dart` (371 lines of theme overrides)
-2. **Direct `AppColors` references** hardcoded in 34 widget files (490+ individual references)
-3. **`AppColors.isDark(context)` ternary branches** in 23 files (63+ branch points)
+**What goes wrong:** Adding `energyLevel` and `timeEstimate` columns to the `tasks` table creates a schema version mismatch. Device A upgrades to schema v7 and starts writing rows with the new columns. Device B is still on v6. The `ChangesetEngine` uses raw `SELECT * FROM tasks` and raw `INSERT INTO tasks` with dynamic column lists (see `changeset_engine.dart:199`). When Device B receives a changeset containing columns it doesn't have (`energy_level`, `time_estimate`), the `INSERT` statement fails because the column doesn't exist in the v6 schema.
 
-When you change the FlexColorScheme config, it updates the `ThemeData` — but widgets using `AppColors.textPrimary` directly bypass the theme entirely. When you change `AppColors.textPrimary`, you change it in all 34 files simultaneously. There's no way to scope a change.
+**Why it happens:** The existing `ChangesetEngine._insertRow()` and `_updateRow()` methods build SQL dynamically from all keys in the incoming changeset row map. They don't filter out unknown columns. The `_tableOrder` list is hardcoded but the column handling is not defensive. This was never a problem before because both devices ran the same app version — but with v1.2 rolling out, there will be a window where devices are on different schema versions.
 
-**How to avoid:**
-1. **Capture golden test baselines** for every existing page/widget BEFORE any theme work. Run goldens on both light and dark mode, both macOS and Linux.
-2. **Never change `AppColors` values directly** — they are the canonical palette. Instead, add new semantic tokens via `ThemeExtension<T>` if you need new colors.
-3. **Work top-down from AppTheme**, not bottom-up from widgets. Change the `FlexSubThemesData` config (border radius, elevation, etc.) and let Flutter propagate. Only touch individual widgets for truly custom styling.
-4. **Do one component category at a time** (all buttons, then all cards, then all inputs) — never mix categories in a single commit.
-5. **Test dark mode after EVERY change** — the `isDark` branching means a fix in light mode can break dark mode silently.
+**Consequences:** Sync between devices on different schema versions silently fails or throws exceptions. If both devices have been making changes, one device's data is lost. The periodic sync (every 30s) will repeatedly fail, exhausting error handling.
 
-**Warning signs:** "It looks fine on my machine" (tested one theme mode on one platform), QA finding color inconsistencies in screenshots.
+**Prevention:**
+1. Make `ChangesetEngine._insertRow()` and `_updateRow()` filter incoming row keys against the actual table columns (query `PRAGMA table_info(tableName)` on first use, cache the result). Unknown columns should be silently ignored.
+2. New columns MUST have defaults or be nullable. Never add a non-nullable column without a default to a CRDT-synced table.
+3. Test the exact scenario: v6 DB receives changeset from v7 DB, and vice versa.
+4. Consider adding a `schemaVersion` field to the changeset JSON envelope so receiving nodes can log warnings about version mismatches.
 
-**Phase to address:** Visual Polish — must be the FIRST step (capture baselines before changing anything)
+**Detection:** Integration tests that create two databases at different schema versions and sync between them. Monitor sync error logs for `SqliteException` during merge.
 
----
+**Phase to address:** First phase (schema migration) — must be solved before any new columns are added.
 
-### Pitfall 2: Weekly Review Reads Stale Data During Multi-Step Wizard
-
-**What goes wrong:** The weekly review wizard walks through 5 GTD lists (Inbox → Next Actions → Projects → Someday/Maybe → Waiting For). If the user takes 30+ minutes to complete the review, the underlying data changes — tasks sync from another device, due dates arrive, deferred tasks become available. The wizard shows stale data, and actions taken during the review conflict with the real state.
-
-**Why it happens:** The existing pages (SomedayPage, WaitingForPage, etc.) each have their own Riverpod providers (`somedayTasksProvider`, `waitingForTasksProvider`). If the review wizard creates its own providers or snapshots data at review-start, those snapshots go stale. If it reuses the page providers, the wizard state can shift under the user as sync events arrive.
-
-**Evidence from codebase:**
-- `SyncOrchestrator` runs periodic import every 30 seconds (line 293)
-- `ChangesetEngine.mergeChangeset()` runs in a single DB transaction — it can insert/update/skip rows that the review wizard is currently displaying
-- The 7 synced tables include tasks, projects, areas — all entities the review touches
-
-**How to avoid:**
-1. **Use live Riverpod providers, not snapshots** — the review should show current state, not frozen state. If a task gets completed on another device during review, the wizard step count should update.
-2. **Build review-specific aggregate providers** that combine all 5 lists with review metadata (reviewed/not-reviewed flags). Don't try to reuse `somedayTasksProvider` directly in the wizard — wrap it.
-3. **Handle the "list changed mid-step" case explicitly** — if the user is reviewing Someday items and sync adds 3 more, show them with a "New since review started" indicator, don't silently append.
-4. **Never batch-write review progress** — persist each "reviewed" decision immediately. If the app crashes at step 3 of 5, steps 1-2 should be saved.
-5. **Test with sync running** — simulate a sync event arriving during each wizard step.
-
-**Warning signs:** Review wizard showing different counts than the sidebar badges, user reviewing an item that was already completed on another device.
-
-**Phase to address:** Weekly Review
+**Confidence:** HIGH — verified by reading `changeset_engine.dart` lines 195-228, confirmed the raw SQL dynamic column pattern.
 
 ---
 
-### Pitfall 3: Animation Performance Diverges Between Linux (Skia) and macOS (Impeller)
+### Pitfall 2: Adding Columns to CRDT Tables Without Coordinating with drift_crdt Query Hijacking
 
-**What goes wrong:** Animations that run smoothly on macOS (Impeller rendering engine) stutter or jank on Linux (Skia rendering engine). The developer builds and tests on macOS, ships, and Linux users report "laggy" animations. This is especially problematic for page transitions and list animations that involve many simultaneous widgets.
+**What goes wrong:** The `drift_crdt` package "hijacks" SQL queries to manage CRDT functions (from drift_crdt docs: "At the moment migrations are not supported. This is because the CRDT implementation hijacks the SQL queries and modifies them to manage the CRDT functions"). Standard `m.addColumn()` in the Drift migration strategy may not work correctly because drift_crdt intercepts and modifies the SQL statements.
 
-**Why it happens:**
-- **macOS uses Impeller** (pre-compiled shaders, no runtime shader compilation jank)
-- **Linux uses Skia** (still the default in 2026 per State of Flutter report; Impeller thread merge landed on macOS/Windows with Linux coming later)
-- Skia compiles shaders at runtime on first use, causing "first-run jank" for new animation types
-- The Great Thread Merge (Flutter 3.29+) reduced latency on macOS but isn't available on Linux yet
-- The app already has 28 animation call sites — adding page transitions and list animations could push Skia past its budget on Linux
+**Why it happens:** The project uses `drift_crdt` from a git ref (`Jei-sKappa/drift_crdt` main branch). This is a community package with explicit documentation stating migrations are not supported out-of-the-box. However, the existing codebase has successfully added columns 5 times (schema v1→v6), using plain `m.addColumn()` in the `onUpgrade` callback — so the project has a proven working pattern.
 
-**Evidence:**
-- State of Flutter 2026: "Impeller is default on iOS and Android API 29+. Skia remains on Linux (and web)."
-- Flutter 3.35 merges threads on macOS and Windows, "with Linux coming at a later date"
-- Existing `task_row.dart` has a 1200ms multi-phase animation (checkbox scale → flash → slide out) with `SingleTickerProviderStateMixin` — adding page transitions means multiple concurrent AnimationControllers
+**Consequences:** If the pattern diverges (e.g., using step-by-step migrations instead of the existing raw pattern, or trying `m.alterTable()` for something more complex), the CRDT interceptor may fail silently. Data written to new columns on one device doesn't propagate to other devices.
 
-**How to avoid:**
-1. **Test every animation on Linux first, macOS second** — Skia is the harder target. If it's smooth on Skia, Impeller will be fine.
-2. **Use implicit animations** (`AnimatedContainer`, `AnimatedOpacity`, `AnimatedSize`) over explicit ones where possible — they're simpler and have fewer jank vectors.
-3. **Keep page transitions under 300ms** — longer transitions are more likely to drop frames.
-4. **Avoid opacity-based animations on large subtrees** — `Opacity` widget forces offscreen compositing on Skia. Use `FadeTransition` (which is already used in the codebase) or `AnimatedOpacity`.
-5. **Profile with `flutter run --profile`** on Linux — DevTools Timeline view shows frame budget violations.
-6. **Don't animate during list rebuilds** — if a task list is rebuilding from a Riverpod provider change, don't also run a page transition. Sequence them.
-7. **Batch list item animations** — when showing staggered entry animations for list items, limit to 5-10 visible items, not the entire list.
+**Prevention:**
+1. Follow the EXACT same pattern used in existing migrations (see `database.dart:64-97`). Use `m.addColumn(tasks, tasks.newColumn)` directly in the `if (from < N)` block.
+2. New columns should be **nullable with defaults** to match the CrdtColumns mixin behavior. The existing pattern (e.g., `eisenhowerQuadrant` added in v3→v4) uses `text().withDefault(const Constant('q2')).nullable()()` — follow this exactly for `energyLevel` and `timeEstimate`.
+3. After migration, verify the column appears in `SELECT * FROM tasks` output AND that the CRDT `modified` timestamp updates when the new column is changed.
+4. Run the existing sync integration tests after adding columns to verify round-trip behavior.
 
-**Warning signs:** Animation DevTools showing frames >16ms on Linux, "first-run" stutter that disappears after shader warm-up.
+**Detection:** Write a migration test that: (a) creates a v6 database, (b) runs migration to v7, (c) inserts a task with new fields, (d) exports changeset, (e) verifies new fields appear in exported JSON.
 
-**Phase to address:** Visual Polish — must be validated on Linux throughout, not just at the end
+**Phase to address:** First phase (schema migration).
+
+**Confidence:** HIGH — drift_crdt docs explicitly warn about migration limitations; project has a proven workaround that has worked 5 times.
 
 ---
 
-### Pitfall 4: Weekly Review Wizard State Management — Ephemeral State Gets Lost
+### Pitfall 3: Habit Streak Data Lost Across Recurring Task Completions
 
-**What goes wrong:** The wizard (multi-step review flow) stores progress as widget-level `State` — current step index, which items have been reviewed, notes added during review. When the user navigates away (to check a project detail, handle a capture notification, or the app resizes), the wizard state resets. User loses 20 minutes of review progress.
+**What goes wrong:** The existing `completeRecurringTask()` in `task_repository.dart` creates a NEW task with a new UUIDv7 ID when completing a recurring task. If habit/streak data is stored on the task row (e.g., `currentStreak`, `longestStreak`, `lastCompletedDate`), the streak counter resets to zero on every completion because the new task instance is a fresh row with no historical connection to the completed one.
 
-**Why it happens:** Multi-step flows in Flutter are notoriously fragile. The codebase uses `StatefulShellRoute.indexedStack` which preserves navigation state per branch, but the review wizard would be a new branch/overlay. Common mistakes:
-1. Using `StatefulWidget` for wizard state instead of a state management solution
-2. Using `AutoDisposeAsyncNotifier` which disposes when all listeners are removed (navigating away = disposed)
-3. Not persisting in-progress review state to the database
+**Why it happens:** The recurring task model creates a chain of completed→new instances. Each completed instance has a unique ID. There's no concept of a "habit identity" that persists across completions. See `task_repository.dart:251-326` — the new task copies title, notes, recurrence rule, project, context, status, and notesFormat, but any habit-specific fields would need to be explicitly carried forward AND the streak would need to survive the identity boundary.
 
-**Evidence from codebase:**
-- `ShellPage` uses `StatefulShellRoute.indexedStack` (13 branches) — adding a review branch works but switching away disposes state unless using `indexedStack`
-- UndoService uses a `Queue<UndoAction>` in memory — review actions pushed to undo must survive navigation
-- Quick capture dialog is an overlay that appears over any page — if user captures during review, the review must survive underneath
+**Consequences:** Users see their 30-day streak reset to 0 every time they check off a habit. This is the most user-visible and frustrating bug possible for a habit tracking feature. The "chain" psychology that makes habit tracking motivating is destroyed.
 
-**How to avoid:**
-1. **Use a non-auto-dispose Riverpod `Notifier`** for review state — `@Riverpod(keepAlive: true)` ensures the notifier survives navigation.
-2. **Persist review progress to the database** — a `review_sessions` table or a settings key. If the app crashes at step 4/5, restart from step 4.
-3. **Add the review as a new StatefulShellBranch** in the router, not as a dialog or overlay — `indexedStack` will preserve its state when switching to other branches.
-4. **Guard the undo stack** — review mutations (marking items reviewed, moving tasks) should be undoable, but clearing the undo stack during review would lose pre-review undo history.
-5. **Test the interrupt scenario** — open review, switch to Inbox, capture a task, switch back. Review state must be intact.
+**Prevention:**
+1. **Do NOT store streak data on the task row.** Create a separate `habit_completions` table that records completion timestamps keyed by a stable habit identifier.
+2. The stable identifier options: (a) add a `habitId` field to tasks that persists across recurring completions — the `completeRecurringTask()` method copies this to the new instance, OR (b) use a separate `habits` table with its own ID, linked to the current active task instance.
+3. Streak calculation should be **computed from completion history**, not stored as a counter. Compute current streak = count consecutive days with a completion entry, working backwards from today. This is resilient to timezone changes, out-of-order syncs, and data repair.
+4. The `completeRecurringTask()` method must record a completion entry in the habit table BEFORE creating the new task instance.
+5. Research finding: Multiple sources (Duolingo, Jerry Seinfeld method) agree that streaks should use date-based history, not a simple counter, to handle edge cases (timezone changes, multiple completions per day, late-night logging).
 
-**Warning signs:** "My review progress disappeared" bug reports, review widget rebuilding from step 1 when returning to it.
+**Detection:** Test: create recurring daily task as habit → complete 5 consecutive days → verify streak shows 5 → verify streak persists across app restart.
 
-**Phase to address:** Weekly Review
+**Phase to address:** Habit tracking phase — data model design is the critical first decision.
 
----
-
-### Pitfall 5: Visual Polish Scope Creep — "One More Tweak" Syndrome
-
-**What goes wrong:** Visual polish is unbounded work. Every widget "could look a little better." The team starts with "add page transitions" and ends up rewriting the sidebar, redesigning the task row, overhauling the detail panel, and refactoring the color system. The milestone takes 3x longer than planned because "polish" has no natural stopping point.
-
-**Why it happens:** Unlike feature work (which has a clear "it works or it doesn't" finish line), visual work is subjective. Each improvement reveals adjacent imperfections. The Wunderlist-inspired aesthetic goal is aspirational but not measurable — when is the app "warm enough"?
-
-**Evidence from codebase:**
-- `task_detail_panel.dart` is 639+ lines with 74 AppColors references — "polishing" this one file could take days
-- The sidebar (`sidebar.dart`) has 605+ lines with 27 AppColors references and 3 AnimatedContainers — any spacing change cascades
-- 23 files have isDark ternary branching — "fixing the pattern" is a refactor, not polish
-
-**How to avoid:**
-1. **Write explicit done-criteria BEFORE starting each polish task** — "Page transitions: Hero transition on sidebar nav, 200ms FadeTransition between pages, done when 3 page switches animate smoothly in both themes."
-2. **Time-box each widget's polish** — 2 hours max per widget. If it needs more, it's a refactor, not polish.
-3. **Create a reference screenshot grid** — screenshot every page in both themes before and after. If it looks better in both, ship it. Don't iterate forever.
-4. **Don't refactor the color system during polish** — the AppColors direct-reference pattern is tech debt, but fixing it is not polish. Document it as future work.
-5. **Ship polish in small PRs, each independently revertable** — don't batch all visual changes into one massive commit.
-
-**Warning signs:** PR descriptions that say "also cleaned up..." or "while I was there I...", polish taking longer than the weekly review feature.
-
-**Phase to address:** Visual Polish — define scope constraints before starting
+**Confidence:** HIGH — verified the recurring task flow in `task_repository.dart:251-326` creates a new ID on each completion.
 
 ---
 
 ## Moderate Pitfalls
 
-### Pitfall 6: Keyboard Shortcuts Break During/After Page Transitions
+### Pitfall 4: Settings Consolidation Creates Two Sources of Truth
 
-**What goes wrong:** The existing keyboard shortcuts (`Ctrl+N`, `Ctrl+K`, `1-6` navigation, `D` complete, `M` move, `Backspace` delete) stop working intermittently after page transitions are added. Some shortcuts fire on the wrong page, or don't fire at all during an animation.
+**What goes wrong:** The current settings system uses a device-local key-value table (`Settings` table, `SettingsDao`, 5 `SettingsKeys` constants). New v1.2 settings (sync enable/disable, focus mode defaults, energy level defaults, default time estimate, habit notification preferences) could be stored in a mix of: the existing `Settings` table, new per-task columns, Riverpod state that's never persisted, or hardcoded constants. When settings come from multiple sources, changing a setting in one place doesn't update the other.
 
-**Why it happens:** The `ShellPage` registers shortcuts via `CallbackShortcuts` + `Focus.onKeyEvent` (shell_page.dart). Page transitions introduce intermediate widget states where focus is lost or trapped. The `_isEditingText()` guard may fail to detect text fields in transitioning pages, allowing bare-key shortcuts to fire during text input.
+**Why it happens:** The existing settings architecture is clean but minimal — only 5 keys (`theme_mode`, `reminder_offset`, `density_mode`, `review_day`, `last_review_notified`). Adding 8-12 new settings keys tempts developers to "just add one more key somewhere" without following the established pattern. The `SettingsPage` currently has 3 sections (Appearance, Weekly Review, Notifications) — adding 4+ new sections could make it feel crowded, tempting a split into sub-pages with their own state management.
 
-**How to avoid:**
-1. **Test every keyboard shortcut after every page transition change** — create a manual test checklist or automated integration test.
-2. **Ensure focus returns to the correct widget after transitions complete** — use `FocusScope` callbacks.
-3. **Don't animate focus-receiving widgets** — if a text field is being animated, focus events can be swallowed.
-4. **Keep the existing `Focus.onKeyEvent` handler at the shell level** — don't move it into animated page wrappers.
+**Consequences:** Settings appear to save but don't take effect (value read from wrong source). Settings page shows wrong current values after restart (ephemeral Riverpod state not persisted). Sync toggle saved in one place but read from another.
 
-**Warning signs:** Shortcuts working on first visit but not on second, `Ctrl+N` not working after switching tabs.
+**Prevention:**
+1. All v1.2 settings should go through the SAME `SettingsDao.setValue()` / `watchValue()` pattern. No exceptions.
+2. Add ALL new settings keys to the `SettingsKeys` class immediately. No hardcoded string keys anywhere else.
+3. Explicitly categorize each new setting: the `Settings` table has NO CrdtColumns — it's device-local by design. All settings remain device-local (sync config, theme, density, focus preferences are per-device by nature).
+4. The comprehensive settings page should be a single scrollable page with sections, not a nested navigation structure. Each section watches its values via existing `SettingsDao.watchValue()` streams.
+5. For new settings that need a non-string type (e.g., default focus duration as int), store as string and parse on read — the existing `reminderOffset` pattern stores duration as a string key.
 
-**Phase to address:** Visual Polish — page transitions
+**Detection:** Grep for any settings string key not defined in `SettingsKeys`. Test: change setting → kill app → restart → verify value persisted.
 
----
+**Phase to address:** Settings consolidation phase.
 
-### Pitfall 7: Weekly Review Touches Too Many Entities — Blast Radius Problem
-
-**What goes wrong:** The weekly review needs to read and potentially modify items across ALL data entities: tasks (multiple statuses), projects (check next actions, check completion), areas (review scope), someday/maybe (reactivate or archive), waiting for (follow up or drop). A bug in the review's mutation logic can corrupt data across the entire app.
-
-**Why it happens:** The review is the only feature that crosses all entity boundaries. Every other page in the app is scoped to one entity type or one status. The review's aggregate queries touch the same repositories used by all other pages — shared mutable state.
-
-**Evidence from codebase:**
-- 7 tables synced by CRDT: areas → projects → contexts → tags → tasks → subtasks → task_tags
-- Each review step queries different providers: `somedayTasksProvider`, `waitingForTasksProvider`, `projectListProvider`, inbox via `taskListProvider`
-- Mutation calls go through `taskMutationsProvider`, `clarifyMutationsProvider` — same notifiers used by the main app
-
-**How to avoid:**
-1. **Review should READ from existing providers but WRITE through a dedicated review mutations notifier** — this creates an audit trail and allows review-specific undo.
-2. **Each review action should be individually undoable** — don't batch all review actions into one mega-undo.
-3. **Write integration tests for the review that verify data integrity across all 7 tables** after a complete review cycle.
-4. **Add defensive queries** — if the review tries to modify a task that was deleted by sync, handle the "row not found" case gracefully.
-
-**Warning signs:** Tasks changing status unexpectedly after a review, undo after review restoring wrong state.
-
-**Phase to address:** Weekly Review
+**Confidence:** HIGH — verified current architecture in `settings_table.dart` (no CrdtColumns), `settings_dao.dart` (pure KV store), `settings_model.dart` (5 keys).
 
 ---
 
-### Pitfall 8: CRDT Sync During Weekly Review Creates Race Conditions
+### Pitfall 5: Focus Mode Timer Stops or Drifts When App Loses Focus on Desktop
 
-**What goes wrong:** The user is doing a weekly review on Device A. Device B makes changes (completing tasks, adding projects). SyncOrchestrator imports changes every 30 seconds. The review wizard's displayed data becomes inconsistent — a task the user just marked "reviewed" gets updated by sync, the project list shifts, counts change mid-step.
+**What goes wrong:** A `Timer.periodic()` based countdown in Flutter stops ticking or drifts significantly when the app window loses focus, is minimized, or the OS throttles the process. On Linux, window manager compositors may deprioritize unfocused windows. On macOS, App Nap aggressively throttles background apps. A 25-minute focus timer could silently stop at 18:32 and only resume when the window regains focus.
 
-**Why it happens:** The `SyncOrchestrator.importChanges()` method modifies the underlying database, which triggers Drift's reactive streams, which updates Riverpod providers, which rebuilds widgets — including the review wizard's views.
+**Why it happens:** Flutter desktop relies on the platform's event loop. `Timer.periodic()` uses `dart:async` timers that depend on the isolate's event loop being serviced. Unlike mobile (where background execution is a known, well-documented problem), desktop developers assume the app always runs — but modern desktops DO throttle unfocused apps. A documented Flutter Timer.periodic issue shows timers jumping from "25:00" to "16:34" when the process is throttled.
 
-**How to avoid:**
-1. **Don't pause sync during review** — users should see current data, not stale snapshots.
-2. **Track review progress by entity ID, not by list position** — if sync inserts items, the review marks them as "not yet reviewed" and the count adjusts.
-3. **Show a subtle indicator when sync changes affect the current review step** — "3 new items added since review started."
-4. **Test with simulated sync events during each wizard step** — specifically test: task deleted by sync, project added by sync, task status changed by sync.
+**Consequences:** Timer shows wrong remaining time. User thinks they have 10 minutes left when they actually have 0. Timer completion callback fires minutes late, breaking the "time's up" notification and the entire focus mode UX.
 
-**Warning signs:** Review step counts don't match sidebar badge counts, reviewed items reappearing as unreviewed.
+**Prevention:**
+1. **Store the end-time as an absolute `DateTime`, not a decrementing counter.** Display remaining = `endTime.difference(DateTime.now())`. This self-corrects when the app regains focus.
+2. Use `Timer.periodic(Duration(seconds: 1), ...)` only for UI refresh — the tick triggers a rebuild that recalculates from wall clock time. Timer "accuracy" doesn't matter; only the display math matters.
+3. The existing `WidgetsBindingObserver` pattern in `sync_lifecycle.dart` shows the project already handles app lifecycle. Focus mode should use `didChangeAppLifecycleState(resumed)` to force a recalculation.
+4. For desktop window focus: use `window_manager` (already a dependency at v0.5.1) to detect window focus/blur events and recalculate on focus-gained.
+5. Send a system notification when timer completes using `flutter_local_notifications` (already a dependency at v19.0.0), even if the app is unfocused.
 
-**Phase to address:** Weekly Review
+**Detection:** Test: start 2-minute timer → minimize app for 3 minutes → restore → verify timer shows completed (not negative time or frozen at the minimize point).
 
----
+**Phase to address:** Focus mode phase.
 
-### Pitfall 9: Adding Animations to TaskRow Conflicts with Existing AnimationController
-
-**What goes wrong:** `TaskRow` already has a `SingleTickerProviderStateMixin` with a complex 1200ms completion animation (checkbox scale → background flash → slide out). Adding new animations (hover effects, entry animations, polish effects) to TaskRow requires upgrading to `TickerProviderStateMixin` (multiple tickers), which can introduce performance issues with hundreds of rows in a list.
-
-**Why it happens:** `SingleTickerProviderStateMixin` only supports one `AnimationController`. The existing completion animation uses it. Any additional animation needs its own controller, requiring the `TickerProviderStateMixin` upgrade. But with 50+ task rows on screen, having multiple active tickers per row multiplies the render cost.
-
-**How to avoid:**
-1. **Don't add per-row animation controllers for list animations** — use the list's parent widget for staggered entry animations, not individual row widgets.
-2. **If TaskRow needs a second animation**, upgrade to `TickerProviderStateMixin` but ensure idle rows have no active controllers (create controllers lazily).
-3. **Use implicit animations** for hover effects — `AnimatedContainer` for background color changes, not `AnimationController`.
-4. **Profile list scrolling** after changes — 50+ rows with active tickers can drop below 60fps on Linux/Skia.
-
-**Warning signs:** Scroll jank in task lists after adding animations, memory usage growing with list length.
-
-**Phase to address:** Visual Polish — list animations
+**Confidence:** HIGH — Timer drift is documented Flutter issue; `window_manager` and `flutter_local_notifications` already in pubspec.yaml.
 
 ---
 
-### Pitfall 10: Hardcoded Light-Mode Colors in Existing Widgets
+### Pitfall 6: Batch Operations Don't Integrate with Multi-Level Undo System
 
-**What goes wrong:** Several widgets use hardcoded light-mode colors without the `isDark` check. During visual polish, fixing these in some files but not others creates a patchwork where some widgets respect dark mode properly and others don't — worse than the current consistent (but sometimes wrong) state.
+**What goes wrong:** Adding batch operations (select multiple tasks → delete all / move all / change energy level) without recording proper undo actions. The existing `UndoService` records individual `UndoAction` objects per mutation. A batch "delete 15 tasks" creates 15 separate undo entries, so the user must press Ctrl+Z fifteen times to undo one conceptual action.
 
-**Evidence from codebase:**
-- `SomedayPage` header uses `AppColors.textPrimary` without `isDark` check (line 37) — works in light mode, wrong in dark mode
-- `_SomedayInlineAdd` uses `AppColors.textPrimary` and `AppColors.textHint` hardcoded (lines 268, 275)
-- Similar patterns in `LogbookPage`, `WaitingForPage`, and several other widgets
-- These widgets likely "look okay" in dark mode because `textPrimary` (0xFF2C2C2C) is close enough to `darkTextPrimary` (0xFFF0EBE5) that it's only noticeable on careful inspection
+**Why it happens:** The existing `UndoAction` hierarchy (`DeleteTaskUndo`, `CompleteTaskUndo`, `MoveTaskUndo`, `ClarifyRouteUndo`) each handle a single task. There's no `BatchUndoAction`. The `UndoService` has a fixed `maxDepth` of 30 — a batch delete of 31 tasks would overflow the undo stack, making some tasks permanently unrecoverable even if the user immediately tries to undo.
 
-**How to avoid:**
-1. **Don't partially fix the isDark pattern** — either fix all instances in a file or none. Partial fixes are worse than the status quo.
-2. **Consider using `Theme.of(context).textTheme.bodyMedium?.color` instead of `AppColors` direct references** — this automatically respects the current theme mode.
-3. **If you do fix isDark patterns, do it as a dedicated "dark mode audit" step** with before/after screenshots of every page in dark mode.
-4. **Don't combine dark-mode fixes with other visual changes** — isolate the variable.
+**Consequences:** Undo feels broken for batch operations. Users delete 10 tasks, press Ctrl+Z, only one comes back. Or worse, the most important task is the one that fell off the stack.
 
-**Warning signs:** Dark mode screenshots showing mixed warm-white and dark-gray text on the same page.
+**Prevention:**
+1. Create a `BatchUndoAction` that wraps a `List<UndoAction>` and reverses them all in its `undo()` method, within a DB transaction.
+2. A batch operation pushes ONE `BatchUndoAction` onto the stack, not N individual actions.
+3. The description should say "Deleted 15 tasks" not "Deleted 'Buy groceries'".
+4. Batch mutations should run in a DB transaction for atomicity — currently only `reorderTasks()` uses a transaction for multi-row operations.
+5. Consider whether `maxDepth: 30` needs to increase — with batch undo counting as 1, it's probably fine, but document the decision.
 
-**Phase to address:** Visual Polish — as a dedicated dark mode audit, not mixed with other polish
+**Detection:** Test: select 5 tasks → batch delete → Ctrl+Z once → verify all 5 reappear.
 
----
+**Phase to address:** UX polish phase (batch operations).
 
-## UX Pitfalls
-
-| Pitfall | User Impact | Better Approach |
-|---------|-------------|----------------|
-| Weekly Review takes too long (30+ min) | Users skip it, system decays | Time-box each step (5 min default), show progress bar, allow "skip step" |
-| Review wizard feels like a chore | Users dread it, avoid the feature | Make it satisfying — show stats ("You completed 12 tasks this week!"), celebration on completion |
-| "Get Clear" step is confusing | Users don't understand inbox processing vs. review processing | Label as "Empty your inboxes" with explicit count, not abstract GTD jargon |
-| Dashboard mode shows too much data | Information overload, users don't know where to start | Progressive disclosure — summary cards first, expandable detail on tap |
-| Review forces sequential steps | Power users feel constrained | Allow step skipping and reordering while tracking what's been reviewed |
-| Someday/Maybe review is boring | Users rubber-stamp everything | Show how long items have been on the list, suggest archival for old items |
-| Visual polish makes app feel "different" | Existing users disoriented by changed familiar UI | Polish incrementally, keep spatial layout identical, only change aesthetics |
-| Page transitions feel slow | Desktop users expect instant navigation | Keep transitions ≤200ms, allow keyboard nav to bypass transitions |
-| Completion celebration too intrusive | Power users annoyed by delay | Make celebration duration configurable, respect "reduced motion" system preference |
+**Confidence:** HIGH — verified `undo_service.dart` (maxDepth: 30, simple Queue) and `undo_action.dart` (single-task actions only).
 
 ---
 
-## "Looks Done But Isn't" Checklist
+### Pitfall 7: Energy Level Filtering Creates Empty Views That Confuse Users
 
-- [ ] **Weekly Review wizard**: verify it survives app minimize + restore (Linux window manager edge case)
-- [ ] **Weekly Review wizard**: verify it works when a GTD list is empty (0 Someday items = step auto-skips or shows "all clear")
-- [ ] **Weekly Review wizard**: verify it works with 200+ inbox items (doesn't load all into memory, paginates)
-- [ ] **Weekly Review dashboard**: verify counts match sidebar badge counts exactly (shared providers, not duplicate queries)
-- [ ] **Weekly Review**: verify Ctrl+Z undo works for actions taken DURING the review
-- [ ] **Weekly Review**: verify CRDT sync mid-review doesn't crash or lose review progress
-- [ ] **Page transitions**: verify Ctrl+N quick capture still works during a page transition animation
-- [ ] **Page transitions**: verify pressing 1-6 navigation shortcuts rapidly doesn't queue/overlap transitions
-- [ ] **Page transitions**: verify transitions work with indexedStack (each branch preserved, not rebuilt)
-- [ ] **Theme changes**: verify in BOTH light and dark mode after every single change
-- [ ] **Theme changes**: verify high-contrast text remains readable (WCAG AA) in both themes
-- [ ] **List animations**: verify scrolling 100+ tasks stays ≥60fps on Linux (Skia renderer)
-- [ ] **Completion effects**: verify existing TaskRow completion animation (1200ms, checkbox → flash → slide) still works unchanged
-- [ ] **Sidebar polish**: verify collapsible sidebar still animates correctly after visual changes
-- [ ] **Dark mode audit**: verify every page in dark mode — look for warm-white text on warm-white background (same-on-same)
-- [ ] **Spacing consistency**: verify detail panel AnimatedSize sections still expand/collapse smoothly after spacing changes
+**What goes wrong:** Adding energy level filtering (high/medium/low) to existing context-filtered views creates a multiplicative filter effect. User has 20 next actions, filters to @Office context (8 tasks), then filters to "low energy" (1 task). The view looks empty — "where did all my tasks go?" Users think tasks are deleted.
+
+**Why it happens:** Each filter independently narrows the result set. The existing DAO queries already filter by status, isDeleted, deferred, and context. Adding energy level creates a 5th filter dimension. The intersection can easily be empty, especially early on when most tasks have no energy level assigned (null).
+
+**Consequences:** Empty state confusion. Users abandon the energy level feature because it "doesn't work." Or they think tasks are lost. The feature that was supposed to make the app more useful makes it feel broken.
+
+**Prevention:**
+1. **Null energy level = shows in ALL energy filters.** Tasks without an energy level should appear regardless of energy filter. Only tasks with an EXPLICIT energy level get filtered. This means the energy filter is opt-in per task, not a hard gate.
+2. Show a contextual empty state: "No low-energy tasks in @Office. [Show all] or [Clear filter]" — one-click filter reset.
+3. Show filter count in the UI: "3 of 20 tasks shown (filtered by: low energy)" so users understand filtering is active.
+4. Consider energy level as a **sort criterion** (not a hide filter) — show all tasks but sort matching-energy tasks to the top. This is arguably more GTD-aligned: you see everything available, prioritized for your current energy.
+5. The Focus Mode task suggestions should search across ALL contexts if the current context has no matches for the energy/time combination — don't just show "no tasks."
+
+**Detection:** Test: create 10 tasks with no energy level → apply "low energy" filter → verify all 10 still appear. Test with zero-result filter → verify helpful empty state.
+
+**Phase to address:** Energy levels phase.
+
+**Confidence:** MEDIUM — based on GTD UX best practices and TaskModel analysis.
+
+---
+
+### Pitfall 8: Right-Click Context Menu Dismissal Issues on Flutter Desktop
+
+**What goes wrong:** Flutter's `showMenu()` / `PopupMenuButton` has documented issues with dismissal on desktop platforms. The existing right-click context menu in `task_row.dart` already uses `showMenu()` with a `addPostFrameCallback` workaround for cascading submenus. Adding more context menu items (batch operations, energy level quick-set, time estimate, "Set as habit") makes the menu larger and more likely to trigger known Flutter bugs: menus don't dismiss on right-click outside (flutter/flutter#136706), `TapRegion` doesn't detect right-click (flutter/flutter#136706), `MenuAnchor` doesn't close on outside right-click (flutter/flutter#139555).
+
+**Why it happens:** Flutter's menu system was designed primarily for mobile. Desktop right-click patterns (cascading submenus, dismiss-on-click-outside including right-clicks, keyboard navigation within menus) are partially implemented. The existing `_showMoveToSubmenu()` already uses a workaround that works but is fragile.
+
+**Consequences:** Menus get stuck open. Right-clicking another task while a menu is open creates overlapping menus. The professional desktop feel degrades.
+
+**Prevention:**
+1. Test every context menu path on both Linux and macOS before shipping. Menu behavior differs between platforms and Flutter versions.
+2. Keep the context menu flat where possible. The existing "Move to → [submenu]" is already at the reliability limit — don't add more cascading levels.
+3. Consider using `MenuAnchor` + `MenuItemButton` (newer Flutter API designed for desktop, available since Flutter 3.7+) instead of raw `showMenu()`. These handle more dismissal edge cases — but test the specific right-click dismissal bug.
+4. Add a `mounted` check before every async menu callback (partially done in existing code but not consistently — see `task_row.dart:533`).
+5. For batch operations, consider a toolbar/action bar that appears when items are selected, rather than overloading the right-click menu.
+
+**Detection:** Manual testing matrix: right-click → select → verify close. Right-click A → right-click B → verify A closes. Right-click → Escape → verify close. Right-click outside menu → verify close.
+
+**Phase to address:** UX polish phase.
+
+**Confidence:** MEDIUM — known Flutter issues documented; existing workarounds functional but fragile.
 
 ---
 
-## Pitfall-to-Phase Mapping
+### Pitfall 9: Time Estimate Copying Creates Stale Data on Recurring Tasks
 
-| Pitfall | Prevention Phase | Verification |
-|---------|-----------------|-------------|
-| P1: Theme cascade breaks widgets | Visual Polish (first step) | Golden test baselines captured before any changes; goldens pass after each component category |
-| P2: Weekly Review stale data | Weekly Review | Integration test: start review, trigger sync, verify data updates |
-| P3: Animation Linux vs macOS | Visual Polish (throughout) | Every animation tested on Linux + macOS; DevTools frame budget check |
-| P4: Wizard state lost on navigation | Weekly Review | Test: open review → switch to inbox → capture task → return to review → state intact |
-| P5: Visual polish scope creep | Visual Polish (planning) | Written done-criteria per widget; time-box enforced; no "also cleaned up" PRs |
-| P6: Keyboard shortcuts break | Visual Polish (page transitions) | Full shortcut matrix test after each transition change |
-| P7: Review blast radius | Weekly Review | Integration test: complete full review, verify all 7 tables have consistent data |
-| P8: CRDT sync race during review | Weekly Review | Test: simulated sync during each wizard step; counts remain accurate |
-| P9: TaskRow animation conflict | Visual Polish (list animations) | Scroll performance profile: 100+ rows, 60fps minimum on Linux |
-| P10: isDark patchwork | Visual Polish (dark mode audit) | Before/after dark mode screenshots of every page |
+**What goes wrong:** Adding a `timeEstimate` column to the tasks table. For recurring tasks, the time estimate is copied to every new instance via `completeRecurringTask()` (which copies title, notes, recurrence, project, context, status to the new instance). A static time estimate on the original task propagates forever, making Focus Mode task suggestions increasingly inaccurate as the user's actual completion time diverges from the estimate.
+
+**Why it happens:** The existing `completeRecurringTask()` (lines 280-303) copies fields from the completed task to the new instance. A `timeEstimate` field would be copied identically. There's no mechanism to adjust estimates based on actual focus session durations.
+
+**Consequences:** Focus Mode suggests "you have 25 minutes, here are tasks that fit" but the time estimates are wrong. Users stop trusting the suggestions and abandon Focus Mode.
+
+**Prevention:**
+1. For v1.2, keep it simple: time estimates are static and manually editable. Don't try to auto-learn or average.
+2. Make time estimate a **sorting signal** for Focus Mode, not a hard filter. A 25-minute session should show 30-minute tasks too (marked as "slightly over budget"), not hide them.
+3. In `completeRecurringTask()`, copy the time estimate to the new instance. If the user changed it on the current instance, copy the changed value (not the original).
+4. Show actual elapsed time in Focus Mode completion summary so users can manually adjust estimates.
+5. Defer smart estimate adjustment to v2.0 (AI features milestone).
+
+**Detection:** Test: create recurring task with 15min estimate → complete → verify new instance has 15min → change new instance to 30min → complete → verify next instance has 30min.
+
+**Phase to address:** Energy/time estimates + Focus mode phases.
+
+**Confidence:** MEDIUM — UX design consideration based on Pomodoro timer app patterns.
 
 ---
+
+### Pitfall 10: New Habit/Completion Tables Not Added to Sync Engine
+
+**What goes wrong:** If new tables are created for habit tracking (e.g., `habits`, `habit_completions`), they must be added to `ChangesetEngine._tableOrder` (currently hardcoded: `areas, projects, contexts, tags, tasks, subtasks, task_tags`). If forgotten, habit data never syncs between devices. The app works perfectly on a single device — habit streaks accumulate locally — but switching to another device shows zero habits and zero streaks.
+
+**Why it happens:** The `_tableOrder` list is a hardcoded constant in `changeset_engine.dart:53-61`. It's easy to forget when adding a new table. The `Settings` table was intentionally excluded from sync (no CrdtColumns), which establishes a precedent that "some tables don't sync" — a developer might unconsciously assume new tables follow the same pattern.
+
+**Consequences:** Habit streaks exist on one device but not the other. The user completes habits on their laptop all week, opens the desktop, and sees zero streaks. Data integrity is broken silently.
+
+**Prevention:**
+1. **Checklist for every new table:** (a) Add `CrdtColumns` mixin if it should sync, (b) Add to `_tableOrder` in ChangesetEngine, (c) Add to `@DriftDatabase(tables: [...])` annotation, (d) Create DAO, (e) Write migration step in `onUpgrade`, (f) Insert FK-safe position in `_tableOrder`.
+2. New habit tables should come AFTER `tasks` in `_tableOrder` (since they'll have FK references to tasks).
+3. Write a sync integration test that creates habit data on "Device A" and verifies it appears on "Device B."
+4. Consider adding an assertion test that verifies `_tableOrder` contains all tables with CrdtColumns mixin — prevents future omissions automatically.
+
+**Detection:** Sync integration test: create habit + completions on Device A → export changeset → import on Device B → verify habit data exists.
+
+**Phase to address:** Habit tracking phase.
+
+**Confidence:** HIGH — verified `changeset_engine.dart` hardcoded 7-element `_tableOrder` list and its critical role in sync.
+
+---
+
+## Minor Pitfalls
+
+### Pitfall 11: Inline Task Editing Conflicts with Click-to-Select Gesture
+
+**What goes wrong:** Adding inline task editing (edit title directly in the list row) conflicts with the existing `InkWell(onTap: widget.onTap)` click handler that opens the detail panel. Users click to edit the title but the detail panel slides open instead. Or they click to see details but accidentally start editing inline.
+
+**Why it happens:** The existing `TaskRow` wraps the entire row in a `GestureDetector` for secondary tap (right-click) and an `InkWell` for primary tap. An inline `TextField` also needs primary tap to gain focus. These gesture recognizers conflict — Flutter's gesture arena can't disambiguate "tap to select row" from "tap to edit text in row."
+
+**Prevention:**
+1. Use double-click-to-edit pattern on desktop (F2 key is also standard). Single click = select/open detail panel, double click = inline edit mode.
+2. Alternatively: the detail panel ALREADY supports debounced title editing (`task_detail_panel.dart` lines 195-214). Skip inline editing in the list view entirely — it may not add enough value to justify the gesture complexity.
+3. If implementing inline edit: make it a distinct mode triggered by keyboard (F2 or Enter on selected task). Show a visible text cursor to indicate edit mode. Suppress the detail panel tap during edit mode.
+
+**Detection:** Manual testing: click task → verify correct behavior. Double-click → verify correct behavior. Click during inline edit → verify no panel opening.
+
+**Phase to address:** UX polish phase (inline editing).
+
+**Confidence:** HIGH — verified `task_row.dart` gesture handler structure.
+
+---
+
+### Pitfall 12: Focus Mode Auto-Completes Unfinished Tasks
+
+**What goes wrong:** Focus Mode marks tasks as completed when the timer ends, even if the user didn't actually finish the task. Or conversely: Focus Mode doesn't complete anything, and the user has to manually navigate to each task after the session to mark it complete. Both extremes frustrate users.
+
+**Why it happens:** Confusion between "the focus session ended" (a time event) and "the task is complete" (a work event). These are semantically different. A 25-minute focus session on "Write quarterly report" doesn't mean the report is finished.
+
+**Consequences:** Auto-completion: Incomplete work appears in the Logbook as "done," breaking GTD integrity. No-completion: Focus Mode adds an extra step after every session, making it feel like overhead rather than help.
+
+**Prevention:**
+1. When the timer ends, prompt: "Did you finish [task]?" with options: Complete / Continue (start another session on same task) / Done for now (leave task incomplete).
+2. Focus session history should be separate from task completion — store focus sessions (task ID, start time, duration, completed?) in the device-local settings or a non-synced table.
+3. If a task receives multiple focus sessions before completion, track cumulative focus time (useful for improving time estimates, deferred to v2.0 AI features).
+4. Never auto-complete. Always prompt. Respect the user's judgment about whether work is done.
+
+**Detection:** Test: start 1-minute focus session → timer ends → verify task is NOT auto-completed → verify prompt appears.
+
+**Phase to address:** Focus mode phase.
+
+**Confidence:** MEDIUM — UX design decision, consistent with Pomodoro best practices research.
+
+---
+
+### Pitfall 13: Visual Consistency Pass Breaks Existing Warm Theme
+
+**What goes wrong:** The "visual consistency pass" touches many widgets. The project has a carefully crafted warm amber theme (`WarmthTheme` extension, `AppColors`, `warmth_theme_extension.dart`). Replacing custom-styled widgets with standard Material widgets (e.g., `Card()` instead of `Container(decoration: warmth.cardShadow)`) loses the warm aesthetic and makes the app look cold and generic.
+
+**Why it happens:** The warm theme uses `ThemeExtension<WarmthTheme>` accessed via `Theme.of(context).extension<WarmthTheme>()!`. Standard Material widgets don't know about this extension. If a developer uses `Theme.of(context).colorScheme.surface` instead of `AppColors.surface`, they get Material's default surface color, not the warm amber variant.
+
+**Prevention:**
+1. Create a visual style checklist: card shadows use `warmth.cardShadow`, surfaces use `AppColors.surface` (not `colorScheme.surface`), text uses `AppColors.textPrimary` with `isDark` check.
+2. Do the consistency pass section-by-section with before/after screenshots. Don't batch changes.
+3. Refer to `WarmthTheme` extension fields for all styling. Add new styles to `WarmthTheme` rather than hardcoding.
+4. Run the app in BOTH light and dark mode after every visual change. Dark mode is where theme regressions are most visible.
+
+**Detection:** Before/after screenshots of every modified view, compared side by side.
+
+**Phase to address:** UX polish phase (visual consistency).
+
+**Confidence:** HIGH — verified `warmth_theme_extension.dart` usage patterns across the codebase.
+
+---
+
+### Pitfall 14: Sync Enable/Disable UI Doesn't Handle In-Progress Operations
+
+**What goes wrong:** User opens settings and toggles sync off while a sync operation is in progress. The `SyncOrchestrator` is mid-merge of a changeset. Disabling sync cancels the file watcher and periodic timer, but the in-progress database transaction may be left in an ambiguous state.
+
+**Why it happens:** The existing `SyncOrchestrator` has a `_syncLock` boolean that prevents concurrent operations, but there's no graceful cancellation mechanism. The enable/disable toggle operates at the lifecycle level, not the transaction level.
+
+**Consequences:** Partially applied sync state (though the DB transaction should provide atomicity for individual merges). The multi-file import loop (`importChanges()` processes multiple changeset files sequentially) is the real risk — disabling mid-loop means some files are processed and others aren't.
+
+**Prevention:**
+1. The disable action should set a flag that the import loop checks between files: `if (!syncEnabled) break;`
+2. Show a brief "Finishing sync…" state if a merge is in progress when the user toggles off.
+3. Since `mergeChangeset()` runs in a DB transaction, individual file merges are atomic. The risk is only at the multi-file level.
+4. Test: start sync with 10 changeset files → toggle off after file 3 → verify DB is consistent.
+
+**Detection:** Stress test with large number of changeset files + mid-sync toggle.
+
+**Phase to address:** Settings consolidation phase (sync enable/disable UI).
+
+**Confidence:** MEDIUM — DB transaction provides safety for individual merges; multi-file loop is the actual risk surface.
+
+---
+
+## Phase-Specific Warnings
+
+| Phase Topic | Likely Pitfall | Mitigation |
+|-------------|---------------|------------|
+| Energy/Time Schema | P1: Sync breaks cross-version, P2: drift_crdt migration | Add columns as nullable with defaults; make ChangesetEngine column-aware; test cross-version sync |
+| Energy/Time Filtering | P7: Empty filtered views | Null energy = shows in all filters; show filter count; provide "show all" reset |
+| Habit Tracking Data Model | P3: Streaks reset on completion | Separate habits table with stable identity; compute streaks from completion history |
+| Habit Tracking Sync | P10: Tables not in sync engine | Add to `_tableOrder`; sync integration test; automated check for completeness |
+| Focus Mode Timer | P5: Timer drift when unfocused | Store absolute end time; recalculate on focus-gained via window_manager |
+| Focus Mode Completion | P12: Auto-completing unfinished tasks | Timer end ≠ task completion; always prompt user |
+| Focus Mode Suggestions | P9: Stale time estimates | Sort by estimate fit, don't hard-filter by exact match |
+| Settings Consolidation | P4: Multiple settings sources | All settings through SettingsDao; all keys in SettingsKeys; watch() not getValue() |
+| Sync Enable/Disable | P14: Mid-sync toggle | Check enabled flag between files; show "finishing" state |
+| UX - Context Menus | P8: Menu dismissal bugs | Consider MenuAnchor API; test on both platforms; keep menus flat |
+| UX - Batch Operations | P6: Undo stack overflow | BatchUndoAction wrapper; one undo per conceptual action |
+| UX - Inline Editing | P11: Gesture conflicts | Double-click or F2 to edit; or skip inline edit (detail panel already supports it) |
+| UX - Visual Consistency | P13: Warm theme regression | Use WarmthTheme extension; before/after screenshots; test both themes |
 
 ## Sources
 
 ### Codebase Analysis (HIGH confidence)
-- `lib/core/theme/app_theme.dart`: 371 lines, FlexColorScheme v8.2.0 configuration with extensive `copyWith` overrides
-- `lib/core/theme/colors.dart`: 122 lines, 40+ static color constants with light/dark variants
-- `lib/features/tasks/presentation/widgets/task_row.dart`: 907 lines, SingleTickerProviderStateMixin, 1200ms completion animation
-- `lib/core/sync/sync_orchestrator.dart`: 341 lines, 30-second periodic sync, FileSystemEvent watcher
-- `lib/core/sync/changeset_engine.dart`: 283 lines, 7-table CRDT merge in dependency order
-- `lib/core/routing/app_router.dart`: 208 lines, 13 StatefulShellBranches
-- 34 files reference AppColors directly; 23 files use isDark() branching; 28 animation call sites
+- `lib/core/sync/changeset_engine.dart` — raw SQL column handling lines 195-228, hardcoded `_tableOrder` lines 53-61
+- `lib/core/database/database.dart` — migration strategy schema v6, 5 successful prior migrations lines 56-100
+- `lib/features/tasks/data/task_repository.dart` — recurring task completion flow lines 251-326, sync hook integration lines 22-28
+- `lib/features/tasks/domain/task_model.dart` — Freezed model, 54 lines, all current fields
+- `lib/core/database/tables/tasks_table.dart` — CrdtColumns mixin, nullable Eisenhower column pattern
+- `lib/features/settings/domain/settings_model.dart` — 5 settings keys, all string-typed
+- `lib/core/database/tables/settings_table.dart` — no CrdtColumns (device-local by design)
+- `lib/core/undo/undo_action.dart` — 4 single-task undo action types, no batch support
+- `lib/features/tasks/presentation/widgets/task_row.dart` — gesture handling, right-click context menu with submenu workaround
+- `lib/core/theme/warmth_theme_extension.dart` — WarmthTheme ThemeExtension pattern
+- `.planning/phases/04-sync-infrastructure/04-VERIFICATION.md` — sync architecture verified, auto-export gap documented
 
-### Flutter Platform Status (HIGH confidence)
-- State of Flutter 2026 (devnewsletter.com): "Impeller is default on iOS and Android API 29+. Skia remains on Linux."
-- Flutter 3.35/3.41: Thread merge on macOS/Windows, "Linux coming at a later date"
-- Flutter 3.29+: Great Thread Merge reduced frame rendering latency by 1-2ms (macOS/Windows only)
+### Library Documentation (HIGH confidence)
+- drift_crdt GitHub README (Jei-sKappa/drift_crdt): "At the moment migrations are not supported" — explicit warning
+- Drift official docs (simolus3/drift): `addColumn()` requires nullable or defaulted columns; `alterTable` for complex migrations
+- drift PR #3037: `addColumn` fails when column already exists in later schema version — confirms migration ordering matters
 
-### GTD Weekly Review (HIGH confidence)
-- "The GTD Weekly Review" (downloadchaos.com): Survey of 127 GTD users — 78% who do weekly reviews succeed vs 12% who skip
-- "GTD Weekly Review Checklist" (smartremotegigs.com, Jan 2026): Pro review = 45-60 min, defined steps, not guilt-driven
-- GTD Episode #314 (gettingthingsdone.com): David Allen's 11-step weekly review process
-- Super Productivity blog: "Those who abandon GTD typically don't fail at capturing or organizing — they stop reviewing"
+### Flutter Desktop Issues (MEDIUM confidence)
+- flutter/flutter#136706: TapRegion doesn't detect right-click — affects menu dismissal
+- flutter/flutter#139555: MenuAnchor doesn't close on outside right-click
+- flutter/flutter#98272: Desktop right-click menu doesn't work outside text fields
+- Flutter Timer.periodic background/unfocused drift: documented in Google Groups (2017) and Medium articles (2025), consistent behavior across reports
 
-### Flutter Animation Performance (MEDIUM confidence — WebSearch verified)
-- "How to Achieve Smooth, High-Performance Animations in Flutter" (digia.tech, Nov 2025): 16.67ms frame budget, rebuild patterns
-- "Flutter Performance Deep Dive" (niwat tongkan, Feb 2026): Widget rebuild fixes, AnimationController memory leaks
-- "Stop Doing These Flutter Performance Mistakes (2026 Edition)" (medium.com, Jan 2026): const constructors, repaint boundaries
-
-### Visual Regression Testing (MEDIUM confidence)
-- "Flutter Golden Tests" (solguruz.com, Nov 2025): Catch visual bugs before users, baseline comparison methodology
-- "Golden Tests with Dynamic Themes and Layouts" (vibe-studio.ai, Oct 2025): Deterministic golden tests for theme/layout variations
-- "Visual Regression Testing: Catch UI Bugs Before Users Do" (medium.com, Feb 2026): Pixel-level comparison in CI
-
-### Multi-Step Form State in Flutter (MEDIUM confidence)
-- "How I Handle Complex Form State in Flutter" (medium.com, Jan 2026): Multi-step forms lose state on navigation, Riverpod solution
-- "Beyond the Empty Build: Evolving Riverpod Architecture" (shtein.me, Jan 2026): Notifier state management patterns for complex workflows
+### Habit/Streak Design (MEDIUM confidence)
+- Multiple streak implementation guides (Spring Boot, Swift, React): unanimous on date-based history over counter-based; unanimous on timezone-aware day boundaries
+- Duolingo streak system analysis: streak freeze, calendar history, computed from completion log not counter
+- "Why Most Habit Trackers Fail" (Medium): binary tracking insufficient; streaks need graceful failure handling
