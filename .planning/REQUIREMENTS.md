@@ -233,10 +233,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status | Test Command |
 |-------------|-------|--------|--------------|
-| REV-01 | Phase 8 | Pending | TBD |
+| REV-01 | Phase 8 | In Progress | 08-01 (data layer), 08-03/08-04 (UI) |
 | REV-02 | Phase 8 | Pending | TBD |
 | REV-03 | Phase 8 | Pending | TBD |
-| REV-04 | Phase 8 | Pending | TBD |
+| REV-04 | Phase 8 | In Progress | 08-01 (settings), 08-04 (UI badge) |
 | REV-05 | Phase 9 | Pending | TBD |
 | REV-06 | Phase 9 | Pending | TBD |
 | REV-07 | Phase 9 | Pending | TBD |

@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-03-07)
 
 ## Current Position
 
-Phase: 7 of 9 (Transitions + Motion) -- COMPLETE
-Plan: 4 of 4 in current phase (all complete, human-verified)
-Status: Complete
-Last activity: 2026-03-07 — Phase 7 approved after visual verification
+Phase: 8 of 9 (Weekly Review Core)
+Plan: 1 of 4 in current phase (08-01 complete)
+Status: In Progress
+Last activity: 2026-03-07 — 08-01 review data layer complete
 
-Progress: [████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 16%
+Progress: [██████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 18%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 29
+- Total plans completed: 30
 - Average duration: 10 min
-- Total execution time: 4.53 hours
+- Total execution time: 4.63 hours
 
 **By Phase:**
 
@@ -34,10 +34,11 @@ Progress: [████████████████░░░░░░░
 | 05-polish-platform-hardening | 3/4 | 28 min | 9 min |
 | 06-visual-foundation-component-warmth | 5/5 | 31 min | 6 min |
 | 07-transitions-motion | 4/4 | 26 min | 7 min |
+| 08-weekly-review-core | 1/4 | 6 min | 6 min |
 
 **Recent Trend:**
-- Last 5 plans: 07-04 (8 min), 07-03 (7 min), 07-02 (8 min), 07-01 (3 min), 06-05 (11 min)
-- Trend: steady at ~7 min/plan
+- Last 5 plans: 08-01 (6 min), 07-04 (8 min), 07-03 (7 min), 07-02 (8 min), 07-01 (3 min)
+- Trend: steady at ~6 min/plan
 
 *Updated after each plan completion*
 
@@ -188,6 +189,9 @@ Recent decisions affecting current work:
 - [07-04]: Hide go_router NoTransitionPage via import hide to resolve name conflict with custom version
 - [07-04]: SidebarItem Focus widget with onFocusChange + onKeyEvent for Enter/Space activation
 - [07-04]: shouldReduceMotion helper in separate motion.dart (shared utility for all animation code)
+- [08-01]: ReviewStep uses built-in Enum.index instead of custom index field — Dart prohibits concrete members named 'index' on Enum
+- [08-01]: ReviewSessionModel uses const factory + private constructor pattern for Freezed computed getters
+- [08-01]: isReviewDue compares last completed session date against most recent preferred weekday occurrence
 
 ### Pending Todos
 
@@ -210,5 +214,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-07
-Stopped at: Phase 7 complete — ready for Phase 8
-Resume file: .planning/phases/08-*/08-CONTEXT.md (next phase)
+Stopped at: Completed 08-01-PLAN.md (review data layer)
+Resume file: .planning/phases/08-weekly-review-core/08-02-PLAN.md
