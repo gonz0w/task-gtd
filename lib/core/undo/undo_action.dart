@@ -87,6 +87,32 @@ class MoveTaskUndo extends UndoAction {
   }
 }
 
+/// Wraps multiple [UndoAction]s into a single undo stack entry.
+///
+/// When undone, all actions are reversed in reverse order for correctness.
+/// Critical for batch operations — without this, a 15-task batch delete
+/// creates 15 undo entries and overflows the `maxDepth: 30` stack.
+class BatchUndoAction extends UndoAction {
+  BatchUndoAction({
+    required this.actions,
+    required this.batchDescription,
+  });
+
+  final List<UndoAction> actions;
+  final String batchDescription;
+
+  @override
+  String get description => batchDescription;
+
+  @override
+  Future<void> undo() async {
+    // Undo in reverse order for correctness
+    for (final action in actions.reversed) {
+      await action.undo();
+    }
+  }
+}
+
 /// Undoes a clarify routing by restoring the task to its previous state.
 class ClarifyRouteUndo extends UndoAction {
   ClarifyRouteUndo({

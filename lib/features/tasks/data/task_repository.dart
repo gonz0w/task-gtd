@@ -399,6 +399,48 @@ class TaskRepository {
     onMutation?.call();
   }
 
+  /// Duplicates a task, creating a copy with all fields preserved.
+  ///
+  /// The new task gets a fresh UUIDv7 ID and " (copy)" appended to the title.
+  /// Recurrence is intentionally NOT copied — duplicated tasks are one-off copies.
+  /// Subtasks are not copied either (user can add manually).
+  Future<String> duplicateTask(String sourceTaskId) async {
+    final sourceStream = _taskDao.watchTaskById(sourceTaskId);
+    final source = await sourceStream.first;
+    if (source == null) throw StateError('Task not found: $sourceTaskId');
+
+    final newId = _uuid.v7();
+    final meta = CrdtMetadata.stamp(_hlcService);
+
+    await _taskDao.insertTask(TasksCompanion.insert(
+      id: newId,
+      title: '${source.title} (copy)',
+      notes: Value(source.notes),
+      dueDate: Value(source.dueDate),
+      deferDate: Value(source.deferDate),
+      projectId: source.projectId != null
+          ? Value(source.projectId)
+          : const Value.absent(),
+      contextId: source.contextId != null
+          ? Value(source.contextId)
+          : const Value.absent(),
+      status: Value(source.status),
+      eisenhowerQuadrant: Value(source.eisenhowerQuadrant),
+      energyLevel: source.energyLevel != null
+          ? Value(source.energyLevel)
+          : const Value.absent(),
+      estimatedMinutes: source.estimatedMinutes != null
+          ? Value(source.estimatedMinutes)
+          : const Value.absent(),
+      hlc: meta.hlc,
+      nodeId: meta.nodeId,
+      modified: meta.modified,
+    ));
+
+    onMutation?.call();
+    return newId;
+  }
+
   /// Watches the count of active tasks (for sidebar badge).
   Stream<int> watchTaskCount() => _taskDao.watchTaskCount();
 

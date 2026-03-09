@@ -175,6 +175,14 @@ class TaskMutations extends _$TaskMutations {
     }
   }
 
+  /// Duplicates a task, creating a copy with all fields preserved.
+  ///
+  /// Not a destructive action — no undo needed (user can just delete the copy).
+  Future<String> duplicateTask(String id) async {
+    final repo = ref.read(taskRepositoryProvider);
+    return repo.duplicateTask(id);
+  }
+
   /// Reorders tasks by updating sort order.
   Future<void> reorderTasks(List<String> taskIds) async {
     final repo = ref.read(taskRepositoryProvider);
