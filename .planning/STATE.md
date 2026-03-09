@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 ## Current Position
 
 Phase: 15 of 15 (UX Polish)
-Plan: 1 of 3 in current phase
+Plan: 2 of 3 in current phase
 Status: Executing Phase 15
-Last activity: 2026-03-09 — Completed 15-01 (Foundation infrastructure)
+Last activity: 2026-03-09 — Completed 15-02 (Inline edit & context menu)
 
-Progress: [█████████████████████] 98% (55/~57 estimated plans)
+Progress: [█████████████████████] 98% (56/~57 estimated plans)
 
 ## Performance Metrics
 
@@ -43,11 +43,12 @@ Progress: [█████████████████████] 98% 
 | 14-settings-consolidation | 3/3 | 15 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 15-01 (6 min), 14-03 (4 min), 14-02 (11 min), 13-04 (17 min), 13-03 (10 min)
-- Trend: Stable at ~10 min average
+- Last 5 plans: 15-02 (5 min), 15-01 (6 min), 14-03 (4 min), 14-02 (11 min), 13-04 (17 min)
+- Trend: Stable at ~9 min average
 
 *Updated after each plan completion*
 | Phase 15-ux-polish P01 | 6 min | 2 tasks | 8 files |
+| Phase 15-ux-polish P02 | 5 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,8 @@ Recent decisions affecting current work:
 - [14-02]: Sync history stored as JSON string in KV store, capped at 5 entries — no new DB tables
 - [Phase 15-ux-polish]: duplicateTask uses stream-first pattern matching completeRecurringTask
 - [Phase 15-ux-polish]: Ctrl+/ toggles sidebar shortcuts panel (replaces old dialog)
+- [Phase 15-ux-polish]: Inline edit saves via TaskDetailMutations — same mutation path as detail panel
+- [Phase 15-ux-polish]: Context menu delete is immediate + undo toast (no confirmation dialog per CONTEXT.md)
 
 ### Pending Todos
 
@@ -130,5 +133,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-09
-Stopped at: Completed 15-01-PLAN.md — Foundation infrastructure (BatchUndoAction, selection, shortcuts panel)
-Resume file: .planning/phases/15-ux-polish/15-01-SUMMARY.md
+Stopped at: Completed 15-02-PLAN.md — Inline edit & context menu (TaskRowInlineEdit, 10-action context menu)
+Resume file: .planning/phases/15-ux-polish/15-02-SUMMARY.md
