@@ -9,12 +9,12 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 
 ## Current Position
 
-Phase: 14 of 15 (Settings Consolidation)
-Plan: 3 of 3 in current phase
-Status: Phase 14 complete — all plans executed
-Last activity: 2026-03-08 — Completed 14-03 (Consumer wiring & verification)
+Phase: 15 of 15 (UX Polish)
+Plan: 1 of 3 in current phase
+Status: Executing Phase 15
+Last activity: 2026-03-09 — Completed 15-01 (Foundation infrastructure)
 
-Progress: [█████████████████████] 98% (54/~55 estimated plans)
+Progress: [█████████████████████] 98% (55/~57 estimated plans)
 
 ## Performance Metrics
 
@@ -43,10 +43,11 @@ Progress: [█████████████████████] 98% 
 | 14-settings-consolidation | 3/3 | 15 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 14-03 (4 min), 14-02 (11 min), 13-04 (17 min), 13-03 (10 min), 13-02 (9 min)
+- Last 5 plans: 15-01 (6 min), 14-03 (4 min), 14-02 (11 min), 13-04 (17 min), 13-03 (10 min)
 - Trend: Stable at ~10 min average
 
 *Updated after each plan completion*
+| Phase 15-ux-polish P01 | 6 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -104,6 +105,8 @@ Recent decisions affecting current work:
 - [14-02]: SyncDirectory uses override path pattern (setOverridePath) — preserves singleton cache semantics
 - [14-02]: syncEnabled provider checks settings FIRST then directory existence — settings are single source of truth
 - [14-02]: Sync history stored as JSON string in KV store, capped at 5 entries — no new DB tables
+- [Phase 15-ux-polish]: duplicateTask uses stream-first pattern matching completeRecurringTask
+- [Phase 15-ux-polish]: Ctrl+/ toggles sidebar shortcuts panel (replaces old dialog)
 
 ### Pending Todos
 
@@ -126,6 +129,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-08
-Stopped at: Completed 14-03-PLAN.md — Consumer wiring & verification (Phase 14 complete)
-Resume file: .planning/phases/14-settings-consolidation/14-03-SUMMARY.md
+Last session: 2026-03-09
+Stopped at: Completed 15-01-PLAN.md — Foundation infrastructure (BatchUndoAction, selection, shortcuts panel)
+Resume file: .planning/phases/15-ux-polish/15-01-SUMMARY.md
