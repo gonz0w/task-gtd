@@ -19,7 +19,7 @@ import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/search/presentation/providers/search_providers.dart';
 import 'package:task_gtd/features/search/presentation/widgets/search_bar_widget.dart';
-import 'package:task_gtd/features/shell/presentation/widgets/shortcut_cheat_sheet.dart';
+import 'package:task_gtd/features/shell/presentation/widgets/keyboard_shortcuts_panel.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -83,6 +83,7 @@ class ShellPage extends ConsumerStatefulWidget {
 class _ShellPageState extends ConsumerState<ShellPage> {
   bool _isCollapsed = false;
   bool _hotkeysRegistered = false;
+  bool _showShortcutsPanel = false;
 
   /// System-wide hotkey: Ctrl+N for quick capture.
   /// Linux requires keybinder-3.0 (apt-get install keybinder-3.0).
@@ -165,6 +166,10 @@ class _ShellPageState extends ConsumerState<ShellPage> {
       if (isOnFocusBranch && isSessionActive && index != 16) {
         _showFocusNavigationGuard(index);
         return;
+      }
+      // Close shortcuts panel on navigation
+      if (_showShortcutsPanel) {
+        setState(() => _showShortcutsPanel = false);
       }
       widget.navigationShell.goBranch(
         index,
@@ -582,11 +587,11 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           control: true,
         ): _undoLastAction,
 
-        // ── Keyboard Shortcut Cheat Sheet ────────────────────
+        // ── Keyboard Shortcuts Panel Toggle ──────────────────
         const SingleActivator(
           LogicalKeyboardKey.slash,
           control: true,
-        ): () => ShortcutCheatSheet.show(context),
+        ): () => setState(() => _showShortcutsPanel = !_showShortcutsPanel),
 
         // ── Settings ─────────────────────────────────────────
         const SingleActivator(
@@ -629,7 +634,13 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           LogicalKeyboardKey.space,
           control: true,
         ): _toggleCompleteSelectedTask,
-        const SingleActivator(LogicalKeyboardKey.escape): _deselectTask,
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_showShortcutsPanel) {
+            setState(() => _showShortcutsPanel = false);
+          } else {
+            _deselectTask();
+          }
+        },
       },
       // Bare keys (backspace, delete, m) are handled in Focus.onKeyEvent
       // so they don't get consumed when a TextField has focus.
@@ -642,6 +653,14 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           if (_isEditingText()) return KeyEventResult.ignored;
 
           final key = event.logicalKey;
+
+          // ── '?' key toggles shortcuts panel ────────────────
+          if (key == LogicalKeyboardKey.question ||
+              (key == LogicalKeyboardKey.slash &&
+                  HardwareKeyboard.instance.isShiftPressed)) {
+            setState(() => _showShortcutsPanel = !_showShortcutsPanel);
+            return KeyEventResult.handled;
+          }
 
           if (key == LogicalKeyboardKey.backspace ||
               key == LogicalKeyboardKey.delete) {
@@ -704,22 +723,27 @@ class _ShellPageState extends ConsumerState<ShellPage> {
                 ),
               ),
 
-              // ── Detail Panel (slides in from right) ──────────
+              // ── Detail Panel / Shortcuts Panel ─────────────────
               AnimatedSize(
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeInOut,
                 alignment: Alignment.centerLeft,
-                child: selectedTaskId != null
-                    ? TaskDetailPanel(
-                        key: ValueKey(selectedTaskId),
-                        taskId: selectedTaskId,
-                        onClose: () {
-                          ref
-                              .read(selectedTaskIdProvider.notifier)
-                              .deselect();
-                        },
+                child: _showShortcutsPanel
+                    ? KeyboardShortcutsPanel(
+                        onClose: () =>
+                            setState(() => _showShortcutsPanel = false),
                       )
-                    : const SizedBox.shrink(),
+                    : selectedTaskId != null
+                        ? TaskDetailPanel(
+                            key: ValueKey(selectedTaskId),
+                            taskId: selectedTaskId,
+                            onClose: () {
+                              ref
+                                  .read(selectedTaskIdProvider.notifier)
+                                  .deselect();
+                            },
+                          )
+                        : const SizedBox.shrink(),
               ),
             ],
           ),
