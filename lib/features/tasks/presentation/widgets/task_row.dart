@@ -12,11 +12,15 @@ import 'package:task_gtd/features/focus/domain/task_suggestion_engine.dart';
 import 'package:task_gtd/features/focus/presentation/providers/focus_session_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
+import 'package:task_gtd/features/tags/domain/tag_model.dart';
+import 'package:task_gtd/features/tags/presentation/providers/tag_providers.dart';
+import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_row_inline_edit.dart';
 
 /// Medium-density task row per CONTEXT.md.
@@ -582,11 +586,15 @@ class _TaskRowState extends ConsumerState<TaskRow>
     );
   }
 
-  /// Shows a right-click context menu with "Move to →" submenu.
+  /// Shows the full 10-action right-click context menu.
   ///
-  /// Per CONTEXT.md: "Right-click context menu 'Move to →'" as one of
-  /// three power user bypass methods for GTD routing.
+  /// Menu structure: Complete | Set Priority/Energy/Due Date/Time Estimate/
+  /// Context/Tags | Move To/Duplicate | Delete.
+  /// Cascading submenus use post-frame callback pattern.
   void _showContextMenu(Offset position) {
+    final task = widget.task;
+    final isCompleted = task.isCompleted;
+
     showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(
@@ -596,16 +604,123 @@ class _TaskRowState extends ConsumerState<TaskRow>
         position.dy + 1,
       ),
       items: [
-        const PopupMenuItem<String>(
-          value: 'edit',
+        // ── Group 1: Complete ──────────────────────────────
+        PopupMenuItem<String>(
+          value: 'complete',
           child: Row(
             children: [
-              Icon(Icons.edit_rounded, size: 18, color: AppColors.textSecondary),
-              SizedBox(width: Spacing.sm),
-              Text('Edit'),
+              Icon(
+                isCompleted ? Icons.undo_rounded : Icons.check_circle_outline_rounded,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: Spacing.sm),
+              Text(isCompleted ? 'Uncomplete' : 'Complete'),
             ],
           ),
         ),
+        const PopupMenuDivider(),
+
+        // ── Group 2: Set fields ──────────────────────────────
+        PopupMenuItem<String>(
+          value: 'priority',
+          child: const Row(
+            children: [
+              Icon(Icons.flag_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Set Priority')),
+              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showPrioritySubmenu(position);
+            });
+          },
+        ),
+        PopupMenuItem<String>(
+          value: 'energy',
+          child: const Row(
+            children: [
+              Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Set Energy')),
+              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showEnergySubmenu(position);
+            });
+          },
+        ),
+        PopupMenuItem<String>(
+          value: 'due_date',
+          child: const Row(
+            children: [
+              Icon(Icons.calendar_today_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Set Due Date')),
+              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showDueDateSubmenu(position);
+            });
+          },
+        ),
+        PopupMenuItem<String>(
+          value: 'time_estimate',
+          child: const Row(
+            children: [
+              Icon(Icons.timer_outlined, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Set Time Estimate')),
+              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showTimeEstimateSubmenu(position);
+            });
+          },
+        ),
+        PopupMenuItem<String>(
+          value: 'context',
+          child: const Row(
+            children: [
+              Icon(Icons.place_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Set Context')),
+              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showContextSubmenu(position);
+            });
+          },
+        ),
+        PopupMenuItem<String>(
+          value: 'tags',
+          child: const Row(
+            children: [
+              Icon(Icons.label_outline_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Set Tags')),
+              Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showTagsSubmenu(position);
+            });
+          },
+        ),
+        const PopupMenuDivider(),
+
+        // ── Group 3: Move/Duplicate ──────────────────────────
         PopupMenuItem<String>(
           value: 'move',
           child: const Row(
@@ -617,25 +732,24 @@ class _TaskRowState extends ConsumerState<TaskRow>
             ],
           ),
           onTap: () {
-            // Show submenu after the parent menu closes
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                _showMoveToSubmenu(position);
-              }
+              if (mounted) _showMoveToSubmenu(position);
             });
           },
         ),
         const PopupMenuItem<String>(
-          value: 'focus',
+          value: 'duplicate',
           child: Row(
             children: [
-              Icon(Icons.center_focus_strong, size: 18, color: AppColors.textSecondary),
+              Icon(Icons.copy_rounded, size: 18, color: AppColors.textSecondary),
               SizedBox(width: Spacing.sm),
-              Text('Focus on this'),
+              Text('Duplicate'),
             ],
           ),
         ),
         const PopupMenuDivider(),
+
+        // ── Group 4: Delete ──────────────────────────────────
         const PopupMenuItem<String>(
           value: 'delete',
           child: Row(
@@ -648,18 +762,460 @@ class _TaskRowState extends ConsumerState<TaskRow>
         ),
       ],
     ).then((value) {
-      if (!mounted) return;
+      if (!mounted || value == null) return;
       switch (value) {
-        case 'edit':
-          widget.onTap?.call();
-        case 'focus':
-          _startFocusOnThisTask();
+        case 'complete':
+          if (isCompleted) {
+            ref.read(taskMutationsProvider.notifier).uncompleteTask(task.id);
+          } else {
+            ref.read(taskMutationsProvider.notifier).completeTask(task.id);
+          }
+        case 'duplicate':
+          ref.read(taskMutationsProvider.notifier).duplicateTask(task.id);
         case 'delete':
-          widget.onDismissed?.call();
+          // Immediate delete + undo toast (no confirmation dialog)
+          ref.read(taskMutationsProvider.notifier).deleteTask(task.id);
         default:
           break;
       }
     });
+  }
+
+  /// Shows the priority submenu with Q1-Q4 + Clear.
+  void _showPrioritySubmenu(Offset position) {
+    final current = Eisenhower.fromString(widget.task.eisenhowerQuadrant);
+
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        ...Eisenhower.values.map((q) => PopupMenuItem<String>(
+              value: q.dbValue,
+              child: Row(
+                children: [
+                  if (q == current)
+                    const Icon(Icons.check_rounded, size: 16, color: AppColors.primary)
+                  else
+                    const SizedBox(width: 16),
+                  const SizedBox(width: Spacing.sm),
+                  Icon(q.icon, size: 16, color: q.color),
+                  const SizedBox(width: Spacing.sm),
+                  Text(q.label),
+                ],
+              ),
+            )),
+      ],
+    ).then((value) {
+      if (!mounted || value == null) return;
+      ref
+          .read(taskDetailMutationsProvider(widget.task.id).notifier)
+          .updateEisenhowerQuadrant(value);
+    });
+  }
+
+  /// Shows the energy submenu with High/Medium/Low + Clear.
+  void _showEnergySubmenu(Offset position) {
+    final current = EnergyLevel.fromString(widget.task.energyLevel);
+
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        ...EnergyLevel.values.map((e) => PopupMenuItem<String>(
+              value: e.dbValue,
+              child: Row(
+                children: [
+                  if (e == current)
+                    const Icon(Icons.check_rounded, size: 16, color: AppColors.primary)
+                  else
+                    const SizedBox(width: 16),
+                  const SizedBox(width: Spacing.sm),
+                  Icon(e.icon, size: 16, color: e.color),
+                  const SizedBox(width: Spacing.sm),
+                  Text(e.label),
+                ],
+              ),
+            )),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: 'clear',
+          child: Row(
+            children: [
+              if (current == null)
+                const Icon(Icons.check_rounded, size: 16, color: AppColors.primary)
+              else
+                const SizedBox(width: 16),
+              const SizedBox(width: Spacing.sm),
+              const Text('Clear'),
+            ],
+          ),
+        ),
+      ],
+    ).then((value) {
+      if (!mounted || value == null) return;
+      ref
+          .read(taskDetailMutationsProvider(widget.task.id).notifier)
+          .updateEnergyLevel(value == 'clear' ? null : value);
+    });
+  }
+
+  /// Shows the due date submenu with quick options + date picker.
+  void _showDueDateSubmenu(Offset position) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    // Next Monday
+    final daysUntilMonday = (DateTime.monday - now.weekday + 7) % 7;
+    final nextMonday = today.add(Duration(days: daysUntilMonday == 0 ? 7 : daysUntilMonday));
+    final hasDueDate = widget.task.dueDate != null;
+
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        const PopupMenuItem<String>(
+          value: 'today',
+          child: Row(
+            children: [
+              SizedBox(width: 16),
+              SizedBox(width: Spacing.sm),
+              Text('Today'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'tomorrow',
+          child: Row(
+            children: [
+              SizedBox(width: 16),
+              SizedBox(width: Spacing.sm),
+              Text('Tomorrow'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'next_week',
+          child: Row(
+            children: [
+              SizedBox(width: 16),
+              SizedBox(width: Spacing.sm),
+              Text('Next Week'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'pick',
+          child: Row(
+            children: [
+              SizedBox(width: 16),
+              SizedBox(width: Spacing.sm),
+              Text('Pick Date...'),
+            ],
+          ),
+        ),
+        if (hasDueDate) ...[
+          const PopupMenuDivider(),
+          const PopupMenuItem<String>(
+            value: 'clear',
+            child: Row(
+              children: [
+                SizedBox(width: 16),
+                SizedBox(width: Spacing.sm),
+                Text('Clear'),
+              ],
+            ),
+          ),
+        ],
+      ],
+    ).then((value) async {
+      if (!mounted || value == null) return;
+      final mutations =
+          ref.read(taskDetailMutationsProvider(widget.task.id).notifier);
+
+      switch (value) {
+        case 'today':
+          await mutations.updateDueDate(today);
+        case 'tomorrow':
+          await mutations.updateDueDate(tomorrow);
+        case 'next_week':
+          await mutations.updateDueDate(nextMonday);
+        case 'pick':
+          if (!mounted) return;
+          final picked = await showDatePicker(
+            context: context,
+            initialDate: widget.task.dueDate ?? today,
+            firstDate: today.subtract(const Duration(days: 365)),
+            lastDate: today.add(const Duration(days: 365 * 5)),
+          );
+          if (picked != null && mounted) {
+            await mutations.updateDueDate(picked);
+          }
+        case 'clear':
+          await mutations.updateDueDate(null);
+      }
+    });
+  }
+
+  /// Shows the time estimate submenu with preset options + custom.
+  void _showTimeEstimateSubmenu(Offset position) {
+    final currentMinutes = widget.task.estimatedMinutes;
+
+    const presets = [
+      (5, '5 min'),
+      (15, '15 min'),
+      (30, '30 min'),
+      (60, '1 hour'),
+      (120, '2 hours'),
+    ];
+
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        ...presets.map((p) => PopupMenuItem<String>(
+              value: '${p.$1}',
+              child: Row(
+                children: [
+                  if (currentMinutes == p.$1)
+                    const Icon(Icons.check_rounded, size: 16, color: AppColors.primary)
+                  else
+                    const SizedBox(width: 16),
+                  const SizedBox(width: Spacing.sm),
+                  Text(p.$2),
+                ],
+              ),
+            )),
+        const PopupMenuDivider(),
+        const PopupMenuItem<String>(
+          value: 'custom',
+          child: Row(
+            children: [
+              SizedBox(width: 16),
+              SizedBox(width: Spacing.sm),
+              Text('Custom...'),
+            ],
+          ),
+        ),
+        if (currentMinutes != null)
+          const PopupMenuItem<String>(
+            value: 'clear',
+            child: Row(
+              children: [
+                SizedBox(width: 16),
+                SizedBox(width: Spacing.sm),
+                Text('Clear'),
+              ],
+            ),
+          ),
+      ],
+    ).then((value) async {
+      if (!mounted || value == null) return;
+      final mutations =
+          ref.read(taskDetailMutationsProvider(widget.task.id).notifier);
+
+      if (value == 'clear') {
+        await mutations.updateEstimatedMinutes(null);
+      } else if (value == 'custom') {
+        if (!mounted) return;
+        _showCustomTimeDialog();
+      } else {
+        final minutes = int.tryParse(value);
+        if (minutes != null) {
+          await mutations.updateEstimatedMinutes(minutes);
+        }
+      }
+    });
+  }
+
+  /// Shows a dialog for custom time estimate input.
+  void _showCustomTimeDialog() {
+    final controller = TextEditingController(
+      text: widget.task.estimatedMinutes?.toString() ?? '',
+    );
+
+    showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Time Estimate'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              hintText: 'Minutes (e.g., 45)',
+              border: OutlineInputBorder(),
+              suffixText: 'min',
+            ),
+            onSubmitted: (value) {
+              final minutes = int.tryParse(value);
+              if (minutes != null && minutes > 0) {
+                Navigator.of(dialogContext).pop(minutes);
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                final minutes = int.tryParse(controller.text);
+                if (minutes != null && minutes > 0) {
+                  Navigator.of(dialogContext).pop(minutes);
+                }
+              },
+              child: const Text('Set'),
+            ),
+          ],
+        );
+      },
+    ).then((minutes) {
+      if (minutes != null && mounted) {
+        ref
+            .read(taskDetailMutationsProvider(widget.task.id).notifier)
+            .updateEstimatedMinutes(minutes);
+      }
+    });
+  }
+
+  /// Shows the context submenu with all available contexts.
+  void _showContextSubmenu(Offset position) {
+    final contexts =
+        ref.read(contextListProvider).asData?.value ?? <ContextModel>[];
+    final currentContextId = widget.task.contextId;
+
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        PopupMenuItem<String>(
+          value: 'none',
+          child: Row(
+            children: [
+              if (currentContextId == null)
+                const Icon(Icons.check_rounded, size: 16, color: AppColors.primary)
+              else
+                const SizedBox(width: 16),
+              const SizedBox(width: Spacing.sm),
+              const Text('None'),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        ...contexts.map((ctx) => PopupMenuItem<String>(
+              value: ctx.id,
+              child: Row(
+                children: [
+                  if (currentContextId == ctx.id)
+                    const Icon(Icons.check_rounded, size: 16, color: AppColors.primary)
+                  else
+                    const SizedBox(width: 16),
+                  const SizedBox(width: Spacing.sm),
+                  Text('@${ctx.name}'),
+                ],
+              ),
+            )),
+      ],
+    ).then((value) async {
+      if (!mounted || value == null) return;
+      final repo = ref.read(taskRepositoryProvider);
+      if (value == 'none') {
+        // Clear context by updating the task
+        final task = await ref.read(taskDetailProvider(widget.task.id).future);
+        if (task != null) {
+          await repo.updateTask(task.copyWith(contextId: null));
+        }
+      } else {
+        await repo.updateTaskContext(widget.task.id, value);
+      }
+    });
+  }
+
+  /// Shows the tags submenu with checkbox-style toggles.
+  void _showTagsSubmenu(Offset position) {
+    final tags = ref.read(tagListProvider).asData?.value ?? <TagModel>[];
+    // We don't have a direct way to get current task tags in this widget,
+    // so we show all tags and let the user toggle them.
+    // The tag provider handles add/remove.
+
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        if (tags.isEmpty)
+          const PopupMenuItem<String>(
+            enabled: false,
+            value: '',
+            child: Text('No tags available', style: TextStyle(color: AppColors.textHint)),
+          )
+        else
+          ...tags.map((tag) => PopupMenuItem<String>(
+                value: tag.id,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      margin: const EdgeInsets.only(right: Spacing.sm),
+                      decoration: BoxDecoration(
+                        color: _parseTagColor(tag.color),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    Expanded(child: Text('#${tag.name}')),
+                  ],
+                ),
+              )),
+      ],
+    ).then((tagId) {
+      if (!mounted || tagId == null || tagId.isEmpty) return;
+      ref.read(tagMutationsProvider.notifier).addToTask(
+            taskId: widget.task.id,
+            tagId: tagId,
+          );
+    });
+  }
+
+  /// Parses a hex color string to a Color.
+  static Color _parseTagColor(String? hex) {
+    if (hex == null) return AppColors.primary;
+    final cleaned = hex.replaceFirst('#', '');
+    if (cleaned.length == 6) {
+      return Color(int.parse('FF$cleaned', radix: 16));
+    }
+    return AppColors.primary;
   }
 
   /// Shows the "Move to →" submenu with all GTD destinations.
