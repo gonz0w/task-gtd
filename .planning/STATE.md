@@ -133,9 +133,10 @@ None yet.
 | 2 | Remove FAB, fix snackbar (compact/3s/positioned), inline date picker panels | 2026-03-07 | 0d50460 | .planning/quick/2-remove-fab-fix-snackbar-inline-datepicker |
 | 3 | Modernize Tags & Contexts pages — dark mode, modern inputs, palette toggle, refined tiles | 2026-03-07 | aac63bc | .planning/quick/3-modernize-tags-contexts-pages |
 | 4 | Fix Today/Upcoming views showing empty — date-based DAO queries + provider routing | 2026-03-08 | 0f872bf | .planning/quick/4-fix-scheduled-tasks-view-showing-empty-l |
+| 5 | Create user docs (USER_GUIDE.md, KEYBOARD_SHORTCUTS.md) and proper README.md | 2026-03-09 | 15ea28d | .planning/quick/5-create-user-docs-and-readme-md |
 
 ## Session Continuity
 
 Last session: 2026-03-09
-Stopped at: Completed 15-03-PLAN.md — Multi-select & batch actions (BatchActionBar, batch mutations, Ctrl+A/Escape)
-Resume file: .planning/phases/15-ux-polish/15-03-SUMMARY.md
+Stopped at: Completed quick-5 — User docs (USER_GUIDE.md, KEYBOARD_SHORTCUTS.md) and proper README.md
+Resume file: .planning/quick/5-create-user-docs-and-readme-md/5-SUMMARY.md
