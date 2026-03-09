@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:task_gtd/core/theme/colors.dart';
@@ -16,6 +17,7 @@ import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/task_row_inline_edit.dart';
 
 /// Medium-density task row per CONTEXT.md.
 ///
@@ -78,6 +80,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
     with SingleTickerProviderStateMixin {
   bool _isExpanded = false;
   bool _isHovered = false;
+  bool _isEditing = false;
 
   /// Controls the completion animation sequence.
   late final AnimationController _completionController;
@@ -180,12 +183,26 @@ class _TaskRowState extends ConsumerState<TaskRow>
     }
   }
 
+  /// Enters inline edit mode for the task title.
+  void _enterEditMode() {
+    setState(() => _isEditing = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isChecked = widget.task.isCompleted || _isAnimatingCompletion;
     final hasStrikethrough =
         widget.task.isCompleted || _showStrikethrough;
+
+    // ── Inline edit mode ──────────────────────────────────
+    if (_isEditing) {
+      return TaskRowInlineEdit(
+        task: widget.task,
+        onSave: () => setState(() => _isEditing = false),
+        onCancel: () => setState(() => _isEditing = false),
+      );
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -312,10 +329,21 @@ class _TaskRowState extends ConsumerState<TaskRow>
             child: child,
           );
         },
-        child: GestureDetector(
+        child: Focus(
+          onKeyEvent: (node, event) {
+            if (event is KeyDownEvent &&
+                event.logicalKey == LogicalKeyboardKey.f2 &&
+                !_isEditing) {
+              _enterEditMode();
+              return KeyEventResult.handled;
+            }
+            return KeyEventResult.ignored;
+          },
+          child: GestureDetector(
           onSecondaryTapDown: (details) {
             _showContextMenu(details.globalPosition);
           },
+          onDoubleTap: _enterEditMode,
           child: InkWell(
             onTap: widget.onTap,
             child: Padding(
@@ -430,10 +458,34 @@ class _TaskRowState extends ConsumerState<TaskRow>
                   ),
                 ),
 
-                // ── Trailing: Focus-on-this + Eisenhower + recurrence + subtask badge + due date ────
+                // ── Trailing: Edit hint + Focus-on-this + Eisenhower + recurrence + subtask badge + due date ────
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // Pencil icon on hover — hints at inline editing
+                    if (_isHovered && !_isEditing)
+                      AnimatedOpacity(
+                        opacity: _isHovered ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 150),
+                        child: Tooltip(
+                          message: 'Edit inline (double-click or F2)',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(Spacing.xs),
+                            onTap: _enterEditMode,
+                            child: const Padding(
+                              padding: EdgeInsets.all(2),
+                              child: Icon(
+                                Icons.edit_rounded,
+                                size: 14,
+                                color: AppColors.textHint,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_isHovered && !_isEditing)
+                      const SizedBox(width: Spacing.xs + 2),
+
                     // "Focus on this" hover-reveal icon
                     if (_isHovered)
                       Tooltip(
@@ -522,6 +574,7 @@ class _TaskRowState extends ConsumerState<TaskRow>
               ],
             ),
           ),
+        ),
         ),
         ),
       ),
