@@ -391,7 +391,12 @@ Plans:
   2. Right-click context menu on tasks includes Complete, Set Priority, Set Energy, Set Due Date, Duplicate, Move To, and Delete — providing quick access to all common task mutations
   3. User can select multiple tasks (Ctrl/Cmd+click individual, Shift+click range) and apply batch actions (complete, delete, move, set priority/energy) with a single undo entry per batch operation
   4. User can view a keyboard shortcuts reference by pressing "?" showing all available shortcuts grouped by category (navigation, tasks, views, focus mode)
-**Plans**: TBD
+**Plans**: 3 plans in 3 waves
+
+Plans:
+- [ ] 15-01-PLAN.md — Foundation: BatchUndoAction, selection provider, duplicate task, keyboard shortcuts panel (UXP-04)
+- [ ] 15-02-PLAN.md — Inline task editing (UXP-01) + expanded right-click context menus (UXP-02)
+- [ ] 15-03-PLAN.md — Multi-select batch operations with batch action bar (UXP-03)
 
 #### Notes
 - CRITICAL (P6): Batch operations MUST use `BatchUndoAction` wrapping `List<UndoAction>` — one undo entry per conceptual operation. Run batch mutations in DB transaction. Without this, 15-task batch delete creates 15 undo entries and `maxDepth: 30` can lose tasks permanently.
@@ -421,4 +426,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 12. Habit Tracking | 4/4 | Complete    | 2026-03-08 | - |
 | 13. Focus Mode | 4/4 | Complete    | 2026-03-08 | - |
 | 14. Settings Consolidation | 3/3 | Complete    | 2026-03-08 | - |
-| 15. UX Polish | v1.2 | 0/? | Not started | - |
+| 15. UX Polish | v1.2 | 0/3 | Not started | - |
