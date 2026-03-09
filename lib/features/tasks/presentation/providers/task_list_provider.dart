@@ -194,4 +194,130 @@ class TaskMutations extends _$TaskMutations {
     final repo = ref.read(taskRepositoryProvider);
     await repo.moveTaskToProject(taskId, projectId);
   }
+
+  // ── Batch operations ──────────────────────────────────────────
+
+  /// Completes multiple tasks as a single batch operation.
+  /// Creates one BatchUndoAction wrapping all individual CompleteTasks.
+  Future<void> batchCompleteTasks(List<String> taskIds) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final undoSvc = ref.read(undoServiceProvider);
+    final actions = <UndoAction>[];
+
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        actions.add(CompleteTaskUndo(
+          taskId: id,
+          taskTitle: task.title,
+          repository: repo,
+        ));
+        if (task.recurrenceRule != null && task.recurrenceRule!.isNotEmpty) {
+          await repo.completeRecurringTask(id);
+        } else {
+          await repo.completeTask(id);
+        }
+      }
+    }
+
+    if (actions.isNotEmpty) {
+      final batchAction = BatchUndoAction(
+        actions: actions,
+        batchDescription: 'Completed ${actions.length} tasks',
+      );
+      undoSvc.record(batchAction);
+      showUndoSnackBar(batchAction.description, undoSvc);
+    }
+  }
+
+  /// Soft-deletes multiple tasks as a single batch operation.
+  Future<void> batchDeleteTasks(List<String> taskIds) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final undoSvc = ref.read(undoServiceProvider);
+    final actions = <UndoAction>[];
+
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        actions.add(DeleteTaskUndo(
+          taskId: id,
+          taskTitle: task.title,
+          repository: repo,
+        ));
+      }
+      await repo.deleteTask(id);
+    }
+
+    if (actions.isNotEmpty) {
+      final batchAction = BatchUndoAction(
+        actions: actions,
+        batchDescription: 'Deleted ${actions.length} tasks',
+      );
+      undoSvc.record(batchAction);
+      showUndoSnackBar(batchAction.description, undoSvc);
+    }
+  }
+
+  /// Sets priority on multiple tasks as a single batch operation.
+  Future<void> batchSetPriority(List<String> taskIds, String quadrant) async {
+    final repo = ref.read(taskRepositoryProvider);
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        await repo.updateTask(task.copyWith(eisenhowerQuadrant: quadrant));
+      }
+    }
+    // Priority changes are not destructive — no undo needed
+  }
+
+  /// Sets energy level on multiple tasks as a single batch operation.
+  Future<void> batchSetEnergy(List<String> taskIds, String? energy) async {
+    final repo = ref.read(taskRepositoryProvider);
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        await repo.updateTask(task.copyWith(energyLevel: energy));
+      }
+    }
+  }
+
+  /// Moves multiple tasks to a destination as a single batch operation.
+  Future<void> batchMoveTasks(
+    List<String> taskIds, {
+    String? projectId,
+    String? status,
+  }) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final undoSvc = ref.read(undoServiceProvider);
+    final actions = <UndoAction>[];
+
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        actions.add(MoveTaskUndo(
+          taskId: id,
+          taskTitle: task.title,
+          previousStatus: task.status,
+          repository: repo,
+          previousProjectId: task.projectId,
+          previousContextId: task.contextId,
+        ));
+        if (projectId != null) {
+          await repo.moveTaskToProject(id, projectId);
+        }
+        if (status != null) {
+          await repo.updateTaskStatus(id, status);
+        }
+      }
+    }
+
+    if (actions.isNotEmpty) {
+      final batchAction = BatchUndoAction(
+        actions: actions,
+        batchDescription: 'Moved ${actions.length} tasks',
+      );
+      undoSvc.record(batchAction);
+      showUndoSnackBar(batchAction.description, undoSvc);
+    }
+  }
 }

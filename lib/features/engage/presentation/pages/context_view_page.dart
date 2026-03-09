@@ -12,6 +12,7 @@ import 'package:task_gtd/features/engage/presentation/widgets/filtered_empty_sta
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/selection_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
 
@@ -184,6 +185,14 @@ class _ContextViewPageState extends ConsumerState<ContextViewPage> {
                       final row = _ContextTaskRow(
                         task: task,
                         rowIndex: index,
+                        visibleIndex: index,
+                        onRangeSelect: (start, end) {
+                          final rangeIds = tasks
+                              .sublist(start, end + 1)
+                              .map((t) => t.id)
+                              .toList();
+                          ref.read(selectedTaskIdsProvider.notifier).addRange(rangeIds);
+                        },
                         projectName: task.projectId != null
                             ? projectNames[task.projectId!]
                             : null,
@@ -229,12 +238,16 @@ class _ContextTaskRow extends StatelessWidget {
     required this.ref,
     this.projectName,
     this.rowIndex = 0,
+    this.visibleIndex,
+    this.onRangeSelect,
   });
 
   final TaskModel task;
   final String? projectName;
   final WidgetRef ref;
   final int rowIndex;
+  final int? visibleIndex;
+  final void Function(int start, int end)? onRangeSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -245,6 +258,8 @@ class _ContextTaskRow extends StatelessWidget {
         TaskRow(
           task: task,
           rowIndex: rowIndex,
+          visibleIndex: visibleIndex,
+          onRangeSelect: onRangeSelect,
           onToggleComplete: (isCompleted) {
             final notifier = ref.read(taskMutationsProvider.notifier);
             if (isCompleted) {

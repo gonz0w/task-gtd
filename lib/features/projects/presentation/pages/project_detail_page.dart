@@ -11,6 +11,7 @@ import 'package:task_gtd/features/projects/presentation/providers/project_provid
 import 'package:task_gtd/features/review/presentation/providers/project_health_providers.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/selection_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
@@ -486,6 +487,14 @@ class _ProjectDetailPageState extends ConsumerState<ProjectDetailPage> {
                         task: task,
                         dragIndex: index,
                         rowIndex: index,
+                        visibleIndex: index,
+                        onRangeSelect: (start, end) {
+                          final rangeIds = tasks
+                              .sublist(start, end + 1)
+                              .map((t) => t.id)
+                              .toList();
+                          ref.read(selectedTaskIdsProvider.notifier).addRange(rangeIds);
+                        },
                         projectId: widget.projectId,
                         pinnedNextActionId:
                             project.pinnedNextActionId,
@@ -568,6 +577,8 @@ class _ProjectTaskRow extends ConsumerWidget {
     required this.projectId,
     this.pinnedNextActionId,
     this.rowIndex = 0,
+    this.visibleIndex,
+    this.onRangeSelect,
     super.key,
   });
 
@@ -576,6 +587,8 @@ class _ProjectTaskRow extends ConsumerWidget {
   final String projectId;
   final String? pinnedNextActionId;
   final int rowIndex;
+  final int? visibleIndex;
+  final void Function(int start, int end)? onRangeSelect;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -588,6 +601,8 @@ class _ProjectTaskRow extends ConsumerWidget {
             task: task,
             dragIndex: dragIndex,
             rowIndex: rowIndex,
+            visibleIndex: visibleIndex,
+            onRangeSelect: onRangeSelect,
             onToggleComplete: (isCompleted) {
               final notifier =
                   ref.read(taskMutationsProvider.notifier);

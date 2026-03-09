@@ -6,6 +6,7 @@ import 'package:task_gtd/core/theme/spacing.dart';
 import 'package:task_gtd/core/widgets/empty_state.dart';
 import 'package:task_gtd/features/capture/domain/token_applicator.dart';
 import 'package:task_gtd/features/shell/presentation/pages/shell_page.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/selection_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/inline_add_task.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_row.dart';
@@ -178,6 +179,14 @@ class _TaskListPageState extends ConsumerState<TaskListPage> {
                         task: task,
                         dragIndex: index,
                         rowIndex: index,
+                        visibleIndex: index,
+                        onRangeSelect: (start, end) {
+                          final rangeIds = tasks
+                              .sublist(start, end + 1)
+                              .map((t) => t.id)
+                              .toList();
+                          ref.read(selectedTaskIdsProvider.notifier).addRange(rangeIds);
+                        },
                         onToggleComplete: (isCompleted) {
                           final notifier =
                               ref.read(taskMutationsProvider.notifier);

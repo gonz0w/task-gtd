@@ -18,6 +18,7 @@ import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/energy_level.dart';
 import 'package:task_gtd/features/tasks/domain/recurrence_model.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/selection_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/subtask_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
@@ -54,6 +55,8 @@ class TaskRow extends ConsumerStatefulWidget {
     this.onDismissed,
     this.dragIndex,
     this.rowIndex = 0,
+    this.visibleIndex,
+    this.onRangeSelect,
     super.key,
   });
 
@@ -75,6 +78,12 @@ class TaskRow extends ConsumerStatefulWidget {
   /// Index for ReorderableListView drag handle. Null if not in a
   /// reorderable context.
   final int? dragIndex;
+
+  /// Position in the current visible list, for Shift+click range selection.
+  final int? visibleIndex;
+
+  /// Called for Shift+click range selection with (start, end) indices.
+  final void Function(int start, int end)? onRangeSelect;
 
   @override
   ConsumerState<TaskRow> createState() => _TaskRowState();
@@ -199,6 +208,9 @@ class _TaskRowState extends ConsumerState<TaskRow>
     final hasStrikethrough =
         widget.task.isCompleted || _showStrikethrough;
 
+    // ── Multi-select state ─────────────────────────────────
+    final isSelected = ref.watch(selectedTaskIdsProvider).contains(widget.task.id);
+
     // ── Inline edit mode ──────────────────────────────────
     if (_isEditing) {
       return TaskRowInlineEdit(
@@ -261,12 +273,14 @@ class _TaskRowState extends ConsumerState<TaskRow>
                     theme,
                     isChecked,
                     hasStrikethrough,
+                    isSelected: isSelected,
                   ),
                 ),
                 child: _buildDismissibleRow(
                   theme,
                   isChecked,
                   hasStrikethrough,
+                  isSelected: isSelected,
                 ),
               ),
             );
@@ -299,8 +313,9 @@ class _TaskRowState extends ConsumerState<TaskRow>
   Widget _buildDismissibleRow(
     ThemeData theme,
     bool isChecked,
-    bool hasStrikethrough,
-  ) {
+    bool hasStrikethrough, {
+    bool isSelected = false,
+  }) {
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
@@ -329,7 +344,13 @@ class _TaskRowState extends ConsumerState<TaskRow>
           return Container(
             color: _isAnimatingCompletion
                 ? _flashAnimation.value
-                : altColor,
+                : isSelected
+                    ? theme.colorScheme.primary.withValues(alpha: 0.12)
+                    : _isHovered
+                        ? (AppColors.isDark(context)
+                            ? Colors.white.withValues(alpha: 0.04)
+                            : Colors.black.withValues(alpha: 0.03))
+                        : altColor,
             child: child,
           );
         },
@@ -349,7 +370,32 @@ class _TaskRowState extends ConsumerState<TaskRow>
           },
           onDoubleTap: _enterEditMode,
           child: InkWell(
-            onTap: widget.onTap,
+            onTap: () {
+              final isCtrl = HardwareKeyboard.instance.isControlPressed ||
+                  HardwareKeyboard.instance.isMetaPressed;
+              final isShift = HardwareKeyboard.instance.isShiftPressed;
+
+              if (isCtrl) {
+                // Multi-select: toggle this task
+                ref.read(selectedTaskIdsProvider.notifier).toggle(widget.task.id);
+                ref.read(selectionAnchorProvider.notifier).set(widget.visibleIndex ?? 0);
+              } else if (isShift && widget.visibleIndex != null) {
+                // Range select: from anchor to current
+                final anchor = ref.read(selectionAnchorProvider) ?? 0;
+                final current = widget.visibleIndex!;
+                final start = anchor < current ? anchor : current;
+                final end = anchor < current ? current : anchor;
+                widget.onRangeSelect?.call(start, end);
+              } else {
+                // Normal click: clear multi-select, open detail panel
+                final selection = ref.read(selectedTaskIdsProvider);
+                if (selection.isNotEmpty) {
+                  ref.read(selectedTaskIdsProvider.notifier).clear();
+                }
+                ref.read(selectionAnchorProvider.notifier).set(widget.visibleIndex ?? 0);
+                widget.onTap?.call();
+              }
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Spacing.sm,
@@ -586,12 +632,299 @@ class _TaskRowState extends ConsumerState<TaskRow>
     );
   }
 
-  /// Shows the full 10-action right-click context menu.
+  /// Shows the full right-click context menu.
+  ///
+  /// When multiple tasks are selected (batch mode), shows simplified
+  /// batch-aware menu with count labels. When single task, shows full
+  /// 10-action menu with cascading submenus.
+  void _showContextMenu(Offset position) {
+    final task = widget.task;
+    final selectedIds = ref.read(selectedTaskIdsProvider);
+
+    // If right-clicked task is not in current selection, replace selection
+    if (!selectedIds.contains(task.id)) {
+      ref.read(selectedTaskIdsProvider.notifier).clear();
+    }
+
+    final currentSelection = ref.read(selectedTaskIdsProvider);
+    final isMultiSelect = currentSelection.length > 1;
+    final count = currentSelection.length;
+
+    if (isMultiSelect) {
+      _showBatchContextMenu(position, currentSelection.toList(), count);
+    } else {
+      _showSingleContextMenu(position);
+    }
+  }
+
+  /// Shows batch-aware context menu for multi-select.
+  void _showBatchContextMenu(Offset position, List<String> selectedIds, int count) {
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx,
+        position.dy,
+        position.dx + 1,
+        position.dy + 1,
+      ),
+      items: [
+        PopupMenuItem<String>(
+          value: 'complete',
+          child: Row(
+            children: [
+              const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.textSecondary),
+              const SizedBox(width: Spacing.sm),
+              Text('Complete $count tasks'),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: 'priority',
+          child: Row(
+            children: [
+              const Icon(Icons.flag_rounded, size: 18, color: AppColors.textSecondary),
+              const SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Set Priority ($count)')),
+              const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showBatchPrioritySubmenu(position, selectedIds);
+            });
+          },
+        ),
+        PopupMenuItem<String>(
+          value: 'energy',
+          child: Row(
+            children: [
+              const Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
+              const SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Set Energy ($count)')),
+              const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showBatchEnergySubmenu(position, selectedIds);
+            });
+          },
+        ),
+        PopupMenuItem<String>(
+          value: 'move',
+          child: Row(
+            children: [
+              const Icon(Icons.drive_file_move_outlined, size: 18, color: AppColors.textSecondary),
+              const SizedBox(width: Spacing.sm),
+              Expanded(child: Text('Move $count tasks')),
+              const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
+            ],
+          ),
+          onTap: () {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _showBatchMoveToSubmenu(position, selectedIds);
+            });
+          },
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          value: 'delete',
+          child: Row(
+            children: [
+              const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.overdue),
+              const SizedBox(width: Spacing.sm),
+              Text('Delete $count tasks', style: const TextStyle(color: AppColors.overdue)),
+            ],
+          ),
+        ),
+      ],
+    ).then((value) {
+      if (!mounted || value == null) return;
+      switch (value) {
+        case 'complete':
+          ref.read(taskMutationsProvider.notifier).batchCompleteTasks(selectedIds);
+          ref.read(selectedTaskIdsProvider.notifier).clear();
+        case 'delete':
+          ref.read(taskMutationsProvider.notifier).batchDeleteTasks(selectedIds);
+          ref.read(selectedTaskIdsProvider.notifier).clear();
+        default:
+          break;
+      }
+    });
+  }
+
+  /// Shows batch priority submenu.
+  void _showBatchPrioritySubmenu(Offset position, List<String> selectedIds) {
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        ...Eisenhower.values.map((q) => PopupMenuItem<String>(
+              value: q.dbValue,
+              child: Row(
+                children: [
+                  const SizedBox(width: 16),
+                  const SizedBox(width: Spacing.sm),
+                  Icon(q.icon, size: 16, color: q.color),
+                  const SizedBox(width: Spacing.sm),
+                  Text(q.label),
+                ],
+              ),
+            )),
+      ],
+    ).then((value) {
+      if (!mounted || value == null) return;
+      ref.read(taskMutationsProvider.notifier).batchSetPriority(selectedIds, value);
+      ref.read(selectedTaskIdsProvider.notifier).clear();
+    });
+  }
+
+  /// Shows batch energy submenu.
+  void _showBatchEnergySubmenu(Offset position, List<String> selectedIds) {
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        ...EnergyLevel.values.map((e) => PopupMenuItem<String>(
+              value: e.dbValue,
+              child: Row(
+                children: [
+                  const SizedBox(width: 16),
+                  const SizedBox(width: Spacing.sm),
+                  Icon(e.icon, size: 16, color: e.color),
+                  const SizedBox(width: Spacing.sm),
+                  Text(e.label),
+                ],
+              ),
+            )),
+        const PopupMenuDivider(),
+        const PopupMenuItem<String>(
+          value: 'clear',
+          child: Row(
+            children: [
+              SizedBox(width: 16),
+              SizedBox(width: Spacing.sm),
+              Text('Clear'),
+            ],
+          ),
+        ),
+      ],
+    ).then((value) {
+      if (!mounted || value == null) return;
+      ref.read(taskMutationsProvider.notifier).batchSetEnergy(
+        selectedIds,
+        value == 'clear' ? null : value,
+      );
+      ref.read(selectedTaskIdsProvider.notifier).clear();
+    });
+  }
+
+  /// Shows batch move-to submenu.
+  void _showBatchMoveToSubmenu(Offset position, List<String> selectedIds) {
+    final projects = ref.read(projectListProvider).asData?.value ?? <ProjectModel>[];
+
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        position.dx + 10,
+        position.dy,
+        position.dx + 11,
+        position.dy + 1,
+      ),
+      items: [
+        const PopupMenuItem<String>(
+          value: 'next_action',
+          child: Row(
+            children: [
+              Icon(Icons.bolt_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Text('Next Action'),
+            ],
+          ),
+        ),
+        ...projects.map((ProjectModel project) => PopupMenuItem<String>(
+              value: 'project:${project.id}',
+              child: Row(
+                children: [
+                  const Icon(Icons.folder_rounded, size: 18, color: AppColors.textSecondary),
+                  const SizedBox(width: Spacing.sm),
+                  Expanded(
+                    child: Text(
+                      project.name,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            )),
+        const PopupMenuDivider(),
+        const PopupMenuItem<String>(
+          value: 'someday',
+          child: Row(
+            children: [
+              Icon(Icons.lightbulb_outline_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Text('Someday/Maybe'),
+            ],
+          ),
+        ),
+        const PopupMenuItem<String>(
+          value: 'waiting_for',
+          child: Row(
+            children: [
+              Icon(Icons.hourglass_empty_rounded, size: 18, color: AppColors.textSecondary),
+              SizedBox(width: Spacing.sm),
+              Text('Waiting For'),
+            ],
+          ),
+        ),
+      ],
+    ).then((value) {
+      if (!mounted || value == null) return;
+
+      if (value == 'next_action') {
+        ref.read(taskMutationsProvider.notifier).batchMoveTasks(
+          selectedIds,
+          status: 'next_action',
+        );
+      } else if (value.startsWith('project:')) {
+        final projectId = value.substring('project:'.length);
+        ref.read(taskMutationsProvider.notifier).batchMoveTasks(
+          selectedIds,
+          projectId: projectId,
+        );
+      } else if (value == 'someday') {
+        ref.read(taskMutationsProvider.notifier).batchMoveTasks(
+          selectedIds,
+          status: 'someday',
+        );
+      } else if (value == 'waiting_for') {
+        ref.read(taskMutationsProvider.notifier).batchMoveTasks(
+          selectedIds,
+          status: 'waiting_for',
+        );
+      }
+      ref.read(selectedTaskIdsProvider.notifier).clear();
+    });
+  }
+
+  /// Shows the full 10-action right-click context menu for a single task.
   ///
   /// Menu structure: Complete | Set Priority/Energy/Due Date/Time Estimate/
   /// Context/Tags | Move To/Duplicate | Delete.
   /// Cascading submenus use post-frame callback pattern.
-  void _showContextMenu(Offset position) {
+  void _showSingleContextMenu(Offset position) {
     final task = widget.task;
     final isCompleted = task.isCompleted;
 
