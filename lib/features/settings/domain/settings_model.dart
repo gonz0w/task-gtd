@@ -84,10 +84,25 @@ class SyncHistoryEntry {
   });
 
   factory SyncHistoryEntry.fromJson(Map<String, dynamic> json) {
+    // Safely parse time, tolerating missing or malformed values.
+    final dynamic rawTime = json['time'];
+    DateTime parsedTime;
+    if (rawTime is String) {
+      try {
+        parsedTime = DateTime.parse(rawTime);
+      } on FormatException {
+        parsedTime = DateTime.fromMillisecondsSinceEpoch(0);
+      }
+    } else if (rawTime is int) {
+      parsedTime = DateTime.fromMillisecondsSinceEpoch(rawTime);
+    } else {
+      parsedTime = DateTime.fromMillisecondsSinceEpoch(0);
+    }
+
     return SyncHistoryEntry(
-      time: DateTime.parse(json['time'] as String),
-      outcome: json['outcome'] as String,
-      itemCount: json['itemCount'] as int,
+      time: parsedTime,
+      outcome: json['outcome'] as String? ?? '',
+      itemCount: (json['itemCount'] as num?)?.toInt() ?? 0,
     );
   }
 

@@ -61,6 +61,8 @@ class TimerRingPainter extends CustomPainter {
   bool shouldRepaint(TimerRingPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.color != color ||
+      oldDelegate.backgroundColor != backgroundColor ||
+      oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.isOvertime != isOvertime;
 }
 

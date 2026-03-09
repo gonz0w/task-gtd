@@ -232,6 +232,8 @@ class _HeatmapPainter extends CustomPainter {
   bool shouldRepaint(_HeatmapPainter oldDelegate) {
     return oldDelegate.completions != completions ||
         oldDelegate.weeks != weeks ||
+        oldDelegate.cellSize != cellSize ||
+        oldDelegate.cellSpacing != cellSpacing ||
         oldDelegate.isDark != isDark;
   }
 }

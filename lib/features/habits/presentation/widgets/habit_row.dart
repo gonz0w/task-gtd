@@ -80,43 +80,46 @@ class _HabitRowState extends ConsumerState<HabitRow> {
     );
   }
 
-  void _showNoteDialog() {
+  Future<void> _showNoteDialog() async {
     final noteController = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text('Note for ${widget.habit.title}'),
-          content: TextField(
-            controller: noteController,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Optional completion note...',
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: Text('Note for ${widget.habit.title}'),
+            content: TextField(
+              controller: noteController,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Optional completion note...',
+              ),
+              maxLines: 3,
             ),
-            maxLines: 3,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                final note = noteController.text.trim();
-                ref.read(habitMutationsProvider.notifier).complete(
-                      widget.habit.id,
-                      DateTime.now(),
-                      note: note.isNotEmpty ? note : null,
-                    );
-                Navigator.of(dialogContext).pop();
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    );
-    noteController.dispose();
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  final note = noteController.text.trim();
+                  ref.read(habitMutationsProvider.notifier).complete(
+                        widget.habit.id,
+                        DateTime.now(),
+                        note: note.isNotEmpty ? note : null,
+                      );
+                  Navigator.of(dialogContext).pop();
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      );
+    } finally {
+      noteController.dispose();
+    }
   }
 
   @override

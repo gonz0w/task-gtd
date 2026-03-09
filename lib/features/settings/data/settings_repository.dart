@@ -376,10 +376,13 @@ class SettingsRepository {
   }
 
   /// Persists the default habit grace days.
+  ///
+  /// Clamps to valid range [0, 2] before persisting.
   Future<void> setDefaultHabitGraceDays(int days) {
+    final clamped = (days >= 0 && days <= 2) ? days : 1;
     return _dao.setValue(
       SettingsKeys.defaultHabitGraceDays,
-      days.toString(),
+      clamped.toString(),
     );
   }
 
@@ -408,10 +411,14 @@ class SettingsRepository {
   }
 
   /// Persists the default focus session duration.
+  ///
+  /// Validates against allowed presets; falls back to 25 if invalid.
   Future<void> setDefaultFocusDuration(int minutes) {
+    const valid = {15, 25, 45, 60, 120};
+    final toStore = valid.contains(minutes) ? minutes : 25;
     return _dao.setValue(
       SettingsKeys.defaultFocusDuration,
-      minutes.toString(),
+      toStore.toString(),
     );
   }
 
