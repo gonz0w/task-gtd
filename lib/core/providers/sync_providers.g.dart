@@ -366,26 +366,29 @@ final class SyncStatusProvider
 
 String _$syncStatusHash() => r'50c70babbfaa86514225c5ffefa9615b14ae53b7';
 
-/// Whether sync is enabled (sync directory exists and is accessible).
+/// Whether sync is enabled.
 ///
-/// Returns false if sync is not configured (e.g., no iCloud Drive on
-/// macOS, no sync folder on Linux).
+/// Uses the settings store as single source of truth. If settings say
+/// enabled, also verifies the sync directory still exists. Returns false
+/// if sync is not configured or directory is inaccessible.
 
 @ProviderFor(syncEnabled)
 final syncEnabledProvider = SyncEnabledProvider._();
 
-/// Whether sync is enabled (sync directory exists and is accessible).
+/// Whether sync is enabled.
 ///
-/// Returns false if sync is not configured (e.g., no iCloud Drive on
-/// macOS, no sync folder on Linux).
+/// Uses the settings store as single source of truth. If settings say
+/// enabled, also verifies the sync directory still exists. Returns false
+/// if sync is not configured or directory is inaccessible.
 
 final class SyncEnabledProvider
     extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
     with $FutureModifier<bool>, $FutureProvider<bool> {
-  /// Whether sync is enabled (sync directory exists and is accessible).
+  /// Whether sync is enabled.
   ///
-  /// Returns false if sync is not configured (e.g., no iCloud Drive on
-  /// macOS, no sync folder on Linux).
+  /// Uses the settings store as single source of truth. If settings say
+  /// enabled, also verifies the sync directory still exists. Returns false
+  /// if sync is not configured or directory is inaccessible.
   SyncEnabledProvider._()
     : super(
         from: null,
@@ -411,7 +414,7 @@ final class SyncEnabledProvider
   }
 }
 
-String _$syncEnabledHash() => r'11db9c690b5c2010e2030179f4909bd8e88ec902';
+String _$syncEnabledHash() => r'19ad3ddbbf59732085ab8b50356f5eddf10601d9';
 
 /// Provides the [SyncLifecycle] singleton.
 ///

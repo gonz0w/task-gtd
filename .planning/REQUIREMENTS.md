@@ -137,36 +137,36 @@ Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
 
 ### Habits
 
-- [ ] **HAB-01**: User can mark a recurring task as a habit, giving it distinct tracking behavior (completion = done today, not done forever)
-- [ ] **HAB-02**: User can view all habits in a dedicated habit list showing today's completion status and current streak
-- [ ] **HAB-03**: User can see current and best streak counts per habit, with streaks computed from completion history
-- [ ] **HAB-04**: User can complete a habit for today with a single tap, without affecting the recurring schedule
-- [ ] **HAB-05**: Habit streaks support configurable grace periods (0-2 missed days) so one missed day doesn't reset the streak
-- [ ] **HAB-06**: User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months
+- [x] **HAB-01**: User can mark a recurring task as a habit, giving it distinct tracking behavior (completion = done today, not done forever)
+- [x] **HAB-02**: User can view all habits in a dedicated habit list showing today's completion status and current streak
+- [x] **HAB-03**: User can see current and best streak counts per habit, with streaks computed from completion history
+- [x] **HAB-04**: User can complete a habit for today with a single tap, without affecting the recurring schedule
+- [x] **HAB-05**: Habit streaks support configurable grace periods (0-2 missed days) so one missed day doesn't reset the streak
+- [x] **HAB-06**: User can view a visual streak heatmap (calendar-style grid) showing completion patterns over weeks/months
 
 ### Focus Mode
 
-- [ ] **FOC-01**: User can start a time-boxed focus session by selecting a duration (15m, 25m, 45m, 1h, 2h, or custom)
-- [ ] **FOC-02**: Focus mode suggests tasks that fit the remaining time and match the user's current energy level, sorted by Eisenhower priority
-- [ ] **FOC-03**: User sees a countdown timer during the focus session with pause/resume controls
-- [ ] **FOC-04**: User can work in a single-task focused view showing only the current task, subtask checklist, and timer
-- [ ] **FOC-05**: User sees a completion summary at the end of a focus session showing tasks completed and time spent
+- [x] **FOC-01**: User can start a time-boxed focus session by selecting a duration (15m, 25m, 45m, 1h, 2h, or custom)
+- [x] **FOC-02**: Focus mode suggests tasks that fit the remaining time and match the user's current energy level, sorted by Eisenhower priority
+- [x] **FOC-03**: User sees a countdown timer during the focus session with pause/resume controls
+- [x] **FOC-04**: User can work in a single-task focused view showing only the current task, subtask checklist, and timer
+- [x] **FOC-05**: User sees a completion summary at the end of a focus session showing tasks completed and time spent
 
 ### Settings & Config
 
-- [ ] **SET-01**: Settings page uses a categorized sidebar layout (Appearance, Workflow, Sync, About) with content area per category
-- [ ] **SET-02**: User can enable/disable file sync and select the sync directory from within the Settings UI
-- [ ] **SET-03**: User can configure default energy level and default time estimate for new tasks
-- [ ] **SET-04**: User can configure habit grace days (0, 1, or 2 missed days before streak resets)
-- [ ] **SET-05**: User can configure focus mode defaults (default duration, energy-aware filtering toggle)
-- [ ] **SET-06**: All existing settings (theme, density, review day) are organized into appropriate categories in the new layout
+- [x] **SET-01**: Settings page uses a categorized sidebar layout (Appearance, Workflow, Sync, About) with content area per category
+- [x] **SET-02**: User can enable/disable file sync and select the sync directory from within the Settings UI
+- [x] **SET-03**: User can configure default energy level and default time estimate for new tasks
+- [x] **SET-04**: User can configure habit grace days (0, 1, or 2 missed days before streak resets)
+- [x] **SET-05**: User can configure focus mode defaults (default duration, energy-aware filtering toggle)
+- [x] **SET-06**: All existing settings (theme, density, review day) are organized into appropriate categories in the new layout
 
 ### UX Polish
 
-- [ ] **UXP-01**: User can edit a task title inline by double-clicking or pressing Enter on a task row, without opening the detail panel
-- [ ] **UXP-02**: Right-click context menu on tasks includes: Complete, Set Priority, Set Energy, Set Due Date, Duplicate, Move to, Delete
-- [ ] **UXP-03**: User can select multiple tasks (Ctrl/Cmd+click individual, Shift+click range) and apply batch actions (complete, delete, move, set priority/energy)
-- [ ] **UXP-04**: User can view a keyboard shortcuts reference by pressing "?" showing all available shortcuts grouped by category
+- [x] **UXP-01**: User can edit a task title inline by double-clicking or pressing Enter on a task row, without opening the detail panel
+- [x] **UXP-02**: Right-click context menu on tasks includes: Complete, Set Priority, Set Energy, Set Due Date, Duplicate, Move to, Delete
+- [x] **UXP-03**: User can select multiple tasks (Ctrl/Cmd+click individual, Shift+click range) and apply batch actions (complete, delete, move, set priority/energy)
+- [x] **UXP-04**: User can view a keyboard shortcuts reference by pressing "?" showing all available shortcuts grouped by category
 
 ## v2 Requirements
 
@@ -326,27 +326,27 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TIM-02 | Phase 10 | Complete (10-03) | TBD |
 | TIM-03 | Phase 11 | Complete (11-03/04: page integration + filter animations) | 11-04: dd5251f |
 | TIM-04 | Phase 10 | Complete | TBD |
-| HAB-01 | Phase 12 | Pending | TBD |
-| HAB-02 | Phase 12 | Pending | TBD |
-| HAB-03 | Phase 12 | Pending | TBD |
-| HAB-04 | Phase 12 | Pending | TBD |
-| HAB-05 | Phase 12 | Pending | TBD |
-| HAB-06 | Phase 12 | Pending | TBD |
-| FOC-01 | Phase 13 | Pending | TBD |
-| FOC-02 | Phase 13 | Pending | TBD |
-| FOC-03 | Phase 13 | Pending | TBD |
-| FOC-04 | Phase 13 | Pending | TBD |
-| FOC-05 | Phase 13 | Pending | TBD |
-| SET-01 | Phase 14 | Pending | TBD |
-| SET-02 | Phase 14 | Pending | TBD |
-| SET-03 | Phase 14 | Pending | TBD |
-| SET-04 | Phase 14 | Pending | TBD |
-| SET-05 | Phase 14 | Pending | TBD |
-| SET-06 | Phase 14 | Pending | TBD |
-| UXP-01 | Phase 15 | Pending | TBD |
-| UXP-02 | Phase 15 | Pending | TBD |
-| UXP-03 | Phase 15 | Pending | TBD |
-| UXP-04 | Phase 15 | Pending | TBD |
+| HAB-01 | Phase 12 | Complete | TBD |
+| HAB-02 | Phase 12 | Complete | TBD |
+| HAB-03 | Phase 12 | Complete | TBD |
+| HAB-04 | Phase 12 | Complete | TBD |
+| HAB-05 | Phase 12 | Complete | TBD |
+| HAB-06 | Phase 12 | Complete | TBD |
+| FOC-01 | Phase 13 | Complete | TBD |
+| FOC-02 | Phase 13 | Complete | TBD |
+| FOC-03 | Phase 13 | Complete | TBD |
+| FOC-04 | Phase 13 | Complete | TBD |
+| FOC-05 | Phase 13 | Complete | TBD |
+| SET-01 | Phase 14 | Complete | TBD |
+| SET-02 | Phase 14 | Complete | TBD |
+| SET-03 | Phase 14 | Complete | TBD |
+| SET-04 | Phase 14 | Complete | TBD |
+| SET-05 | Phase 14 | Complete | TBD |
+| SET-06 | Phase 14 | Complete | TBD |
+| UXP-01 | Phase 15 | Complete | TBD |
+| UXP-02 | Phase 15 | Complete | TBD |
+| UXP-03 | Phase 15 | Complete | TBD |
+| UXP-04 | Phase 15 | Complete | TBD |
 
 **Coverage (all milestones):**
 - v1.0 requirements: 45 total (42 complete, 3 pending from Phase 5)

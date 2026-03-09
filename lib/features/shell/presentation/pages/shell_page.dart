@@ -14,15 +14,20 @@ import 'package:task_gtd/features/capture/presentation/widgets/quick_capture_dia
 import 'package:task_gtd/features/clarify/presentation/providers/clarify_providers.dart';
 import 'package:task_gtd/features/contexts/domain/context_model.dart';
 import 'package:task_gtd/features/contexts/presentation/providers/context_providers.dart';
+import 'package:task_gtd/features/focus/presentation/providers/focus_session_providers.dart';
 import 'package:task_gtd/features/projects/domain/project_model.dart';
 import 'package:task_gtd/features/projects/presentation/providers/project_providers.dart';
 import 'package:task_gtd/features/search/presentation/providers/search_providers.dart';
 import 'package:task_gtd/features/search/presentation/widgets/search_bar_widget.dart';
-import 'package:task_gtd/features/shell/presentation/widgets/shortcut_cheat_sheet.dart';
+import 'package:task_gtd/features/shell/presentation/widgets/keyboard_shortcuts_panel.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/selection_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/batch_action_bar.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_detail_panel.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:window_manager/window_manager.dart';
 
 part 'shell_page.g.dart';
 
@@ -80,6 +85,7 @@ class ShellPage extends ConsumerStatefulWidget {
 class _ShellPageState extends ConsumerState<ShellPage> {
   bool _isCollapsed = false;
   bool _hotkeysRegistered = false;
+  bool _showShortcutsPanel = false;
 
   /// System-wide hotkey: Ctrl+N for quick capture.
   /// Linux requires keybinder-3.0 (apt-get install keybinder-3.0).
@@ -156,10 +162,97 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     // for dynamic project items (index >= branch count).
     final branchCount = widget.navigationShell.route.branches.length;
     if (index < branchCount) {
+      // Navigation guard: if leaving focus mode during active session, confirm
+      final isOnFocusBranch = widget.navigationShell.currentIndex == 16;
+      final isSessionActive = ref.read(isSessionActiveProvider);
+      if (isOnFocusBranch && isSessionActive && index != 16) {
+        _showFocusNavigationGuard(index);
+        return;
+      }
+      // Close shortcuts panel on navigation
+      if (_showShortcutsPanel) {
+        setState(() => _showShortcutsPanel = false);
+      }
+      // Clear multi-selection on navigation
+      ref.read(selectedTaskIdsProvider.notifier).clear();
       widget.navigationShell.goBranch(
         index,
         initialLocation: index == widget.navigationShell.currentIndex,
       );
+    }
+  }
+
+  /// Shows confirmation dialog when navigating away from an active focus session.
+  ///
+  /// Per CONTEXT.md: "If confirmed navigation away: session ends silently
+  /// (no summary shown)."
+  Future<void> _showFocusNavigationGuard(int targetIndex) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Active Focus Session'),
+          content: const Text(
+            'You have an active focus session. End it?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('End Session'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && mounted) {
+      // End session silently (discard return — no summary for nav-away)
+      ref.read(focusSessionProvider.notifier).end();
+      // Disable wakelock and restore window title
+      await WakelockPlus.disable();
+      await windowManager.setTitle('TaskGTD');
+      // Proceed with navigation
+      widget.navigationShell.goBranch(targetIndex);
+    }
+  }
+
+  // ── Select all visible tasks ──────────────────────────────────
+
+  /// Selects all visible tasks in the current view.
+  ///
+  /// Reads the current section from the navigation index and fetches
+  /// the appropriate task list. Falls back to inbox if section unknown.
+  void _selectAllVisibleTasks() {
+    // Determine current section from navigation shell index
+    final index = widget.navigationShell.currentIndex;
+    final String section;
+    switch (index) {
+      case 0:
+        section = 'inbox';
+      case 2:
+        section = 'today';
+      case 3:
+        section = 'upcoming';
+      case 4:
+        section = 'next_action';
+      case 5:
+        section = 'someday';
+      case 6:
+        section = 'waiting_for';
+      case 7:
+        section = 'logbook';
+      default:
+        section = 'inbox';
+    }
+
+    final tasks = ref.read(taskListProvider(section: section)).asData?.value;
+    if (tasks != null && tasks.isNotEmpty) {
+      final taskIds = tasks.map((t) => t.id).toList();
+      ref.read(selectedTaskIdsProvider.notifier).selectAll(taskIds);
     }
   }
 
@@ -232,7 +325,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     //   0: Inbox, 1: Review, 2: Today, 3: Upcoming, 4: Next Actions,
     //   5: Someday, 6: Waiting For, 7: Logbook,
     //   8: Contexts (hidden), 9: Tags (hidden),
-    //   10: Clarify, 11: Dashboard, 12: Projects, 13: Areas, 14: Settings
+    //   10: Clarify, 11: Dashboard, 12: Projects, 13: Areas,
+    //   14: Settings, 15: Habits, 16: Focus
   }
 
   /// Shows a dialog to create a new project.
@@ -496,6 +590,20 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     // Watch selected task ID for detail panel
     final selectedTaskId = ref.watch(selectedTaskIdProvider);
 
+    // Watch multi-selection state for batch action bar
+    final selectedIds = ref.watch(selectedTaskIdsProvider);
+    final hasSelection = selectedIds.isNotEmpty;
+
+    // Auto-collapse sidebar when focus session becomes active.
+    // ref.listen fires the callback on state changes (not on build).
+    ref.listen<bool>(isSessionActiveProvider, (previous, next) {
+      if (next && !_isCollapsed) {
+        setState(() => _isCollapsed = true);
+      }
+    });
+
+
+
     return CallbackShortcuts(
       bindings: {
         // ── Quick Capture (in-app backup) ──────────────────────
@@ -525,11 +633,11 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           control: true,
         ): _undoLastAction,
 
-        // ── Keyboard Shortcut Cheat Sheet ────────────────────
+        // ── Keyboard Shortcuts Panel Toggle ──────────────────
         const SingleActivator(
           LogicalKeyboardKey.slash,
           control: true,
-        ): () => ShortcutCheatSheet.show(context),
+        ): () => setState(() => _showShortcutsPanel = !_showShortcutsPanel),
 
         // ── Settings ─────────────────────────────────────────
         const SingleActivator(
@@ -572,7 +680,24 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           LogicalKeyboardKey.space,
           control: true,
         ): _toggleCompleteSelectedTask,
-        const SingleActivator(LogicalKeyboardKey.escape): _deselectTask,
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          final hasSelection = ref.read(selectedTaskIdsProvider).isNotEmpty;
+          if (hasSelection) {
+            ref.read(selectedTaskIdsProvider.notifier).clear();
+          } else if (_showShortcutsPanel) {
+            setState(() => _showShortcutsPanel = false);
+          } else {
+            _deselectTask();
+          }
+        },
+
+        // ── Select All ──────────────────────────────────────
+        const SingleActivator(
+          LogicalKeyboardKey.keyA,
+          control: true,
+        ): () {
+          _selectAllVisibleTasks();
+        },
       },
       // Bare keys (backspace, delete, m) are handled in Focus.onKeyEvent
       // so they don't get consumed when a TextField has focus.
@@ -585,6 +710,14 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           if (_isEditingText()) return KeyEventResult.ignored;
 
           final key = event.logicalKey;
+
+          // ── '?' key toggles shortcuts panel ────────────────
+          if (key == LogicalKeyboardKey.question ||
+              (key == LogicalKeyboardKey.slash &&
+                  HardwareKeyboard.instance.isShiftPressed)) {
+            setState(() => _showShortcutsPanel = !_showShortcutsPanel);
+            return KeyEventResult.handled;
+          }
 
           if (key == LogicalKeyboardKey.backspace ||
               key == LogicalKeyboardKey.delete) {
@@ -604,50 +737,96 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           return KeyEventResult.ignored;
         },
         child: Scaffold(
-          body: Row(
+          body: Stack(
             children: [
-              // ── Sidebar ──────────────────────────────────────
-              Sidebar(
-                selectedIndex: widget.navigationShell.currentIndex,
-                onItemSelected: _onItemSelected,
-                isCollapsed: _isCollapsed,
-                onToggleCollapse: _onToggleCollapse,
-                currentLocation: GoRouterState.of(context).uri.path,
-                inboxCount: inboxCount,
-                somedayCount: somedayCount,
-                waitingForCount: waitingForCount,
-                onAddProject: _showAddProjectDialog,
+              // ── Main layout ──────────────────────────────────
+              Row(
+                children: [
+                  // ── Sidebar ──────────────────────────────────────
+                  Sidebar(
+                    selectedIndex: widget.navigationShell.currentIndex,
+                    onItemSelected: _onItemSelected,
+                    isCollapsed: _isCollapsed,
+                    onToggleCollapse: _onToggleCollapse,
+                    currentLocation: GoRouterState.of(context).uri.path,
+                    inboxCount: inboxCount,
+                    somedayCount: somedayCount,
+                    waitingForCount: waitingForCount,
+                    onAddProject: _showAddProjectDialog,
+                  ),
+
+                  // No explicit divider — sidebar background color
+                  // creates the visual zone per CONTEXT.md
+
+                  // ── Content Area (Search bar + toolbar + navigation shell) ──
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            const Expanded(child: SearchBarWidget()),
+                            // Focus mode toolbar button — visible on all pages
+                            Padding(
+                              padding: const EdgeInsets.only(right: Spacing.md),
+                              child: IconButton(
+                                icon: const Icon(Icons.center_focus_strong, size: 20),
+                                tooltip: 'Start Focus Session',
+                                onPressed: () {
+                                  widget.navigationShell.goBranch(16);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                        Expanded(child: widget.navigationShell),
+                      ],
+                    ),
+                  ),
+
+                  // ── Detail Panel / Shortcuts Panel ─────────────────
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    alignment: Alignment.centerLeft,
+                    child: _showShortcutsPanel
+                        ? KeyboardShortcutsPanel(
+                            onClose: () =>
+                                setState(() => _showShortcutsPanel = false),
+                          )
+                        : selectedTaskId != null
+                            ? TaskDetailPanel(
+                                key: ValueKey(selectedTaskId),
+                                taskId: selectedTaskId,
+                                onClose: () {
+                                  ref
+                                      .read(selectedTaskIdProvider.notifier)
+                                      .deselect();
+                                },
+                              )
+                            : const SizedBox.shrink(),
+                  ),
+                ],
               ),
 
-              // No explicit divider — sidebar background color
-              // creates the visual zone per CONTEXT.md
-
-              // ── Content Area (Search bar + navigation shell) ──
-              Expanded(
-                child: Column(
-                  children: [
-                    const SearchBarWidget(),
-                    Expanded(child: widget.navigationShell),
-                  ],
+              // ── Batch Action Bar ─────────────────────────────
+              Positioned(
+                bottom: 16,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: AnimatedSlide(
+                    offset: Offset(0, hasSelection ? 0 : 1.5),
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: hasSelection
+                        ? BatchActionBar(
+                            selectedIds: selectedIds,
+                            onClearSelection: () =>
+                                ref.read(selectedTaskIdsProvider.notifier).clear(),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ),
-              ),
-
-              // ── Detail Panel (slides in from right) ──────────
-              AnimatedSize(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeInOut,
-                alignment: Alignment.centerLeft,
-                child: selectedTaskId != null
-                    ? TaskDetailPanel(
-                        key: ValueKey(selectedTaskId),
-                        taskId: selectedTaskId,
-                        onClose: () {
-                          ref
-                              .read(selectedTaskIdProvider.notifier)
-                              .deselect();
-                        },
-                      )
-                    : const SizedBox.shrink(),
               ),
             ],
           ),

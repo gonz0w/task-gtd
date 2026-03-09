@@ -26,19 +26,36 @@ class SyncDirectory {
 
   Directory? _cachedSyncDir;
 
-  /// Returns the platform-appropriate sync directory path.
+  /// User-configured override path from settings.
+  ///
+  /// When non-null and non-empty, this overrides platform auto-detection.
+  String? _overridePath;
+
+  /// Sets a user-selected directory path, overriding platform detection.
+  ///
+  /// Pass `null` or empty string to revert to auto-detection.
+  /// Resets the cache so the next [getSyncDir] call resolves the new path.
+  void setOverridePath(String? path) {
+    _overridePath = path;
+    resetCache(); // Force re-resolution
+  }
+
+  /// Returns the sync directory path.
+  ///
+  /// Resolution order:
+  /// 1. User override (if [setOverridePath] was called with non-empty path)
+  /// 2. Platform auto-detection (macOS iCloud Drive / Linux XDG)
   ///
   /// Does NOT create the directory — call [ensureSyncDir] for that.
   /// The directory may not exist; callers should check [exists] first.
-  ///
-  /// - macOS: iCloud Drive path (with fallback to app support).
-  /// - Linux: `~/.local/share/task-gtd/sync/`.
   Future<Directory> getSyncDir() async {
     if (_cachedSyncDir != null) return _cachedSyncDir!;
 
     Directory syncDir;
 
-    if (Platform.isMacOS) {
+    if (_overridePath != null && _overridePath!.isNotEmpty) {
+      syncDir = Directory(_overridePath!);
+    } else if (Platform.isMacOS) {
       syncDir = await _getMacOSSyncDir();
     } else {
       // Linux and other platforms

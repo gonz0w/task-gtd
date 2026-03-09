@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:task_gtd/core/database/daos/settings_dao.dart';
 import 'package:task_gtd/features/settings/domain/settings_model.dart';
@@ -288,5 +290,265 @@ class SettingsRepository {
   bool _parseBoolTrue(String? value) {
     if (value == null || value.isEmpty) return true; // Default: true
     return value != 'false'; // Only explicit 'false' turns it off
+  }
+
+  // ── Default Energy Level ──────────────────────────────────
+
+  /// Watches the default energy level for new tasks.
+  ///
+  /// Emits `null` when no default is set (none).
+  /// Valid values: 'high', 'medium', 'low'.
+  Stream<String?> watchDefaultEnergyLevel() {
+    return _dao
+        .watchValue(SettingsKeys.defaultEnergyLevel)
+        .map(_parseDefaultEnergyLevel);
+  }
+
+  /// Gets the default energy level (one-shot).
+  Future<String?> getDefaultEnergyLevel() async {
+    final value = await _dao.getValue(SettingsKeys.defaultEnergyLevel);
+    return _parseDefaultEnergyLevel(value);
+  }
+
+  /// Persists the default energy level. Pass `null` to clear (none).
+  Future<void> setDefaultEnergyLevel(String? level) {
+    return _dao.setValue(
+      SettingsKeys.defaultEnergyLevel,
+      level ?? '',
+    );
+  }
+
+  String? _parseDefaultEnergyLevel(String? value) {
+    if (value == null || value.isEmpty) return null;
+    const valid = {'high', 'medium', 'low'};
+    return valid.contains(value) ? value : null;
+  }
+
+  // ── Default Time Estimate ─────────────────────────────────
+
+  /// Watches the default time estimate for new tasks in minutes.
+  ///
+  /// Emits `null` when no default is set (none).
+  /// Valid values: 15, 30, 45, 60, 90, 120.
+  Stream<int?> watchDefaultTimeEstimate() {
+    return _dao
+        .watchValue(SettingsKeys.defaultTimeEstimate)
+        .map(_parseDefaultTimeEstimate);
+  }
+
+  /// Gets the default time estimate (one-shot).
+  Future<int?> getDefaultTimeEstimate() async {
+    final value = await _dao.getValue(SettingsKeys.defaultTimeEstimate);
+    return _parseDefaultTimeEstimate(value);
+  }
+
+  /// Persists the default time estimate. Pass `null` to clear (none).
+  Future<void> setDefaultTimeEstimate(int? minutes) {
+    return _dao.setValue(
+      SettingsKeys.defaultTimeEstimate,
+      minutes?.toString() ?? '',
+    );
+  }
+
+  int? _parseDefaultTimeEstimate(String? value) {
+    if (value == null || value.isEmpty) return null;
+    final parsed = int.tryParse(value);
+    if (parsed == null) return null;
+    const valid = {15, 30, 45, 60, 90, 120};
+    return valid.contains(parsed) ? parsed : null;
+  }
+
+  // ── Default Habit Grace Days ──────────────────────────────
+
+  /// Watches the default habit grace days.
+  ///
+  /// Emits `1` as default. Valid values: 0, 1, 2.
+  Stream<int> watchDefaultHabitGraceDays() {
+    return _dao
+        .watchValue(SettingsKeys.defaultHabitGraceDays)
+        .map(_parseDefaultHabitGraceDays);
+  }
+
+  /// Gets the default habit grace days (one-shot).
+  Future<int> getDefaultHabitGraceDays() async {
+    final value = await _dao.getValue(SettingsKeys.defaultHabitGraceDays);
+    return _parseDefaultHabitGraceDays(value);
+  }
+
+  /// Persists the default habit grace days.
+  ///
+  /// Clamps to valid range [0, 2] before persisting.
+  Future<void> setDefaultHabitGraceDays(int days) {
+    final clamped = (days >= 0 && days <= 2) ? days : 1;
+    return _dao.setValue(
+      SettingsKeys.defaultHabitGraceDays,
+      clamped.toString(),
+    );
+  }
+
+  int _parseDefaultHabitGraceDays(String? value) {
+    if (value == null || value.isEmpty) return 1; // Default: 1
+    final parsed = int.tryParse(value);
+    if (parsed == null) return 1;
+    return (parsed >= 0 && parsed <= 2) ? parsed : 1;
+  }
+
+  // ── Default Focus Duration ────────────────────────────────
+
+  /// Watches the default focus session duration in minutes.
+  ///
+  /// Emits `25` as default. Valid values: 15, 25, 45, 60, 120.
+  Stream<int> watchDefaultFocusDuration() {
+    return _dao
+        .watchValue(SettingsKeys.defaultFocusDuration)
+        .map(_parseDefaultFocusDuration);
+  }
+
+  /// Gets the default focus duration (one-shot).
+  Future<int> getDefaultFocusDuration() async {
+    final value = await _dao.getValue(SettingsKeys.defaultFocusDuration);
+    return _parseDefaultFocusDuration(value);
+  }
+
+  /// Persists the default focus session duration.
+  ///
+  /// Validates against allowed presets; falls back to 25 if invalid.
+  Future<void> setDefaultFocusDuration(int minutes) {
+    const valid = {15, 25, 45, 60, 120};
+    final toStore = valid.contains(minutes) ? minutes : 25;
+    return _dao.setValue(
+      SettingsKeys.defaultFocusDuration,
+      toStore.toString(),
+    );
+  }
+
+  int _parseDefaultFocusDuration(String? value) {
+    if (value == null || value.isEmpty) return 25; // Default: 25
+    final parsed = int.tryParse(value);
+    if (parsed == null) return 25;
+    const valid = {15, 25, 45, 60, 120};
+    return valid.contains(parsed) ? parsed : 25;
+  }
+
+  // ── Focus Energy-Aware Filtering ──────────────────────────
+
+  /// Watches whether focus mode suggests tasks matching energy level.
+  ///
+  /// Default: `true` (energy-aware filtering enabled).
+  Stream<bool> watchFocusEnergyAwareFiltering() {
+    return _dao
+        .watchValue(SettingsKeys.focusEnergyAwareFiltering)
+        .map(_parseBoolTrue);
+  }
+
+  /// Gets the focus energy-aware filtering setting (one-shot).
+  Future<bool> getFocusEnergyAwareFiltering() async {
+    final value =
+        await _dao.getValue(SettingsKeys.focusEnergyAwareFiltering);
+    return _parseBoolTrue(value);
+  }
+
+  /// Persists the focus energy-aware filtering toggle.
+  Future<void> setFocusEnergyAwareFiltering({required bool enabled}) {
+    return _dao.setValue(
+      SettingsKeys.focusEnergyAwareFiltering,
+      enabled.toString(),
+    );
+  }
+
+  // ── Last Settings Tab ─────────────────────────────────────
+
+  /// Gets the last visited settings tab index (one-shot).
+  ///
+  /// Returns `null` if no tab has been stored yet.
+  /// No watch needed — UI state only, read once on page open.
+  Future<int?> getLastSettingsTab() async {
+    final value = await _dao.getValue(SettingsKeys.lastSettingsTab);
+    if (value == null || value.isEmpty) return null;
+    final parsed = int.tryParse(value);
+    if (parsed == null) return null;
+    return (parsed >= 0 && parsed <= 3) ? parsed : null;
+  }
+
+  /// Persists the last visited settings tab index.
+  Future<void> setLastSettingsTab(int index) {
+    return _dao.setValue(
+      SettingsKeys.lastSettingsTab,
+      index.toString(),
+    );
+  }
+
+  // ── Sync Enabled ──────────────────────────────────────────
+
+  /// Watches whether sync is enabled.
+  ///
+  /// Default: `false` (sync must be explicitly enabled).
+  Stream<bool> watchSyncEnabled() {
+    return _dao
+        .watchValue(SettingsKeys.syncEnabled)
+        .map(_parseBoolFalse);
+  }
+
+  /// Gets whether sync is enabled (one-shot).
+  Future<bool> getSyncEnabled() async {
+    final value = await _dao.getValue(SettingsKeys.syncEnabled);
+    return _parseBoolFalse(value);
+  }
+
+  /// Persists the sync enabled toggle.
+  Future<void> setSyncEnabled({required bool enabled}) {
+    return _dao.setValue(
+      SettingsKeys.syncEnabled,
+      enabled.toString(),
+    );
+  }
+
+  // ── Sync Directory Path ───────────────────────────────────
+
+  /// Gets the user-selected sync directory path (one-shot).
+  ///
+  /// Returns `null` if no path is set (auto-detect).
+  Future<String?> getSyncDirectoryPath() async {
+    final value = await _dao.getValue(SettingsKeys.syncDirectoryPath);
+    if (value == null || value.isEmpty) return null;
+    return value;
+  }
+
+  /// Persists the user-selected sync directory path.
+  Future<void> setSyncDirectoryPath(String path) {
+    return _dao.setValue(SettingsKeys.syncDirectoryPath, path);
+  }
+
+  // ── Sync History ──────────────────────────────────────────
+
+  /// Gets the sync history entries (one-shot).
+  ///
+  /// Returns an empty list if no history is stored.
+  Future<List<SyncHistoryEntry>> getSyncHistory() async {
+    final value = await _dao.getValue(SettingsKeys.syncHistory);
+    if (value == null || value.isEmpty || value == '[]') return [];
+    try {
+      final list = jsonDecode(value) as List<dynamic>;
+      return list
+          .map((e) => SyncHistoryEntry.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Adds a sync history entry, keeping only the last 5.
+  Future<void> addSyncHistoryEntry(SyncHistoryEntry entry) async {
+    final entries = await getSyncHistory();
+    entries.insert(0, entry);
+    final capped = entries.take(5).toList();
+    final json = jsonEncode(capped.map((e) => e.toJson()).toList());
+    return _dao.setValue(SettingsKeys.syncHistory, json);
+  }
+
+  /// Shared parser for boolean settings that default to `false`.
+  bool _parseBoolFalse(String? value) {
+    if (value == null || value.isEmpty) return false; // Default: false
+    return value == 'true'; // Only explicit 'true' turns it on
   }
 }

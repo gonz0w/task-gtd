@@ -221,3 +221,150 @@ class IncludeUnestimatedMutations extends _$IncludeUnestimatedMutations {
     await repo.setIncludeUnestimated(include: include);
   }
 }
+
+// ── Default Energy Level ──────────────────────────────────
+
+/// Watches the default energy level for new tasks.
+///
+/// Returns `null` (no default) until a preference is stored.
+@riverpod
+Stream<String?> defaultEnergyLevel(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchDefaultEnergyLevel();
+}
+
+/// Notifier for default energy level mutations.
+@riverpod
+class DefaultEnergyLevelMutations extends _$DefaultEnergyLevelMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the default energy level. Pass `null` to clear.
+  Future<void> setDefaultEnergyLevel(String? level) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setDefaultEnergyLevel(level);
+  }
+}
+
+// ── Default Time Estimate ─────────────────────────────────
+
+/// Watches the default time estimate for new tasks in minutes.
+///
+/// Returns `null` (no default) until a preference is stored.
+@riverpod
+Stream<int?> defaultTimeEstimate(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchDefaultTimeEstimate();
+}
+
+/// Notifier for default time estimate mutations.
+@riverpod
+class DefaultTimeEstimateMutations extends _$DefaultTimeEstimateMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the default time estimate. Pass `null` for none.
+  Future<void> setDefaultTimeEstimate(int? minutes) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setDefaultTimeEstimate(minutes);
+  }
+}
+
+// ── Default Habit Grace Days ──────────────────────────────
+
+/// Watches the default habit grace days.
+///
+/// Returns `1` as default until a preference is stored.
+@riverpod
+Stream<int> defaultHabitGraceDays(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchDefaultHabitGraceDays();
+}
+
+/// Notifier for default habit grace days mutations.
+@riverpod
+class DefaultHabitGraceDaysMutations
+    extends _$DefaultHabitGraceDaysMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the default habit grace days.
+  Future<void> setDefaultHabitGraceDays(int days) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setDefaultHabitGraceDays(days);
+  }
+}
+
+// ── Default Focus Duration ────────────────────────────────
+
+/// Watches the default focus session duration in minutes.
+///
+/// Returns `25` as default until a preference is stored.
+@riverpod
+Stream<int> defaultFocusDuration(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchDefaultFocusDuration();
+}
+
+/// Notifier for default focus duration mutations.
+@riverpod
+class DefaultFocusDurationMutations
+    extends _$DefaultFocusDurationMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the default focus session duration.
+  Future<void> setDefaultFocusDuration(int minutes) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setDefaultFocusDuration(minutes);
+  }
+}
+
+// ── Focus Energy-Aware Filtering ──────────────────────────
+
+/// Watches whether focus mode suggests tasks matching energy level.
+///
+/// Returns `true` (enabled) as default.
+@riverpod
+Stream<bool> focusEnergyAwareFiltering(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchFocusEnergyAwareFiltering();
+}
+
+/// Notifier for focus energy-aware filtering mutations.
+@riverpod
+class FocusEnergyAwareFilteringMutations
+    extends _$FocusEnergyAwareFilteringMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the focus energy-aware filtering toggle.
+  Future<void> setFocusEnergyAwareFiltering({required bool enabled}) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setFocusEnergyAwareFiltering(enabled: enabled);
+  }
+}
+
+// ── Sync Enabled (Settings) ─────────────────────────────────
+
+/// Watches whether sync is enabled from settings store.
+///
+/// Returns `false` (disabled) as default.
+@riverpod
+Stream<bool> settingsSyncEnabled(Ref ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchSyncEnabled();
+}
+
+/// Notifier for sync enabled mutations.
+@riverpod
+class SyncEnabledMutations extends _$SyncEnabledMutations {
+  @override
+  FutureOr<void> build() {}
+
+  /// Persists the sync enabled toggle.
+  Future<void> setSyncEnabled({required bool enabled}) async {
+    final repo = ref.read(settingsRepositoryProvider);
+    await repo.setSyncEnabled(enabled: enabled);
+  }
+}

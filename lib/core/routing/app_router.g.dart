@@ -18,7 +18,7 @@ part of 'app_router.dart';
 ///   5: Someday, 6: Waiting For, 7: Logbook,
 ///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
 ///   10: Clarify, 11: Dashboard,
-///   12: Projects, 13: Areas, 14: Settings
+///   12: Projects, 13: Areas, 14: Settings, 15: Habits, 16: Focus
 
 @ProviderFor(appRouter)
 final appRouterProvider = AppRouterProvider._();
@@ -33,7 +33,7 @@ final appRouterProvider = AppRouterProvider._();
 ///   5: Someday, 6: Waiting For, 7: Logbook,
 ///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
 ///   10: Clarify, 11: Dashboard,
-///   12: Projects, 13: Areas, 14: Settings
+///   12: Projects, 13: Areas, 14: Settings, 15: Habits, 16: Focus
 
 final class AppRouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
@@ -48,7 +48,7 @@ final class AppRouterProvider
   ///   5: Someday, 6: Waiting For, 7: Logbook,
   ///   8: Contexts (hidden from sidebar), 9: Tags (hidden from sidebar),
   ///   10: Clarify, 11: Dashboard,
-  ///   12: Projects, 13: Areas, 14: Settings
+  ///   12: Projects, 13: Areas, 14: Settings, 15: Habits, 16: Focus
   AppRouterProvider._()
     : super(
         from: null,
@@ -82,4 +82,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'd119517523a98a12206cdb559bb645e26621f532';
+String _$appRouterHash() => r'6eaa50795630e059c3cc2c3dde2ddc4a329304e4';

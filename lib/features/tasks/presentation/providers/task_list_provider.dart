@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:task_gtd/core/providers/undo_providers.dart';
 import 'package:task_gtd/core/undo/undo_action.dart';
+import 'package:task_gtd/features/habits/presentation/providers/habit_providers.dart';
+import 'package:task_gtd/features/settings/presentation/providers/settings_providers.dart';
 import 'package:task_gtd/features/tasks/data/task_repository.dart';
 import 'package:task_gtd/features/tasks/domain/task_model.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_detail_provider.dart';
@@ -57,7 +61,8 @@ class TaskMutations extends _$TaskMutations {
   /// Creates a new task with just a title (quick-add).
   ///
   /// Optionally accepts [energyLevel] and [estimatedMinutes] parsed
-  /// from NL tokens (e.g., !high, ~30m).
+  /// from NL tokens (e.g., !high, ~30m). Falls back to settings
+  /// defaults when the user doesn't specify via tokens.
   ///
   /// Returns the created task ID.
   Future<String> addTask(
@@ -66,10 +71,17 @@ class TaskMutations extends _$TaskMutations {
     int? estimatedMinutes,
   }) async {
     final repo = ref.read(taskRepositoryProvider);
+
+    // Fall back to settings defaults when user didn't specify via NL tokens.
+    final effectiveEnergy =
+        energyLevel ?? ref.read(defaultEnergyLevelProvider).asData?.value;
+    final effectiveTime =
+        estimatedMinutes ?? ref.read(defaultTimeEstimateProvider).asData?.value;
+
     return repo.createTask(
       title: title,
-      energyLevel: energyLevel,
-      estimatedMinutes: estimatedMinutes,
+      energyLevel: effectiveEnergy,
+      estimatedMinutes: effectiveTime,
     );
   }
 
@@ -120,6 +132,11 @@ class TaskMutations extends _$TaskMutations {
       }
 
       showUndoSnackBar(undoAction.description, undoSvc);
+
+      // Bidirectional: task → habit completion bridge
+      unawaited(ref
+          .read(habitMutationsProvider.notifier)
+          .checkAndCompleteLinkedHabit(id));
     }
   }
 
@@ -158,6 +175,14 @@ class TaskMutations extends _$TaskMutations {
     }
   }
 
+  /// Duplicates a task, creating a copy with all fields preserved.
+  ///
+  /// Not a destructive action — no undo needed (user can just delete the copy).
+  Future<String> duplicateTask(String id) async {
+    final repo = ref.read(taskRepositoryProvider);
+    return repo.duplicateTask(id);
+  }
+
   /// Reorders tasks by updating sort order.
   Future<void> reorderTasks(List<String> taskIds) async {
     final repo = ref.read(taskRepositoryProvider);
@@ -168,5 +193,131 @@ class TaskMutations extends _$TaskMutations {
   Future<void> moveTaskToProject(String taskId, String projectId) async {
     final repo = ref.read(taskRepositoryProvider);
     await repo.moveTaskToProject(taskId, projectId);
+  }
+
+  // ── Batch operations ──────────────────────────────────────────
+
+  /// Completes multiple tasks as a single batch operation.
+  /// Creates one BatchUndoAction wrapping all individual CompleteTasks.
+  Future<void> batchCompleteTasks(List<String> taskIds) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final undoSvc = ref.read(undoServiceProvider);
+    final actions = <UndoAction>[];
+
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        actions.add(CompleteTaskUndo(
+          taskId: id,
+          taskTitle: task.title,
+          repository: repo,
+        ));
+        if (task.recurrenceRule != null && task.recurrenceRule!.isNotEmpty) {
+          await repo.completeRecurringTask(id);
+        } else {
+          await repo.completeTask(id);
+        }
+      }
+    }
+
+    if (actions.isNotEmpty) {
+      final batchAction = BatchUndoAction(
+        actions: actions,
+        batchDescription: 'Completed ${actions.length} tasks',
+      );
+      undoSvc.record(batchAction);
+      showUndoSnackBar(batchAction.description, undoSvc);
+    }
+  }
+
+  /// Soft-deletes multiple tasks as a single batch operation.
+  Future<void> batchDeleteTasks(List<String> taskIds) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final undoSvc = ref.read(undoServiceProvider);
+    final actions = <UndoAction>[];
+
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        actions.add(DeleteTaskUndo(
+          taskId: id,
+          taskTitle: task.title,
+          repository: repo,
+        ));
+      }
+      await repo.deleteTask(id);
+    }
+
+    if (actions.isNotEmpty) {
+      final batchAction = BatchUndoAction(
+        actions: actions,
+        batchDescription: 'Deleted ${actions.length} tasks',
+      );
+      undoSvc.record(batchAction);
+      showUndoSnackBar(batchAction.description, undoSvc);
+    }
+  }
+
+  /// Sets priority on multiple tasks as a single batch operation.
+  Future<void> batchSetPriority(List<String> taskIds, String quadrant) async {
+    final repo = ref.read(taskRepositoryProvider);
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        await repo.updateTask(task.copyWith(eisenhowerQuadrant: quadrant));
+      }
+    }
+    // Priority changes are not destructive — no undo needed
+  }
+
+  /// Sets energy level on multiple tasks as a single batch operation.
+  Future<void> batchSetEnergy(List<String> taskIds, String? energy) async {
+    final repo = ref.read(taskRepositoryProvider);
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        await repo.updateTask(task.copyWith(energyLevel: energy));
+      }
+    }
+  }
+
+  /// Moves multiple tasks to a destination as a single batch operation.
+  Future<void> batchMoveTasks(
+    List<String> taskIds, {
+    String? projectId,
+    String? status,
+  }) async {
+    final repo = ref.read(taskRepositoryProvider);
+    final undoSvc = ref.read(undoServiceProvider);
+    final actions = <UndoAction>[];
+
+    for (final id in taskIds) {
+      final task = await ref.read(taskDetailProvider(id).future);
+      if (task != null) {
+        actions.add(MoveTaskUndo(
+          taskId: id,
+          taskTitle: task.title,
+          previousStatus: task.status,
+          repository: repo,
+          previousProjectId: task.projectId,
+          previousContextId: task.contextId,
+        ));
+        if (projectId != null) {
+          await repo.moveTaskToProject(id, projectId);
+        }
+        if (status != null) {
+          await repo.updateTaskStatus(id, status);
+        }
+      }
+    }
+
+    if (actions.isNotEmpty) {
+      final batchAction = BatchUndoAction(
+        actions: actions,
+        batchDescription: 'Moved ${actions.length} tasks',
+      );
+      undoSvc.record(batchAction);
+      showUndoSnackBar(batchAction.description, undoSvc);
+    }
   }
 }
