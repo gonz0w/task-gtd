@@ -40,7 +40,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 12: Habit Tracking** - Habits as a distinct concept with daily completions, compassionate streak tracking, grace periods, and visual heatmap (completed 2026-03-08)
 - [x] **Phase 13: Focus Mode** - Time-boxed focus sessions with countdown timer, energy-aware task suggestions, single-task view, and session summary (completed 2026-03-08)
 - [x] **Phase 14: Settings Consolidation** - Categorized settings page with sync enable/disable UI and defaults for all new features (completed 2026-03-08)
-- [ ] **Phase 15: UX Polish** - Inline task editing, expanded right-click menus, batch multi-select operations, and keyboard shortcuts reference
+- [x] **Phase 15: UX Polish** - Inline task editing, expanded right-click menus, batch multi-select operations, and keyboard shortcuts reference (completed 2026-03-09)
 
 ## Phase Details
 
@@ -391,7 +391,7 @@ Plans:
   2. Right-click context menu on tasks includes Complete, Set Priority, Set Energy, Set Due Date, Duplicate, Move To, and Delete — providing quick access to all common task mutations
   3. User can select multiple tasks (Ctrl/Cmd+click individual, Shift+click range) and apply batch actions (complete, delete, move, set priority/energy) with a single undo entry per batch operation
   4. User can view a keyboard shortcuts reference by pressing "?" showing all available shortcuts grouped by category (navigation, tasks, views, focus mode)
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans complete
 
 Plans:
 - [ ] 15-01-PLAN.md — Foundation: BatchUndoAction, selection provider, duplicate task, keyboard shortcuts panel (UXP-04)
@@ -426,4 +426,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 12. Habit Tracking | 4/4 | Complete    | 2026-03-08 | - |
 | 13. Focus Mode | 4/4 | Complete    | 2026-03-08 | - |
 | 14. Settings Consolidation | 3/3 | Complete    | 2026-03-08 | - |
-| 15. UX Polish | 2/3 | In Progress|  | - |
+| 15. UX Polish | 3/3 | Complete   | 2026-03-09 | - |

@@ -10,11 +10,11 @@ See: .planning/PROJECT.md (updated 2026-03-08)
 ## Current Position
 
 Phase: 15 of 15 (UX Polish)
-Plan: 2 of 3 in current phase
-Status: Executing Phase 15
-Last activity: 2026-03-09 — Completed 15-02 (Inline edit & context menu)
+Plan: 3 of 3 in current phase
+Status: Phase 15 Complete
+Last activity: 2026-03-09 — Completed 15-03 (Multi-select & batch actions)
 
-Progress: [█████████████████████] 98% (56/~57 estimated plans)
+Progress: [█████████████████████] 100% (57/~57 estimated plans)
 
 ## Performance Metrics
 
@@ -43,12 +43,13 @@ Progress: [█████████████████████] 98% 
 | 14-settings-consolidation | 3/3 | 15 min | 5 min |
 
 **Recent Trend:**
-- Last 5 plans: 15-02 (5 min), 15-01 (6 min), 14-03 (4 min), 14-02 (11 min), 13-04 (17 min)
-- Trend: Stable at ~9 min average
+- Last 5 plans: 15-03 (9 min), 15-02 (5 min), 15-01 (6 min), 14-03 (4 min), 14-02 (11 min)
+- Trend: Stable at ~7 min average
 
 *Updated after each plan completion*
 | Phase 15-ux-polish P01 | 6 min | 2 tasks | 8 files |
 | Phase 15-ux-polish P02 | 5 min | 2 tasks | 2 files |
+| Phase 15-ux-polish P03 | 9 min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -110,6 +111,9 @@ Recent decisions affecting current work:
 - [Phase 15-ux-polish]: Ctrl+/ toggles sidebar shortcuts panel (replaces old dialog)
 - [Phase 15-ux-polish]: Inline edit saves via TaskDetailMutations — same mutation path as detail panel
 - [Phase 15-ux-polish]: Context menu delete is immediate + undo toast (no confirmation dialog per CONTEXT.md)
+- [Phase 15-ux-polish]: Batch operations use BatchUndoAction wrapping — single Ctrl+Z undoes entire batch
+- [Phase 15-ux-polish]: visibleIndex/onRangeSelect optional on TaskRow — Shift+click range only in indexed list views
+- [Phase 15-ux-polish]: Batch context menu simplified (Complete, Priority, Energy, Move, Delete) — Tags/Context too complex for batch
 
 ### Pending Todos
 
@@ -133,5 +137,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-03-09
-Stopped at: Completed 15-02-PLAN.md — Inline edit & context menu (TaskRowInlineEdit, 10-action context menu)
-Resume file: .planning/phases/15-ux-polish/15-02-SUMMARY.md
+Stopped at: Completed 15-03-PLAN.md — Multi-select & batch actions (BatchActionBar, batch mutations, Ctrl+A/Escape)
+Resume file: .planning/phases/15-ux-polish/15-03-SUMMARY.md

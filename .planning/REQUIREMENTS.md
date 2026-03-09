@@ -165,7 +165,7 @@ Requirements for milestone v1.2: Daily Driver. Each maps to roadmap phases 10+.
 
 - [x] **UXP-01**: User can edit a task title inline by double-clicking or pressing Enter on a task row, without opening the detail panel
 - [x] **UXP-02**: Right-click context menu on tasks includes: Complete, Set Priority, Set Energy, Set Due Date, Duplicate, Move to, Delete
-- [ ] **UXP-03**: User can select multiple tasks (Ctrl/Cmd+click individual, Shift+click range) and apply batch actions (complete, delete, move, set priority/energy)
+- [x] **UXP-03**: User can select multiple tasks (Ctrl/Cmd+click individual, Shift+click range) and apply batch actions (complete, delete, move, set priority/energy)
 - [x] **UXP-04**: User can view a keyboard shortcuts reference by pressing "?" showing all available shortcuts grouped by category
 
 ## v2 Requirements
@@ -345,7 +345,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SET-06 | Phase 14 | Complete | TBD |
 | UXP-01 | Phase 15 | Complete | TBD |
 | UXP-02 | Phase 15 | Complete | TBD |
-| UXP-03 | Phase 15 | Pending | TBD |
+| UXP-03 | Phase 15 | Complete | TBD |
 | UXP-04 | Phase 15 | Complete | TBD |
 
 **Coverage (all milestones):**
