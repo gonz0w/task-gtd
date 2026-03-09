@@ -22,7 +22,9 @@ import 'package:task_gtd/features/search/presentation/widgets/search_bar_widget.
 import 'package:task_gtd/features/shell/presentation/widgets/keyboard_shortcuts_panel.dart';
 import 'package:task_gtd/features/shell/presentation/widgets/sidebar.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/section_providers.dart';
+import 'package:task_gtd/features/tasks/presentation/providers/selection_provider.dart';
 import 'package:task_gtd/features/tasks/presentation/providers/task_list_provider.dart';
+import 'package:task_gtd/features/tasks/presentation/widgets/batch_action_bar.dart';
 import 'package:task_gtd/features/tasks/presentation/widgets/task_detail_panel.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:window_manager/window_manager.dart';
@@ -171,6 +173,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
       if (_showShortcutsPanel) {
         setState(() => _showShortcutsPanel = false);
       }
+      // Clear multi-selection on navigation
+      ref.read(selectedTaskIdsProvider.notifier).clear();
       widget.navigationShell.goBranch(
         index,
         initialLocation: index == widget.navigationShell.currentIndex,
@@ -213,6 +217,42 @@ class _ShellPageState extends ConsumerState<ShellPage> {
       await windowManager.setTitle('TaskGTD');
       // Proceed with navigation
       widget.navigationShell.goBranch(targetIndex);
+    }
+  }
+
+  // ── Select all visible tasks ──────────────────────────────────
+
+  /// Selects all visible tasks in the current view.
+  ///
+  /// Reads the current section from the navigation index and fetches
+  /// the appropriate task list. Falls back to inbox if section unknown.
+  void _selectAllVisibleTasks() {
+    // Determine current section from navigation shell index
+    final index = widget.navigationShell.currentIndex;
+    final String section;
+    switch (index) {
+      case 0:
+        section = 'inbox';
+      case 2:
+        section = 'today';
+      case 3:
+        section = 'upcoming';
+      case 4:
+        section = 'next_action';
+      case 5:
+        section = 'someday';
+      case 6:
+        section = 'waiting_for';
+      case 7:
+        section = 'logbook';
+      default:
+        section = 'inbox';
+    }
+
+    final tasks = ref.read(taskListProvider(section: section)).asData?.value;
+    if (tasks != null && tasks.isNotEmpty) {
+      final taskIds = tasks.map((t) => t.id).toList();
+      ref.read(selectedTaskIdsProvider.notifier).selectAll(taskIds);
     }
   }
 
@@ -550,6 +590,10 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     // Watch selected task ID for detail panel
     final selectedTaskId = ref.watch(selectedTaskIdProvider);
 
+    // Watch multi-selection state for batch action bar
+    final selectedIds = ref.watch(selectedTaskIdsProvider);
+    final hasSelection = selectedIds.isNotEmpty;
+
     // Auto-collapse sidebar when focus session becomes active.
     // ref.listen fires the callback on state changes (not on build).
     ref.listen<bool>(isSessionActiveProvider, (previous, next) {
@@ -557,6 +601,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
         setState(() => _isCollapsed = true);
       }
     });
+
+
 
     return CallbackShortcuts(
       bindings: {
@@ -635,11 +681,22 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           control: true,
         ): _toggleCompleteSelectedTask,
         const SingleActivator(LogicalKeyboardKey.escape): () {
-          if (_showShortcutsPanel) {
+          final hasSelection = ref.read(selectedTaskIdsProvider).isNotEmpty;
+          if (hasSelection) {
+            ref.read(selectedTaskIdsProvider.notifier).clear();
+          } else if (_showShortcutsPanel) {
             setState(() => _showShortcutsPanel = false);
           } else {
             _deselectTask();
           }
+        },
+
+        // ── Select All ──────────────────────────────────────
+        const SingleActivator(
+          LogicalKeyboardKey.keyA,
+          control: true,
+        ): () {
+          _selectAllVisibleTasks();
         },
       },
       // Bare keys (backspace, delete, m) are handled in Focus.onKeyEvent
@@ -680,70 +737,96 @@ class _ShellPageState extends ConsumerState<ShellPage> {
           return KeyEventResult.ignored;
         },
         child: Scaffold(
-          body: Row(
+          body: Stack(
             children: [
-              // ── Sidebar ──────────────────────────────────────
-              Sidebar(
-                selectedIndex: widget.navigationShell.currentIndex,
-                onItemSelected: _onItemSelected,
-                isCollapsed: _isCollapsed,
-                onToggleCollapse: _onToggleCollapse,
-                currentLocation: GoRouterState.of(context).uri.path,
-                inboxCount: inboxCount,
-                somedayCount: somedayCount,
-                waitingForCount: waitingForCount,
-                onAddProject: _showAddProjectDialog,
-              ),
+              // ── Main layout ──────────────────────────────────
+              Row(
+                children: [
+                  // ── Sidebar ──────────────────────────────────────
+                  Sidebar(
+                    selectedIndex: widget.navigationShell.currentIndex,
+                    onItemSelected: _onItemSelected,
+                    isCollapsed: _isCollapsed,
+                    onToggleCollapse: _onToggleCollapse,
+                    currentLocation: GoRouterState.of(context).uri.path,
+                    inboxCount: inboxCount,
+                    somedayCount: somedayCount,
+                    waitingForCount: waitingForCount,
+                    onAddProject: _showAddProjectDialog,
+                  ),
 
-              // No explicit divider — sidebar background color
-              // creates the visual zone per CONTEXT.md
+                  // No explicit divider — sidebar background color
+                  // creates the visual zone per CONTEXT.md
 
-              // ── Content Area (Search bar + toolbar + navigation shell) ──
-              Expanded(
-                child: Column(
-                  children: [
-                    Row(
+                  // ── Content Area (Search bar + toolbar + navigation shell) ──
+                  Expanded(
+                    child: Column(
                       children: [
-                        const Expanded(child: SearchBarWidget()),
-                        // Focus mode toolbar button — visible on all pages
-                        Padding(
-                          padding: const EdgeInsets.only(right: Spacing.md),
-                          child: IconButton(
-                            icon: const Icon(Icons.center_focus_strong, size: 20),
-                            tooltip: 'Start Focus Session',
-                            onPressed: () {
-                              widget.navigationShell.goBranch(16);
-                            },
-                          ),
+                        Row(
+                          children: [
+                            const Expanded(child: SearchBarWidget()),
+                            // Focus mode toolbar button — visible on all pages
+                            Padding(
+                              padding: const EdgeInsets.only(right: Spacing.md),
+                              child: IconButton(
+                                icon: const Icon(Icons.center_focus_strong, size: 20),
+                                tooltip: 'Start Focus Session',
+                                onPressed: () {
+                                  widget.navigationShell.goBranch(16);
+                                },
+                              ),
+                            ),
+                          ],
                         ),
+                        Expanded(child: widget.navigationShell),
                       ],
                     ),
-                    Expanded(child: widget.navigationShell),
-                  ],
-                ),
+                  ),
+
+                  // ── Detail Panel / Shortcuts Panel ─────────────────
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeInOut,
+                    alignment: Alignment.centerLeft,
+                    child: _showShortcutsPanel
+                        ? KeyboardShortcutsPanel(
+                            onClose: () =>
+                                setState(() => _showShortcutsPanel = false),
+                          )
+                        : selectedTaskId != null
+                            ? TaskDetailPanel(
+                                key: ValueKey(selectedTaskId),
+                                taskId: selectedTaskId,
+                                onClose: () {
+                                  ref
+                                      .read(selectedTaskIdProvider.notifier)
+                                      .deselect();
+                                },
+                              )
+                            : const SizedBox.shrink(),
+                  ),
+                ],
               ),
 
-              // ── Detail Panel / Shortcuts Panel ─────────────────
-              AnimatedSize(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeInOut,
-                alignment: Alignment.centerLeft,
-                child: _showShortcutsPanel
-                    ? KeyboardShortcutsPanel(
-                        onClose: () =>
-                            setState(() => _showShortcutsPanel = false),
-                      )
-                    : selectedTaskId != null
-                        ? TaskDetailPanel(
-                            key: ValueKey(selectedTaskId),
-                            taskId: selectedTaskId,
-                            onClose: () {
-                              ref
-                                  .read(selectedTaskIdProvider.notifier)
-                                  .deselect();
-                            },
+              // ── Batch Action Bar ─────────────────────────────
+              Positioned(
+                bottom: 16,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: AnimatedSlide(
+                    offset: Offset(0, hasSelection ? 0 : 1.5),
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: hasSelection
+                        ? BatchActionBar(
+                            selectedIds: selectedIds,
+                            onClearSelection: () =>
+                                ref.read(selectedTaskIdsProvider.notifier).clear(),
                           )
                         : const SizedBox.shrink(),
+                  ),
+                ),
               ),
             ],
           ),
