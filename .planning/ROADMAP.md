@@ -427,3 +427,9 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 13. Focus Mode | 4/4 | Complete    | 2026-03-08 | - |
 | 14. Settings Consolidation | 3/3 | Complete    | 2026-03-08 | - |
 | 15. UX Polish | 3/3 | Complete    | 2026-03-09 | - |
+
+## Backlog
+
+Items to be scheduled into future phases when prerequisites are met.
+
+- [ ] **macOS Code Signing + Notarization** — Sign the app with a Developer ID certificate and notarize with Apple so it doesn't trigger Gatekeeper security warnings. Requires: Apple Developer Program membership ($99/year). Scope: set `DEVELOPMENT_TEAM` + `CODE_SIGN_IDENTITY` in Xcode project, enable Hardened Runtime, add missing entitlements (file access, network), add certificate import + `codesign` + `xcrun notarytool submit` + `xcrun stapler staple` steps to the GitHub Actions release workflow, add required secrets (`MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD`, `APPLE_TEAM_ID`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`). Optional: package as `.dmg` instead of `.zip`. **Blocked until**: Apple Developer license obtained (~2026-03-16).
