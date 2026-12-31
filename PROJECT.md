@@ -8,7 +8,7 @@ macOS. Product intent and existing constraints remain in [README](README.md) and
 and the established Flutter/Dart stack. Existing product commitments and
 platform boundaries are unchanged by this adoption.
 
-Agent Temper is pinned at `238c13edcbcc69809dd7de228c1ecc6a050dcf0c`; see
+Agent Temper is pinned at `e81d6eac1a8e7f0cb9be59300cf3a4756087197e`; see
 [provenance](.agent-temper/SOURCE.md), [checksums](.agent-temper/SHA256SUMS) and
 [method](.agent-temper/METHOD.md). Select the
 [GitHub profile](.agent-temper/profiles/github.md) only. No optional role routing,
